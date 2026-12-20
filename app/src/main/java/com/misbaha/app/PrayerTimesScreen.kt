@@ -1,6 +1,9 @@
 package com.misbaha.app
 
 import android.content.Context
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,20 +17,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -79,6 +77,36 @@ class PrayerPrefs(context: Context) {
         set(value) {
             sp.edit().putString("lang", value).apply()
         }
+
+    /** يحفظ المدينة المختارة (من القائمة أو موقع الجهاز الآلي). */
+    fun saveCity(city: PrayerCity) {
+        val e = sp.edit()
+        if (city.id == "custom") {
+            e.putString("city", "custom")
+                .putString("c_ar", city.ar).putString("c_fr", city.fr)
+                .putString("c_lat", city.lat.toString()).putString("c_lng", city.lng.toString())
+                .putString("c_zone", city.zoneId).putString("c_method", city.method.name)
+        } else {
+            e.putString("city", city.id)
+        }
+        e.apply()
+    }
+
+    fun customCity(): PrayerCity? = try {
+        val lat = sp.getString("c_lat", null)?.toDouble()
+        val lng = sp.getString("c_lng", null)?.toDouble()
+        val zone = sp.getString("c_zone", null)
+        if (lat == null || lng == null || zone == null) null
+        else PrayerCity(
+            "custom",
+            sp.getString("c_ar", "") ?: "",
+            sp.getString("c_fr", "") ?: "",
+            lat, lng, zone,
+            PrayerMethod.valueOf(sp.getString("c_method", "MWL") ?: "MWL")
+        )
+    } catch (e: Exception) {
+        null
+    }
 }
 
 // ألوان الواجهة (أبيض / بنفسجي / رمادي) كما في الصورة المرجعية
@@ -119,7 +147,7 @@ fun PrayerTimesScreen(hijriAdjust: Int, arabicDigits: Boolean) {
     var showCities by remember { mutableStateOf(false) }
     var offset by rememberSaveable { mutableIntStateOf(0) }
 
-    val city = PrayerCities.byId(cityId)
+    val city = (if (cityId == "custom") prefs.customCity() else PrayerCities.byId(cityId))
         ?: PrayerCities.guessFromTimeZone(TimeZone.getDefault().id)
     val zone = remember(city) { ZoneId.of(city.zoneId) }
     val ar = lang == "ar"
@@ -180,7 +208,18 @@ fun PrayerTimesScreen(hijriAdjust: Int, arabicDigits: Boolean) {
     CompositionLocalProvider(
         LocalLayoutDirection provides if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(PtBg)) {
+        if (showCities) {
+            PtCitySetup(
+                ar = ar,
+                current = city,
+                onBack = { showCities = false },
+                onSave = { c ->
+                    prefs.saveCity(c)
+                    cityId = c.id
+                    showCities = false
+                }
+            )
+        } else BoxWithConstraints(Modifier.fillMaxSize().background(PtBg)) {
             val compact = maxWidth < 360.dp
             val big = if (compact) 44.sp else 56.sp
 
@@ -376,35 +415,6 @@ fun PrayerTimesScreen(hijriAdjust: Int, arabicDigits: Boolean) {
             }
         }
 
-        if (showCities) {
-            AlertDialog(
-                onDismissRequest = { showCities = false },
-                confirmButton = {
-                    TextButton(onClick = { showCities = false }) { Text(tr("إغلاق", "Fermer")) }
-                },
-                title = { Text(tr("اختر المدينة", "Choisir la ville")) },
-                text = {
-                    LazyColumn(Modifier.heightIn(max = 380.dp)) {
-                        items(PrayerCities.all) { c ->
-                            Text(
-                                text = if (ar) c.ar else c.fr,
-                                fontSize = 16.sp,
-                                fontWeight = if (c.id == city.id) FontWeight.Bold else FontWeight.Normal,
-                                color = if (c.id == city.id) PtPrimary else Color.Unspecified,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        cityId = c.id
-                                        prefs.cityId = c.id
-                                        showCities = false
-                                    }
-                                    .padding(vertical = 12.dp, horizontal = 4.dp)
-                            )
-                        }
-                    }
-                }
-            )
-        }
     }
 }
 
@@ -488,4 +498,183 @@ private fun PtVLine() {
 @Composable
 private fun PtHLine() {
     Box(Modifier.fillMaxWidth().height(2.dp).background(PtBorder))
+}
+
+/** شاشة «تغيير المدينة الحالية»: تحديد آلي بالموقع أو يدوي من القائمة، ثم حفظ. */
+@Composable
+private fun PtCitySetup(
+    ar: Boolean,
+    current: PrayerCity,
+    onBack: () -> Unit,
+    onSave: (PrayerCity) -> Unit
+) {
+    val context = LocalContext.current
+    var pending by remember { mutableStateOf<PrayerCity?>(null) }
+    var manual by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+
+    fun tr(a: String, f: String) = if (ar) a else f
+
+    fun locate() {
+        busy = true
+        status = null
+        PrayerLocator.fetch(context) { loc ->
+            busy = false
+            if (loc == null) {
+                status = tr(
+                    "تعذّر تحديد موقعك. فعّل خدمة الموقع أو اختر مدينتك يدوياً.",
+                    "Position introuvable. Activez la localisation ou choisissez votre ville manuellement."
+                )
+            } else {
+                pending = PrayerLocator.toCity(
+                    loc,
+                    "موقعي الحالي (${String.format(Locale.US, "%.2f, %.2f", loc.latitude, loc.longitude)})",
+                    "Ma position (${String.format(Locale.US, "%.2f, %.2f", loc.latitude, loc.longitude)})"
+                )
+                manual = false
+            }
+        }
+    }
+
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) locate() else status = tr(
+            "لم يُمنح إذن الموقع. يمكنك اختيار مدينتك يدوياً.",
+            "Autorisation refusée. Vous pouvez choisir votre ville manuellement."
+        )
+    }
+
+    val shown = pending ?: current
+
+    Column(Modifier.fillMaxSize().background(PtBg)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = tr("تغيير المدينة الحالية", "Changer la ville actuelle"),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PtText,
+                    modifier = Modifier.weight(1f)
+                )
+                PtArrow(if (ar) "›" else "‹", onBack)
+            }
+            Text(
+                text = tr(
+                    "يؤثر تغيير مدينتك على أوقات الصلاة والتواريخ بناءً على موقعك الجغرافي.",
+                    "Changer de ville modifie les horaires de prière et les dates selon votre position."
+                ),
+                fontSize = 14.sp,
+                color = PtGray
+            )
+
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(PtCard)
+                    .border(2.dp, PtBorder, RoundedCornerShape(24.dp))
+                    .padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("📍", fontSize = 56.sp)
+                Text(
+                    text = if (pending == null) tr("الرجاء تحديد مدينتك الحالية", "Veuillez choisir votre ville")
+                    else tr("المدينة المختارة", "Ville choisie"),
+                    fontSize = 16.sp,
+                    color = PtGray,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = if (ar) shown.ar else shown.fr,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PtPrimary,
+                    textAlign = TextAlign.Center
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PtButton(
+                        text = if (busy) tr("جارٍ التحديد…", "Localisation…") else tr("تحديد آلي", "Automatique"),
+                        filled = true,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        if (!busy) {
+                            if (PrayerLocator.hasPermission(context)) locate()
+                            else launcher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        }
+                    }
+                    PtButton(
+                        text = tr("تحديد يدوي", "Manuel"),
+                        filled = false,
+                        modifier = Modifier.weight(1f)
+                    ) { manual = !manual }
+                }
+                status?.let {
+                    Text(it, fontSize = 12.sp, color = Color(0xFFB3261E), textAlign = TextAlign.Center)
+                }
+            }
+
+            if (manual) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(PtCard)
+                        .border(2.dp, PtBorder, RoundedCornerShape(20.dp))
+                ) {
+                    PrayerCities.all.forEachIndexed { i, c ->
+                        val on = pending?.id == c.id
+                        Text(
+                            text = if (ar) c.ar else c.fr,
+                            fontSize = 16.sp,
+                            fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                            color = if (on) PtPrimary else PtText,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(if (on) PtSoft else Color.Transparent)
+                                .clickable { pending = c }
+                                .padding(horizontal = 16.dp, vertical = 13.dp)
+                        )
+                        if (i < PrayerCities.all.lastIndex) PtHLine()
+                    }
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().padding(16.dp)) {
+            PtButton(
+                text = tr("حفظ", "Enregistrer"),
+                filled = pending != null,
+                modifier = Modifier.fillMaxWidth()
+            ) { pending?.let(onSave) }
+        }
+    }
+}
+
+@Composable
+private fun PtButton(text: String, filled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        modifier
+            .height(54.dp)
+            .clip(shape)
+            .background(if (filled) PtPrimary else PtCard)
+            .border(1.5.dp, if (filled) PtPrimary else PtBorder, shape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (filled) Color.White else PtPrimary,
+            maxLines = 1
+        )
+    }
 }

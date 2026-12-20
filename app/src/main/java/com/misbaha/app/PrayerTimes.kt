@@ -84,9 +84,19 @@ object PrayerCities {
         PrayerCity("marseille", "مرسيليا", "Marseille", 43.2965, 5.3698, "Europe/Paris", PrayerMethod.UOIF),
         PrayerCity("lyon", "ليون", "Lyon", 45.7640, 4.8357, "Europe/Paris", PrayerMethod.UOIF),
         PrayerCity("brussels", "بروكسل", "Bruxelles", 50.8503, 4.3517, "Europe/Brussels", PrayerMethod.MWL)
-    )
+    ).distinctBy { it.id }.distinctBy { it.ar }
 
     val default: PrayerCity = all.first { it.id == "mecca" }
+
+    /** أقرب مدينة في القائمة إلى إحداثيات معيّنة (مسافة تقريبية كافية للاختيار). */
+    fun nearest(lat: Double, lng: Double): PrayerCity = all.minByOrNull {
+        val dLat = Math.toRadians(it.lat - lat)
+        val dLng = Math.toRadians(it.lng - lng)
+        val a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(Math.toRadians(lat)) * Math.cos(Math.toRadians(it.lat)) *
+            Math.sin(dLng / 2) * Math.sin(dLng / 2)
+        a
+    } ?: default
 
     fun byId(id: String?): PrayerCity? = all.firstOrNull { it.id == id }
 
