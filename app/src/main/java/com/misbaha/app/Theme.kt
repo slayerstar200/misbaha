@@ -8,41 +8,41 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF1B6B4A),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFB7F0D1),
-    onPrimaryContainer = Color(0xFF002113),
-    secondary = Color(0xFF4D6357),
+    primary = Color(0xFF0B5D45),
+    onPrimary = Color(0xFFF7F1DF),
+    primaryContainer = Color(0xFFD5EBDD),
+    onPrimaryContainer = Color(0xFF00261B),
+    secondary = Color(0xFF8A6A1F),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFCFE9D9),
-    onSecondaryContainer = Color(0xFF0A1F14),
-    background = Color(0xFFF5FBF6),
-    onBackground = Color(0xFF171D19),
-    surface = Color(0xFFF5FBF6),
-    onSurface = Color(0xFF171D19),
-    surfaceVariant = Color(0xFFDCE5DD),
-    onSurfaceVariant = Color(0xFF404943),
-    surfaceContainer = Color(0xFFE9F0EA),
-    outline = Color(0xFF707973)
+    secondaryContainer = Color(0xFFEBDFB0),
+    onSecondaryContainer = Color(0xFF3A2C00),
+    background = Color(0xFFFAF6EA),
+    onBackground = Color(0xFF1B1D17),
+    surface = Color(0xFFFAF6EA),
+    onSurface = Color(0xFF1B1D17),
+    surfaceVariant = Color(0xFFE9E4D3),
+    onSurfaceVariant = Color(0xFF4A4A3F),
+    surfaceContainer = Color(0xFFF0EBDA),
+    outline = Color(0xFF8A8672)
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF9CD4B5),
-    onPrimary = Color(0xFF003823),
-    primaryContainer = Color(0xFF005235),
-    onPrimaryContainer = Color(0xFFB7F0D1),
-    secondary = Color(0xFFB3CCBC),
+    primary = Color(0xFFE3C16F),
+    onPrimary = Color(0xFF3A2A00),
+    primaryContainer = Color(0xFF0F5A44),
+    onPrimaryContainer = Color(0xFFF7F1DF),
+    secondary = Color(0xFFB8CFC2),
     onSecondary = Color(0xFF1F352A),
-    secondaryContainer = Color(0xFF354B3F),
-    onSecondaryContainer = Color(0xFFCFE9D9),
-    background = Color(0xFF0F1511),
-    onBackground = Color(0xFFDEE4DE),
-    surface = Color(0xFF0F1511),
-    onSurface = Color(0xFFDEE4DE),
-    surfaceVariant = Color(0xFF404943),
-    onSurfaceVariant = Color(0xFFC0C9C1),
-    surfaceContainer = Color(0xFF1B211D),
-    outline = Color(0xFF8A938C)
+    secondaryContainer = Color(0xFF0F5A44),
+    onSecondaryContainer = Color(0xFFF1D78A),
+    background = Color(0xFF04150F),
+    onBackground = Color(0xFFF3EEDC),
+    surface = Color(0xFF04150F),
+    onSurface = Color(0xFFF3EEDC),
+    surfaceVariant = Color(0xFF1B3A30),
+    onSurfaceVariant = Color(0xFFC8D2C7),
+    surfaceContainer = Color(0xFF0A241C),
+    outline = Color(0xFF7C9A8B)
 )
 
 /** Chiffres arabes-indiens (٠١٢…) ou latins, selon le réglage. */

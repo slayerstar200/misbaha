@@ -1,5 +1,6 @@
 package com.misbaha.app
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,7 +56,8 @@ fun DhikrPickerDialog(state: AppState, vm: MisbahaViewModel, onDismiss: () -> Un
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
+            tonalElevation = 6.dp,
+            border = BorderStroke(1.dp, Premium.Gold.copy(alpha = 0.6f))
         ) {
             Column(Modifier.padding(vertical = 16.dp)) {
                 Text(

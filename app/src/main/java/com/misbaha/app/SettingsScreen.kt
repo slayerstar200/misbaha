@@ -85,36 +85,36 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
         }
 
         Spacer(Modifier.height(20.dp))
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
+        PremiumCard(modifier = Modifier.fillMaxWidth()) {
+            Column {
                 Text(
                     text = "الخصوصية",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = Premium.Ivory
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "التطبيق يعمل كاملاً دون إنترنت ودون حساب. لا يطلب إذن الإنترنت أصلاً، " +
                         "ولا يجمع أي بيانات؛ كل أعدادك محفوظة على هذا الجهاز فقط.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Premium.IvoryDim
                 )
             }
         }
 
         Spacer(Modifier.height(12.dp))
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
+        PremiumCard(modifier = Modifier.fillMaxWidth()) {
+            Column {
                 Text(
                     text = "عن التطبيق",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = Premium.Ivory
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "تطوير CHRAYAT",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary
+                    color = Premium.GoldLight
                 )
             }
         }

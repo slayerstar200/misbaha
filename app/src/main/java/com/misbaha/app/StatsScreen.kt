@@ -14,13 +14,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
@@ -52,19 +56,20 @@ fun StatsScreen(state: AppState) {
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard("اليوم", num(todayCount), Modifier.weight(1f))
-            StatCard("أيام متتالية", num(streak), Modifier.weight(1f))
-            StatCard("الإجمالي", num(state.total), Modifier.weight(1f))
+            StatCard(Icons.Default.DateRange, "اليوم", num(todayCount), Modifier.weight(1f))
+            StatCard(Icons.Default.Favorite, "أيام متتالية", num(streak), Modifier.weight(1f))
+            StatCard(Icons.Default.Star, "الإجمالي", num(state.total), Modifier.weight(1f))
         }
 
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
+        PremiumCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+            Column {
                 Text(
                     text = "آخر 7 أيام",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = Premium.GoldLight
                 )
-                Spacer(Modifier.height(12.dp))
+                OrnamentDivider(Modifier.padding(top = 6.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -84,7 +89,7 @@ fun StatsScreen(state: AppState) {
                             Text(
                                 text = num(value),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = Premium.IvoryDim
                             )
                             Spacer(Modifier.height(4.dp))
                             Box(
@@ -93,8 +98,10 @@ fun StatsScreen(state: AppState) {
                                     .height(barHeight)
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(
-                                        if (isToday) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.primaryContainer
+                                        if (isToday) Premium.goldBrush
+                                        else Brush.verticalGradient(
+                                            listOf(Premium.Emerald600, Premium.Emerald700)
+                                        )
                                     )
                             )
                             Spacer(Modifier.height(6.dp))
@@ -102,36 +109,12 @@ fun StatsScreen(state: AppState) {
                                 text = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("ar")),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = if (isToday) Premium.GoldLight else Premium.Ivory
                             )
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 14.dp, horizontal = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }
