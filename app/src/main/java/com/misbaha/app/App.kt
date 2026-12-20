@@ -3,6 +3,7 @@ package com.misbaha.app
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
@@ -38,7 +39,8 @@ private val CalendarIcon: ImageVector = ImageVector.Builder(
 ).build()
 
 private val tabs = listOf(
-    TabItem("العدّاد", Icons.Default.Home),
+    TabItem("الأذكار", Icons.Default.Home),
+    TabItem("العدّاد", Icons.Default.AddCircle),
     TabItem("الإحصاءات", Icons.Default.DateRange),
     TabItem("التقويم", CalendarIcon),
     TabItem("الإعدادات", Icons.Default.Settings)
@@ -66,9 +68,10 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
     ) { inner ->
         Box(Modifier.padding(inner)) {
             when (tab) {
-                0 -> CounterScreen(state = state, vm = vm, paceMs = pace, onTap = onTap)
-                1 -> StatsScreen(state = state)
-                2 -> CalendarScreen(hijriAdjust = state.settings.hijriAdjust)
+                0 -> AdhkarScreen(state = state, vm = vm)
+                1 -> CounterScreen(state = state, vm = vm, paceMs = pace, onTap = onTap)
+                2 -> StatsScreen(state = state)
+                3 -> CalendarScreen(hijriAdjust = state.settings.hijriAdjust)
                 else -> SettingsScreen(state = state, vm = vm)
             }
         }

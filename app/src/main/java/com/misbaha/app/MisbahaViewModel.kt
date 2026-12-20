@@ -52,6 +52,24 @@ class MisbahaViewModel(app: Application) : AndroidViewModel(app) {
         return completed
     }
 
+    /** ضغطة على ذكر محدّد من صفحة التصنيف. تُرجع true عند إتمام العدد. */
+    fun tapItem(id: String): Boolean {
+        var completed = false
+        _state.update { current ->
+            val result = Logic.tapItem(current, id, today())
+            completed = result.completed
+            result.state
+        }
+        scheduleSave()
+        return completed
+    }
+
+    fun resetItem(id: String) = mutate { Logic.resetItem(it, id) }
+
+    fun resetGroup(group: String) = mutate { Logic.resetGroup(it, group) }
+
+    fun toggleFavorite(id: String) = mutate { Logic.toggleFavorite(it, id) }
+
     fun undo() = mutate { Logic.undo(it, today()) }
 
     fun resetCurrent() = mutate { Logic.resetCurrent(it) }

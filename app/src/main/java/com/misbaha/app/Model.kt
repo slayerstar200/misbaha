@@ -11,7 +11,11 @@ data class Dhikr(
     val rounds: Int = 0,
     val custom: Boolean = false,
     /** التصنيف : tasbih / morning / evening / sleep / toilet / wake / custom */
-    val group: String = "tasbih"
+    val group: String = "tasbih",
+    /** المصدر والمرجع (مثلاً: رواه البخاري). فارغ للأذكار الشخصية. */
+    val source: String = "",
+    /** ملاحظة قصيرة عن موضع الذكر (مثلاً: عند دخول المسجد). */
+    val note: String = ""
 )
 
 data class Settings(
@@ -37,7 +41,9 @@ data class AppState(
     val total: Long,
     val settings: Settings = Settings(),
     /** الذكر الذي انتقلنا منه تلقائياً (للتراجع). غير محفوظ. */
-    val advancedFrom: String? = null
+    val advancedFrom: String? = null,
+    /** معرّفات الأذكار المفضّلة */
+    val favorites: Set<String> = emptySet()
 ) {
     val selected: Dhikr
         get() = dhikrs.firstOrNull { it.id == selectedId } ?: dhikrs.first()
@@ -53,10 +59,22 @@ object Groups {
         Group("sleep", "أذكار النوم"),
         Group("wake", "الاستيقاظ"),
         Group("toilet", "الخلاء"),
+        Group("home", "المنزل"),
+        Group("mosque", "المسجد"),
+        Group("prayer", "الصلاة"),
+        Group("food", "الطعام والشراب"),
+        Group("travel", "السفر"),
+        Group("wudu", "الوضوء"),
+        Group("misc", "متنوعة"),
+        Group("quran", "أدعية القرآن"),
+        Group("sunnah", "أدعية السنة"),
         Group("custom", "أذكاري")
     )
 
-    private val azkar = setOf("morning", "evening", "sleep", "wake", "toilet")
+    private val azkar = setOf(
+        "morning", "evening", "sleep", "wake", "toilet", "home", "mosque", "prayer",
+        "food", "travel", "wudu", "misc", "quran", "sunnah"
+    )
 
     fun title(id: String): String = all.firstOrNull { it.id == id }?.title ?: ""
 
@@ -78,7 +96,10 @@ object Presets {
     )
 
     val list: List<Dhikr> =
-        tasbih + Azkar.morning + Azkar.evening + Azkar.sleep + Azkar.wake + Azkar.toilet
+        (tasbih + Azkar.morning + Azkar.evening + Azkar.sleep + Azkar.wake + Azkar.toilet +
+            AzkarMore.home + AzkarMore.mosque + AzkarMore.prayer + AzkarMore.food +
+            AzkarMore.travel + AzkarMore.wudu + AzkarMore.misc + AzkarMore.quran + AzkarMore.sunnah)
+            .map { AzkarSources.apply(it) }
 }
 
 fun initialState(): AppState =

@@ -47,6 +47,33 @@ object Logic {
         return TapResult(next, completed, advanced)
     }
 
+    /** ضغطة على عدّاد ذكر محدّد من صفحة التصنيف (دون تغيير الذكر المختار في شاشة العدّاد). */
+    fun tapItem(state: AppState, id: String, today: String): TapResult {
+        val d = state.dhikrs.firstOrNull { it.id == id } ?: return TapResult(state, false)
+        val wrapped = d.target > 0 && d.count >= d.target
+        val newCount = if (wrapped) 1 else d.count + 1
+        val newRounds = if (wrapped) d.rounds + 1 else d.rounds
+        val completed = d.target > 0 && newCount == d.target
+        return TapResult(
+            state.copy(
+                dhikrs = replace(state.dhikrs, d.copy(count = newCount, rounds = newRounds)),
+                daily = bump(state.daily, today, 1),
+                total = state.total + 1
+            ),
+            completed
+        )
+    }
+
+    fun resetItem(state: AppState, id: String): AppState =
+        state.copy(dhikrs = state.dhikrs.map { if (it.id == id) it.copy(count = 0, rounds = 0) else it })
+
+    fun resetGroup(state: AppState, group: String): AppState =
+        state.copy(dhikrs = state.dhikrs.map { if (it.group == group) it.copy(count = 0, rounds = 0) else it })
+
+    fun toggleFavorite(state: AppState, id: String): AppState =
+        if (state.dhikrs.none { it.id == id }) state
+        else state.copy(favorites = if (id in state.favorites) state.favorites - id else state.favorites + id)
+
     /** Le prochain ذكر du même groupe (avec une cible), ou null s'il n'y en a plus. */
     fun nextInGroup(list: List<Dhikr>, id: String): Dhikr? {
         val idx = list.indexOfFirst { it.id == id }

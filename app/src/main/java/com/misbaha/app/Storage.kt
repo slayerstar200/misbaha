@@ -45,6 +45,7 @@ class Storage(context: Context) {
             arr.put(o)
         }
         root.put("dhikrs", arr)
+        root.put("favorites", JSONArray(state.favorites.toList()))
 
         val daily = JSONObject()
         for ((day, n) in state.daily) daily.put(day, n)
@@ -92,7 +93,7 @@ class Storage(context: Context) {
         val byId = saved.associateBy { it.id }
         val merged = Presets.list.map { p ->
             val s = byId[p.id]
-            if (s == null) p else s.copy(text = p.text, custom = false, group = p.group)
+            if (s == null) p else s.copy(text = p.text, custom = false, group = p.group, source = p.source, note = p.note)
         } + saved.filter { it.custom }
 
         val selectedRaw = root.optString("selected", "")
@@ -131,7 +132,12 @@ class Storage(context: Context) {
             )
         }
 
+        val favArr = root.optJSONArray("favorites") ?: JSONArray()
+        val ids = merged.map { it.id }.toSet()
+        val favorites = (0 until favArr.length()).map { favArr.optString(it) }.filter { it in ids }.toSet()
+
         return AppState(
+            favorites = favorites,
             dhikrs = merged,
             selectedId = selected,
             daily = daily,
