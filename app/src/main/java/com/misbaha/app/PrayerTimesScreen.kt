@@ -1,6 +1,8 @@
 package com.misbaha.app
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -516,15 +518,19 @@ private fun PtCitySetup(
 
     fun tr(a: String, f: String) = if (ar) a else f
 
+    // 0 = لا شيء، 1 = زر فتح إعدادات التطبيق، 2 = زر فتح إعدادات الموقع
+    var fixKind by remember { mutableStateOf(0) }
+
     fun locate() {
         busy = true
         status = null
+        fixKind = 0
         PrayerLocator.fetch(context) { loc ->
             busy = false
             if (loc == null) {
                 status = tr(
-                    "تعذّر تحديد موقعك. فعّل خدمة الموقع أو اختر مدينتك يدوياً.",
-                    "Position introuvable. Activez la localisation ou choisissez votre ville manuellement."
+                    "تعذّر الحصول على موقعك. تأكد أن الموقع مفعّل وأنك لست داخل مبنى مغلق، ثم أعد المحاولة أو اختر مدينتك يدوياً.",
+                    "Position introuvable. Vérifiez que la localisation est activée, puis réessayez ou choisissez la ville manuellement."
                 )
             } else {
                 pending = PrayerLocator.toCity(
@@ -537,11 +543,60 @@ private fun PtCitySetup(
         }
     }
 
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) locate() else status = tr(
-            "لم يُمنح إذن الموقع. يمكنك اختيار مدينتك يدوياً.",
-            "Autorisation refusée. Vous pouvez choisir votre ville manuellement."
-        )
+    // بعد منح الإذن: نتأكد أن خدمة الموقع مفعّلة ثم نبدأ
+    fun proceedWithLocation() {
+        if (!PrayerLocator.isLocationEnabled(context)) {
+            status = tr(
+                "خدمة الموقع (GPS) مغلقة في هاتفك. فعّلها ثم اضغط «تحديد آلي» من جديد.",
+                "La localisation du téléphone est désactivée. Activez-la puis réessayez."
+            )
+            fixKind = 2
+        } else {
+            locate()
+        }
+    }
+
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result.values.any { it } || PrayerLocator.hasPermission(context)) {
+            proceedWithLocation()
+        } else {
+            status = tr(
+                "تم رفض إذن الموقع. فعّله من إعدادات التطبيق ثم أعد المحاولة، أو اختر مدينتك يدوياً.",
+                "Autorisation de localisation refusée. Activez-la dans les réglages de l'app ou choisissez la ville manuellement."
+            )
+            fixKind = 1
+        }
+    }
+
+    fun startAuto() {
+        status = null
+        fixKind = 0
+        when {
+            !PrayerLocator.isDeclaredInManifest(context) -> status = tr(
+                "إذن الموقع غير مضاف في ملف AndroidManifest.xml. أضف السطر: <uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" /> داخل <manifest> ثم أعد بناء التطبيق.",
+                "La permission de localisation n'est pas déclarée dans AndroidManifest.xml. Ajoutez <uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" /> dans <manifest> puis reconstruisez l'app."
+            )
+            PrayerLocator.hasPermission(context) -> proceedWithLocation()
+            else -> launcher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.ACCESS_FINE_LOCATION
+                )
+            )
+        }
+    }
+
+    fun openSettings(kind: Int) {
+        try {
+            val intent = if (kind == 1) {
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            } else {
+                Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        } catch (e: Exception) {
+        }
     }
 
     val shown = pending ?: current
@@ -605,10 +660,7 @@ private fun PtCitySetup(
                         filled = true,
                         modifier = Modifier.weight(1f)
                     ) {
-                        if (!busy) {
-                            if (PrayerLocator.hasPermission(context)) locate()
-                            else launcher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                        }
+                        if (!busy) startAuto()
                     }
                     PtButton(
                         text = tr("تحديد يدوي", "Manuel"),
@@ -618,6 +670,14 @@ private fun PtCitySetup(
                 }
                 status?.let {
                     Text(it, fontSize = 12.sp, color = Color(0xFFB3261E), textAlign = TextAlign.Center)
+                }
+                if (fixKind != 0) {
+                    PtButton(
+                        text = if (fixKind == 1) tr("فتح إعدادات التطبيق", "Ouvrir les réglages de l'app")
+                        else tr("فتح إعدادات الموقع", "Ouvrir les réglages de localisation"),
+                        filled = false,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { openSettings(fixKind) }
                 }
             }
 
