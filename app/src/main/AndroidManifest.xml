@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Seule permission : le vibreur (permission normale, sans demande à l'utilisateur).
+    <!-- Vibreur (permission normale, sans demande à l'utilisateur).
          Volontairement AUCUNE permission INTERNET : l'application ne peut pas communiquer. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Localisation : uniquement pour le bouton « Détection automatique » de la ville
+         (onglet horaires de prière). Demandée à l'exécution, calcul 100 % local, aucun envoi de données. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <application
         android:allowBackup="false"
@@ -15,7 +20,8 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
