@@ -6,7 +6,7 @@ on:
       zip_path:
         description: "اسم ملف zip في جذر المستودع"
         required: true
-        default: "misbaha-v0_1.zip"
+        default: "misbaha-v0.1.zip"
 
 permissions:
   contents: write
