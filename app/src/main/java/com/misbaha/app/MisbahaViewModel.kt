@@ -1,6 +1,7 @@
 package com.misbaha.app
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -22,6 +23,12 @@ class MisbahaViewModel(app: Application) : AndroidViewModel(app) {
     private val _tab = MutableStateFlow(0)
     val tab: StateFlow<Int> = _tab.asStateFlow()
 
+    /** متوسط الفاصل بين الضغطات (مللي ثانية) للذكر الحالي في هذه الجلسة؛ null إن لم يُعرف بعد. */
+    private val _pace = MutableStateFlow<Double?>(null)
+    val pace: StateFlow<Double?> = _pace.asStateFlow()
+    private var lastTapAt = 0L
+    private var lastTapId: String? = null
+
     private var saveJob: Job? = null
 
     fun setTab(index: Int) {
@@ -31,6 +38,11 @@ class MisbahaViewModel(app: Application) : AndroidViewModel(app) {
     /** Retourne vrai si cette pression vient d'atteindre la cible. */
     fun tap(): Boolean {
         var completed = false
+        val before = _state.value.selectedId
+        val now = SystemClock.elapsedRealtime()
+        _pace.value = if (lastTapId == before) Pace.update(_pace.value, now - lastTapAt) else null
+        lastTapAt = now
+        lastTapId = before
         _state.update { current ->
             val result = Logic.tap(current, today())
             completed = result.completed

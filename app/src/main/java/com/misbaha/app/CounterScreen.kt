@@ -52,13 +52,11 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 
 @Composable
-fun CounterScreen(state: AppState, vm: MisbahaViewModel, onTap: () -> Unit) {
+fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap: () -> Unit) {
     var showPicker by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
 
     val d = state.selected
-    val scroll = rememberScrollState()
-    LaunchedEffect(d.id) { scroll.scrollTo(0) }
     val sameGroup = state.dhikrs.filter { it.group == d.group }
     val position = sameGroup.indexOfFirst { it.id == d.id } + 1
     val todayCount = state.daily[LocalDate.now().toString()] ?: 0
@@ -69,52 +67,14 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, onTap: () -> Unit) {
             .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // ── الذكر الحالي (يفتح قائمة الاختيار)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .clickable(onClickLabel = "تغيير الذكر", role = Role.Button) { showPicker = true }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            if (Groups.isAzkar(d.group) && position > 0) {
-                Text(
-                    text = Groups.title(d.group) + " · " + num(position) + " / " + num(sameGroup.size),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .heightIn(max = 170.dp)
-                    .verticalScroll(scroll)
-            ) {
-                Text(
-                    text = d.text,
-                    style = if (d.text.length > 60) {
-                        MaterialTheme.typography.titleMedium
-                    } else {
-                        MaterialTheme.typography.headlineSmall
-                    },
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    textAlign = TextAlign.Center
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "تغيير الذكر",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Icon(
-                    Icons.Default.ArrowDropDown,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-        }
+        // ── بطاقة الذكر الحالي (تفتح قائمة الاختيار)
+        DhikrCard(
+            d = d,
+            groupSize = sameGroup.size,
+            position = position,
+            paceMs = paceMs,
+            onClick = { showPicker = true }
+        )
 
         // ── الدائرة الكبيرة : كل المساحة تعدّ بالضغط
         BoxWithConstraints(

@@ -29,6 +29,7 @@ private val tabs = listOf(
 fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val tab by vm.tab.collectAsStateWithLifecycle()
+    val pace by vm.pace.collectAsStateWithLifecycle()
 
     Scaffold(
         bottomBar = {
@@ -46,7 +47,7 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
     ) { inner ->
         Box(Modifier.padding(inner)) {
             when (tab) {
-                0 -> CounterScreen(state = state, vm = vm, onTap = onTap)
+                0 -> CounterScreen(state = state, vm = vm, paceMs = pace, onTap = onTap)
                 1 -> StatsScreen(state = state)
                 else -> SettingsScreen(state = state, vm = vm)
             }

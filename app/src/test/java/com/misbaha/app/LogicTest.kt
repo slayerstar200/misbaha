@@ -202,4 +202,25 @@ class LogicTest {
         assertEquals(3, n("wake"))
         assertEquals(Presets.list.size, Presets.list.map { it.id }.toSet().size)
     }
+
+    @Test
+    fun paceIgnoresLongPausesAndSmoothsGaps() {
+        assertEquals(null, Pace.update(null, 9000L))
+        assertEquals(500.0, Pace.update(null, 500L)!!, 0.001)
+        assertEquals(500.0, Pace.update(500.0, 9000L)!!, 0.001)
+        assertEquals(0.3 * 1000 + 0.7 * 500, Pace.update(500.0, 1000L)!!, 0.001)
+    }
+
+    @Test
+    fun paceEtaAndRate() {
+        assertEquals(120, Pace.perMinute(500.0))
+        assertEquals(50L, Pace.etaSeconds(100, 500.0))
+        assertEquals(0L, Pace.etaSeconds(0, 500.0))
+    }
+
+    @Test
+    fun fontShrinksWithLength() {
+        assertTrue(Pace.fontSp(10) > Pace.fontSp(100))
+        assertTrue(Pace.fontSp(100) > Pace.fontSp(500))
+    }
 }
