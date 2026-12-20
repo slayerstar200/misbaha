@@ -4,12 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       zip_path:
-        description: "مسار ملف zip داخل المستودع"
+        description: "اسم ملف zip في جذر المستودع"
         required: true
         default: "misbaha-v0_1.zip"
-  push:
-    paths:
-      - "*.zip"
 
 permissions:
   contents: write
@@ -18,40 +15,49 @@ jobs:
   unzip:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
         with:
-          # لو الملف المضغوط يحتوي على .github/workflows ستحتاج توكن PAT
-          # أضفه في Settings > Secrets > Actions باسم PAT_TOKEN
           token: ${{ secrets.PAT_TOKEN || github.token }}
 
-      - name: Find zip file
-        id: find
+      - name: Extract zip
+        env:
+          ZIP: ${{ github.event.inputs.zip_path }}
+          HAS_PAT: ${{ secrets.PAT_TOKEN != '' }}
         run: |
-          if [ -n "${{ github.event.inputs.zip_path }}" ]; then
-            ZIP="${{ github.event.inputs.zip_path }}"
-          else
-            ZIP=$(ls -t *.zip | head -n 1)
+          set -e
+          if [ ! -f "$ZIP" ]; then
+            echo "::error::الملف $ZIP غير موجود في جذر المستودع"
+            ls -la
+            exit 1
           fi
-          echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
-          echo "Using: $ZIP"
 
-      - name: Extract
-        run: |
-          mkdir /tmp/extracted
-          unzip -q "${{ steps.find.outputs.zip }}" -d /tmp/extracted
-          # لو كل شيء داخل مجلد واحد (مثل misbaha/) انقل محتواه إلى الجذر
-          COUNT=$(ls -A /tmp/extracted | wc -l)
-          if [ "$COUNT" -eq 1 ] && [ -d /tmp/extracted/* ]; then
-            cp -a /tmp/extracted/*/. .
-          else
-            cp -a /tmp/extracted/. .
+          rm -rf /tmp/extracted && mkdir /tmp/extracted
+          unzip -q "$ZIP" -d /tmp/extracted
+
+          # لو كل المحتوى داخل مجلد واحد، استخدمه كجذر
+          SRC=/tmp/extracted
+          if [ "$(ls -A $SRC | wc -l)" -eq 1 ] && [ -d "$SRC/$(ls -A $SRC)" ]; then
+            SRC="$SRC/$(ls -A $SRC)"
           fi
-          rm -f "${{ steps.find.outputs.zip }}"
+
+          # بدون PAT لا يسمح GitHub بدفع ملفات workflows
+          if [ "$HAS_PAT" != "true" ]; then
+            echo "لا يوجد PAT_TOKEN: سيتم تجاهل .github/workflows"
+            rm -rf "$SRC/.github/workflows"
+          fi
+
+          cp -a "$SRC"/. .
+          rm -f "$ZIP"
 
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Extract ${{ steps.find.outputs.zip }}" || echo "Nothing to commit"
-          git push
+          if git diff --cached --quiet; then
+            echo "لا توجد تغييرات"
+          else
+            git commit -m "Extract zip"
+            git push
+          fi
