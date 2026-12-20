@@ -1,0 +1,140 @@
+package com.misbaha.app
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Stockage 100 % local (SharedPreferences privées de l'application). Aucun accès réseau. */
+class Storage(context: Context) {
+
+    private val prefs = context.applicationContext
+        .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun load(): AppState =
+        try {
+            val text = prefs.getString(KEY, null)
+            if (text == null) initialState() else parse(text)
+        } catch (e: Exception) {
+            // données illisibles : on repart de zéro plutôt que de planter au démarrage
+            initialState()
+        }
+
+    fun save(state: AppState) {
+        prefs.edit().putString(KEY, toJson(state)).apply()
+    }
+
+    fun clear() {
+        prefs.edit().clear().apply()
+    }
+
+    private fun toJson(state: AppState): String {
+        val root = JSONObject()
+        root.put("v", 1)
+        root.put("selected", state.selectedId)
+        root.put("total", state.total)
+
+        val arr = JSONArray()
+        for (d in state.dhikrs) {
+            val o = JSONObject()
+            o.put("id", d.id)
+            o.put("text", d.text)
+            o.put("target", d.target)
+            o.put("count", d.count)
+            o.put("rounds", d.rounds)
+            o.put("custom", d.custom)
+            arr.put(o)
+        }
+        root.put("dhikrs", arr)
+
+        val daily = JSONObject()
+        for ((day, n) in state.daily) daily.put(day, n)
+        root.put("daily", daily)
+
+        val s = state.settings
+        val so = JSONObject()
+        so.put("haptics", s.haptics)
+        so.put("completionVibration", s.completionVibration)
+        so.put("volumeKeys", s.volumeKeys)
+        so.put("keepScreenOn", s.keepScreenOn)
+        so.put("arabicDigits", s.arabicDigits)
+        so.put("theme", s.theme.name)
+        root.put("settings", so)
+        return root.toString()
+    }
+
+    private fun parse(text: String): AppState {
+        val root = JSONObject(text)
+
+        val saved = ArrayList<Dhikr>()
+        val arr = root.optJSONArray("dhikrs") ?: JSONArray()
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val target = o.optInt("target", 0).coerceIn(0, Logic.MAX_TARGET)
+            var count = o.optInt("count", 0).coerceAtLeast(0)
+            if (target > 0 && count > target) count = target
+            saved.add(
+                Dhikr(
+                    id = o.getString("id"),
+                    text = o.getString("text"),
+                    target = target,
+                    count = count,
+                    rounds = o.optInt("rounds", 0).coerceAtLeast(0),
+                    custom = o.optBoolean("custom", false)
+                )
+            )
+        }
+        // les أذكار prédéfinis existent toujours (même si une version future en ajoute) ;
+        // leurs compteurs/cibles sauvegardés sont conservés
+        val byId = saved.associateBy { it.id }
+        val merged = Presets.list.map { p ->
+            val s = byId[p.id]
+            if (s == null) p else s.copy(text = p.text, custom = false)
+        } + saved.filter { it.custom }
+
+        val selectedRaw = root.optString("selected", "")
+        val selected = if (merged.any { it.id == selectedRaw }) selectedRaw else merged.first().id
+
+        val daily = HashMap<String, Int>()
+        val dailyObj = root.optJSONObject("daily")
+        if (dailyObj != null) {
+            val keys = dailyObj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val n = dailyObj.optInt(k, 0)
+                if (n > 0) daily[k] = n
+            }
+        }
+
+        val so = root.optJSONObject("settings")
+        val defaults = Settings()
+        val settings = if (so == null) {
+            defaults
+        } else {
+            Settings(
+                haptics = so.optBoolean("haptics", defaults.haptics),
+                completionVibration = so.optBoolean("completionVibration", defaults.completionVibration),
+                volumeKeys = so.optBoolean("volumeKeys", defaults.volumeKeys),
+                keepScreenOn = so.optBoolean("keepScreenOn", defaults.keepScreenOn),
+                arabicDigits = so.optBoolean("arabicDigits", defaults.arabicDigits),
+                theme = try {
+                    ThemeMode.valueOf(so.optString("theme", ThemeMode.SYSTEM.name))
+                } catch (e: IllegalArgumentException) {
+                    ThemeMode.SYSTEM
+                }
+            )
+        }
+
+        return AppState(
+            dhikrs = merged,
+            selectedId = selected,
+            daily = daily,
+            total = root.optLong("total", 0L).coerceAtLeast(0L),
+            settings = settings
+        )
+    }
+
+    private companion object {
+        const val PREFS = "misbaha"
+        const val KEY = "state"
+    }
+}
