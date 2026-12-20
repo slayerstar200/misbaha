@@ -104,7 +104,7 @@ class PrayerPrefs(context: Context) {
             sp.getString("c_ar", "") ?: "",
             sp.getString("c_fr", "") ?: "",
             lat, lng, zone,
-            PrayerMethod.valueOf(sp.getString("c_method", "MWL") ?: "MWL")
+            PrayerMethod.valueOf(sp.getString("c_method", "MOROCCO") ?: "MOROCCO")
         )
     } catch (e: Exception) {
         null
@@ -406,8 +406,8 @@ fun PrayerTimesScreen(hijriAdjust: Int, arabicDigits: Boolean) {
 
                 Text(
                     text = tr(
-                        "المواقيت محسوبة محلياً على الجهاز حسب مدينة ${city.ar}، وقد تختلف دقيقة أو دقيقتين عن التقويم الرسمي لمسجدك. التاريخ الهجري يتبع تقويم أم القرى مع تصحيح الإعدادات.",
-                        "Horaires calculés localement pour ${city.fr}. Ils peuvent différer d'une à deux minutes du calendrier officiel de votre mosquée. La date hégirienne suit le calendrier Oumm al-Qura avec le réglage de l'application."
+                        "المواقيت محسوبة محلياً على الجهاز لمدينة ${city.ar} بطريقة وزارة الأوقاف والشؤون الإسلامية بالمغرب (الفجر 19° والعشاء 17°)، وقد تختلف دقيقة عن التقويم الرسمي. التاريخ الهجري قد يختلف بيوماً عن إعلان الوزارة، ويمكن تصحيحه من الإعدادات.",
+                        "Horaires calculés localement pour ${city.fr} selon la méthode du ministère marocain des Habous (Fajr 19°, Isha 17°). Ils peuvent différer d'une minute du calendrier officiel. La date hégirienne peut différer d'un jour de l'annonce du ministère ; réglable dans les paramètres."
                     ),
                     fontSize = 11.sp,
                     color = PtGray,
@@ -682,27 +682,63 @@ private fun PtCitySetup(
             }
 
             if (manual) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(PtCard)
-                        .border(2.dp, PtBorder, RoundedCornerShape(20.dp))
-                ) {
-                    PrayerCities.all.forEachIndexed { i, c ->
-                        val on = pending?.id == c.id
+                var query by remember { mutableStateOf("") }
+                androidx.compose.material3.OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(color = PtText, fontSize = 16.sp),
+                    placeholder = {
+                        Text(tr("ابحث عن مدينتك…", "Rechercher votre ville…"), color = PtGray, fontSize = 15.sp)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                val q = query.trim().lowercase()
+                val visible = PrayerCities.all.filter {
+                    q.isEmpty() || it.ar.contains(q) || it.fr.lowercase().contains(q)
+                }
+                if (visible.isEmpty()) {
+                    Text(
+                        tr("لا توجد مدينة بهذا الاسم.", "Aucune ville trouvée."),
+                        fontSize = 14.sp, color = PtGray
+                    )
+                }
+                // المدن مجمّعة حسب الجهة
+                for ((regAr, regFr) in PrayerCities.regions) {
+                    val inRegion = visible.filter { it.regionAr == regAr }
+                    if (inRegion.isEmpty()) continue
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(PtCard)
+                            .border(2.dp, PtBorder, RoundedCornerShape(20.dp))
+                    ) {
                         Text(
-                            text = if (ar) c.ar else c.fr,
-                            fontSize = 16.sp,
-                            fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
-                            color = if (on) PtPrimary else PtText,
+                            text = if (ar) regAr else regFr,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = PtPrimary,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(if (on) PtSoft else Color.Transparent)
-                                .clickable { pending = c }
-                                .padding(horizontal = 16.dp, vertical = 13.dp)
+                                .background(PtSoft)
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
                         )
-                        if (i < PrayerCities.all.lastIndex) PtHLine()
+                        inRegion.forEachIndexed { k, c ->
+                            val on = pending?.id == c.id
+                            Text(
+                                text = if (ar) c.ar else c.fr,
+                                fontSize = 16.sp,
+                                fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                                color = if (on) PtPrimary else PtText,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(if (on) PtSoft else Color.Transparent)
+                                    .clickable { pending = c }
+                                    .padding(horizontal = 16.dp, vertical = 13.dp)
+                            )
+                            if (k < inRegion.lastIndex) PtHLine()
+                        }
                     }
                 }
             }
