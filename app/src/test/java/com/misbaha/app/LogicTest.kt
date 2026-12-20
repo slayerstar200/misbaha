@@ -142,4 +142,64 @@ class LogicTest {
         assertEquals("100", Digits.normalize("١٠٠"))
         assertEquals("45", Digits.normalize("۴۵"))
     }
+
+    private fun twoInGroup(autoAdvance: Boolean = true): AppState =
+        AppState(
+            dhikrs = listOf(
+                Dhikr(id = "a", text = "x", target = 2, group = "morning"),
+                Dhikr(id = "b", text = "y", target = 3, group = "morning"),
+                Dhikr(id = "z", text = "other", target = 5, group = "sleep")
+            ),
+            selectedId = "a",
+            daily = emptyMap(),
+            total = 0L,
+            settings = Settings(autoAdvance = autoAdvance)
+        )
+
+    @Test
+    fun completingMovesToNextInSameGroup() {
+        var r = Logic.tap(twoInGroup(), day)
+        assertFalse(r.advanced)
+        r = Logic.tap(r.state, day)
+        assertTrue(r.completed)
+        assertTrue(r.advanced)
+        assertEquals("b", r.state.selectedId)
+        assertEquals(0, r.state.selected.count)
+    }
+
+    @Test
+    fun lastInGroupDoesNotAdvance() {
+        var s = twoInGroup().copy(selectedId = "b")
+        repeat(3) { s = Logic.tap(s, day).state }
+        assertEquals("b", s.selectedId)
+        assertEquals(3, s.selected.count)
+    }
+
+    @Test
+    fun autoAdvanceCanBeDisabled() {
+        var s = twoInGroup(autoAdvance = false)
+        repeat(2) { s = Logic.tap(s, day).state }
+        assertEquals("a", s.selectedId)
+    }
+
+    @Test
+    fun undoAfterAdvanceGoesBack() {
+        var s = twoInGroup()
+        repeat(2) { s = Logic.tap(s, day).state }
+        assertEquals("b", s.selectedId)
+        s = Logic.undo(s, day)
+        assertEquals("a", s.selectedId)
+        assertEquals(1, s.selected.count)
+    }
+
+    @Test
+    fun presetAzkarCounts() {
+        fun n(g: String) = Presets.list.count { it.group == g }
+        assertEquals(31, n("morning"))
+        assertEquals(30, n("evening"))
+        assertEquals(15, n("sleep"))
+        assertEquals(2, n("toilet"))
+        assertEquals(3, n("wake"))
+        assertEquals(Presets.list.size, Presets.list.map { it.id }.toSet().size)
+    }
 }

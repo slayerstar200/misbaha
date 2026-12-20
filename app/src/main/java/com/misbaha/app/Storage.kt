@@ -58,6 +58,8 @@ class Storage(context: Context) {
         so.put("keepScreenOn", s.keepScreenOn)
         so.put("arabicDigits", s.arabicDigits)
         so.put("theme", s.theme.name)
+        so.put("clickSound", s.clickSound)
+        so.put("autoAdvance", s.autoAdvance)
         root.put("settings", so)
         return root.toString()
     }
@@ -79,7 +81,8 @@ class Storage(context: Context) {
                     target = target,
                     count = count,
                     rounds = o.optInt("rounds", 0).coerceAtLeast(0),
-                    custom = o.optBoolean("custom", false)
+                    custom = o.optBoolean("custom", false),
+                    group = if (o.optBoolean("custom", false)) "custom" else "tasbih"
                 )
             )
         }
@@ -88,7 +91,7 @@ class Storage(context: Context) {
         val byId = saved.associateBy { it.id }
         val merged = Presets.list.map { p ->
             val s = byId[p.id]
-            if (s == null) p else s.copy(text = p.text, custom = false)
+            if (s == null) p else s.copy(text = p.text, custom = false, group = p.group)
         } + saved.filter { it.custom }
 
         val selectedRaw = root.optString("selected", "")
@@ -116,6 +119,8 @@ class Storage(context: Context) {
                 volumeKeys = so.optBoolean("volumeKeys", defaults.volumeKeys),
                 keepScreenOn = so.optBoolean("keepScreenOn", defaults.keepScreenOn),
                 arabicDigits = so.optBoolean("arabicDigits", defaults.arabicDigits),
+                clickSound = so.optBoolean("clickSound", defaults.clickSound),
+                autoAdvance = so.optBoolean("autoAdvance", defaults.autoAdvance),
                 theme = try {
                     ThemeMode.valueOf(so.optString("theme", ThemeMode.SYSTEM.name))
                 } catch (e: IllegalArgumentException) {

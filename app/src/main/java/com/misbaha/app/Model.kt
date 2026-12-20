@@ -9,7 +9,9 @@ data class Dhikr(
     val target: Int,
     val count: Int = 0,
     val rounds: Int = 0,
-    val custom: Boolean = false
+    val custom: Boolean = false,
+    /** التصنيف : tasbih / morning / evening / sleep / toilet / wake / custom */
+    val group: String = "tasbih"
 )
 
 data class Settings(
@@ -18,7 +20,11 @@ data class Settings(
     val volumeKeys: Boolean = false,
     val keepScreenOn: Boolean = true,
     val arabicDigits: Boolean = true,
-    val theme: ThemeMode = ThemeMode.SYSTEM
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    /** نقرة صوتية قصيرة عند كل ضغطة */
+    val clickSound: Boolean = true,
+    /** الانتقال تلقائياً إلى الذكر التالي عند إتمام العدد */
+    val autoAdvance: Boolean = true
 )
 
 data class AppState(
@@ -27,14 +33,37 @@ data class AppState(
     /** yyyy-MM-dd -> nombre de pressions ce jour-là */
     val daily: Map<String, Int>,
     val total: Long,
-    val settings: Settings = Settings()
+    val settings: Settings = Settings(),
+    /** الذكر الذي انتقلنا منه تلقائياً (للتراجع). غير محفوظ. */
+    val advancedFrom: String? = null
 ) {
     val selected: Dhikr
         get() = dhikrs.firstOrNull { it.id == selectedId } ?: dhikrs.first()
 }
 
+data class Group(val id: String, val title: String)
+
+object Groups {
+    val all: List<Group> = listOf(
+        Group("tasbih", "التسبيح"),
+        Group("morning", "أذكار الصباح"),
+        Group("evening", "أذكار المساء"),
+        Group("sleep", "أذكار النوم"),
+        Group("wake", "الاستيقاظ"),
+        Group("toilet", "الخلاء"),
+        Group("custom", "أذكاري")
+    )
+
+    private val azkar = setOf("morning", "evening", "sleep", "wake", "toilet")
+
+    fun title(id: String): String = all.firstOrNull { it.id == id }?.title ?: ""
+
+    /** مجموعات الأذكار المرتّبة (تُعرض بترتيبها : ٣ / ٣١). */
+    fun isAzkar(id: String): Boolean = id in azkar
+}
+
 object Presets {
-    val list: List<Dhikr> = listOf(
+    private val tasbih: List<Dhikr> = listOf(
         Dhikr("subhan", "سُبْحَانَ اللَّهِ", 33),
         Dhikr("hamd", "الْحَمْدُ لِلَّهِ", 33),
         Dhikr("akbar", "اللَّهُ أَكْبَرُ", 34),
@@ -45,6 +74,9 @@ object Presets {
         Dhikr("tasbih_hamd", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", 100),
         Dhikr("free", "عدّاد حرّ", 0)
     )
+
+    val list: List<Dhikr> =
+        tasbih + Azkar.morning + Azkar.evening + Azkar.sleep + Azkar.wake + Azkar.toilet
 }
 
 fun initialState(): AppState =

@@ -1,6 +1,10 @@
 package com.misbaha.app
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -32,6 +37,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -41,6 +48,8 @@ fun DhikrPickerDialog(state: AppState, vm: MisbahaViewModel, onDismiss: () -> Un
     var editing by remember { mutableStateOf<Dhikr?>(null) }
     var adding by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Dhikr?>(null) }
+    var group by remember { mutableStateOf(state.selected.group) }
+    val shown = state.dhikrs.filter { it.group == group }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -54,8 +63,16 @@ fun DhikrPickerDialog(state: AppState, vm: MisbahaViewModel, onDismiss: () -> Un
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
                 )
-                LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                    items(state.dhikrs, key = { it.id }) { item ->
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(Groups.all, key = { it.id }) { g ->
+                        GroupChip(g.title, g.id == group) { group = g.id }
+                    }
+                }
+                LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                    items(shown, key = { it.id }) { item ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -67,7 +84,12 @@ fun DhikrPickerDialog(state: AppState, vm: MisbahaViewModel, onDismiss: () -> Un
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text(item.text, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    text = item.text,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                                 val goal = if (item.target > 0) num(item.target) else "∞"
                                 Text(
                                     text = num(item.count) + " / " + goal,
@@ -148,6 +170,27 @@ fun DhikrPickerDialog(state: AppState, vm: MisbahaViewModel, onDismiss: () -> Un
             dismissButton = {
                 TextButton(onClick = { deleting = null }) { Text("إلغاء") }
             }
+        )
+    }
+}
+
+@Composable
+private fun GroupChip(title: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(
+                if (selected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceVariant
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+            else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

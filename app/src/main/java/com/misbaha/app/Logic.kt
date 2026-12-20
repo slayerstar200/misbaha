@@ -2,7 +2,7 @@ package com.misbaha.app
 
 import java.time.LocalDate
 
-data class TapResult(val state: AppState, val completed: Boolean)
+data class TapResult(val state: AppState, val completed: Boolean, val advanced: Boolean = false)
 
 /** Logique pure (sans Android) : testable en JVM. */
 object Logic {
@@ -20,18 +20,51 @@ object Logic {
         val newRounds = if (wrapped) d.rounds + 1 else d.rounds
         val completed = d.target > 0 && newCount == d.target
         val updated = d.copy(count = newCount, rounds = newRounds)
-        return TapResult(
-            state.copy(
-                dhikrs = replace(state.dhikrs, updated),
-                daily = bump(state.daily, today, 1),
-                total = state.total + 1
-            ),
-            completed
+        var next = state.copy(
+            dhikrs = replace(state.dhikrs, updated),
+            daily = bump(state.daily, today, 1),
+            total = state.total + 1,
+            advancedFrom = null
         )
+        var advanced = false
+        if (completed && state.settings.autoAdvance) {
+            val target = nextInGroup(next.dhikrs, d.id)
+            if (target != null) {
+                // un ذكر déjà terminé auparavant repart de zéro
+                val fresh = if (target.count >= target.target) {
+                    target.copy(count = 0, rounds = target.rounds + 1)
+                } else {
+                    target
+                }
+                next = next.copy(
+                    dhikrs = replace(next.dhikrs, fresh),
+                    selectedId = fresh.id,
+                    advancedFrom = d.id
+                )
+                advanced = true
+            }
+        }
+        return TapResult(next, completed, advanced)
+    }
+
+    /** Le prochain ذكر du même groupe (avec une cible), ou null s'il n'y en a plus. */
+    fun nextInGroup(list: List<Dhikr>, id: String): Dhikr? {
+        val idx = list.indexOfFirst { it.id == id }
+        if (idx < 0) return null
+        val group = list[idx].group
+        return list.drop(idx + 1).firstOrNull { it.group == group && it.target > 0 }
     }
 
     /** Annule la dernière pression (y compris le passage à une nouvelle série). */
     fun undo(state: AppState, today: String): AppState {
+        val back = state.advancedFrom
+        if (back != null && state.dhikrs.any { it.id == back }) {
+            return undoOn(state.copy(selectedId = back, advancedFrom = null), today)
+        }
+        return undoOn(state, today)
+    }
+
+    private fun undoOn(state: AppState, today: String): AppState {
         val d = state.selected
         val updated = when {
             d.target > 0 && d.count == 1 && d.rounds > 0 ->
@@ -53,12 +86,18 @@ object Logic {
     }
 
     fun select(state: AppState, id: String): AppState =
-        if (state.dhikrs.any { it.id == id }) state.copy(selectedId = id) else state
+        if (state.dhikrs.any { it.id == id }) state.copy(selectedId = id, advancedFrom = null) else state
 
     fun addCustom(state: AppState, id: String, text: String, target: Int): AppState {
         val clean = text.trim()
         if (clean.isEmpty()) return state
-        val d = Dhikr(id = id, text = clean, target = target.coerceIn(0, MAX_TARGET), custom = true)
+        val d = Dhikr(
+            id = id,
+            text = clean,
+            target = target.coerceIn(0, MAX_TARGET),
+            custom = true,
+            group = "custom"
+        )
         return state.copy(dhikrs = state.dhikrs + d, selectedId = id)
     }
 

@@ -49,6 +49,12 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
         SwitchRow("اهتزاز عند كل ضغطة", null, s.haptics) { on ->
             vm.updateSettings { it.copy(haptics = on) }
         }
+        SwitchRow("صوت النقر", "نقرة قصيرة عند كل ضغطة", s.clickSound) { on ->
+            vm.updateSettings { it.copy(clickSound = on) }
+        }
+        SwitchRow("الانتقال التلقائي", "الانتقال إلى الذكر التالي عند إتمام العدد", s.autoAdvance) { on ->
+            vm.updateSettings { it.copy(autoAdvance = on) }
+        }
         SwitchRow("اهتزاز عند إتمام الجولة", "عند بلوغ الهدف المحدّد", s.completionVibration) { on ->
             vm.updateSettings { it.copy(completionVibration = on) }
         }
@@ -92,6 +98,23 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
                         "ولا يجمع أي بيانات؛ كل أعدادك محفوظة على هذا الجهاز فقط.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text(
+                    text = "عن التطبيق",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "تطوير CHRAYAT",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }

@@ -67,6 +67,11 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    override fun onDestroy() {
+        Feedback.release()
+        super.onDestroy()
+    }
+
     // Comptage avec les boutons de volume (réglage facultatif, uniquement sur l'écran du compteur).
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (isCountingKey(keyCode)) {

@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Refresh
@@ -28,6 +31,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +57,10 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, onTap: () -> Unit) {
     var confirmReset by remember { mutableStateOf(false) }
 
     val d = state.selected
+    val scroll = rememberScrollState()
+    LaunchedEffect(d.id) { scroll.scrollTo(0) }
+    val sameGroup = state.dhikrs.filter { it.group == d.group }
+    val position = sameGroup.indexOfFirst { it.id == d.id } + 1
     val todayCount = state.daily[LocalDate.now().toString()] ?: 0
 
     Column(
@@ -71,12 +79,29 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, onTap: () -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = d.text,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                textAlign = TextAlign.Center
-            )
+            if (Groups.isAzkar(d.group) && position > 0) {
+                Text(
+                    text = Groups.title(d.group) + " · " + num(position) + " / " + num(sameGroup.size),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .heightIn(max = 170.dp)
+                    .verticalScroll(scroll)
+            ) {
+                Text(
+                    text = d.text,
+                    style = if (d.text.length > 60) {
+                        MaterialTheme.typography.titleMedium
+                    } else {
+                        MaterialTheme.typography.headlineSmall
+                    },
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    textAlign = TextAlign.Center
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "تغيير الذكر",
