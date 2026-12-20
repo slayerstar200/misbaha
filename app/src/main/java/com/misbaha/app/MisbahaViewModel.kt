@@ -91,7 +91,9 @@ class MisbahaViewModel(app: Application) : AndroidViewModel(app) {
     fun wipeAll() {
         saveJob?.cancel()
         storage.clear()
-        _state.value = initialState()
+        // les réglages (langue, format de l'heure…) sont des préférences, pas des données : on les garde
+        _state.value = initialState().copy(settings = _state.value.settings)
+        storage.save(_state.value)
     }
 
     /** Écriture immédiate (appelée quand l'application quitte l'écran). */

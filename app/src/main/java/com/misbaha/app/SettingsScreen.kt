@@ -1,22 +1,37 @@
 package com.misbaha.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,181 +41,586 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.LocalDate
+
+private val Danger = Color(0xFFFF8A80)
+
+/** Une option d'un choix (langue, thème, format…). */
+private class Opt(val label: String, val selected: Boolean, val onSelect: () -> Unit)
 
 @Composable
 fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
     val s = state.settings
+    val lang = s.lang
     var confirmWipe by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp)
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Text(
-            text = "الإعدادات",
+            text = tr("الإعدادات", "Paramètres"),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
-        Spacer(Modifier.height(8.dp))
 
-        SwitchRow("اهتزاز عند كل ضغطة", null, s.haptics) { on ->
-            vm.updateSettings { it.copy(haptics = on) }
-        }
-        SwitchRow("صوت النقر", "نقرة قصيرة عند كل ضغطة", s.clickSound) { on ->
-            vm.updateSettings { it.copy(clickSound = on) }
-        }
-        SwitchRow("الانتقال التلقائي", "الانتقال إلى الذكر التالي عند إتمام العدد", s.autoAdvance) { on ->
-            vm.updateSettings { it.copy(autoAdvance = on) }
-        }
-        SwitchRow("اهتزاز عند إتمام الجولة", "عند بلوغ الهدف المحدّد", s.completionVibration) { on ->
-            vm.updateSettings { it.copy(completionVibration = on) }
-        }
-        SwitchRow("العدّ بأزرار الصوت", "يعمل داخل شاشة العدّاد فقط", s.volumeKeys) { on ->
-            vm.updateSettings { it.copy(volumeKeys = on) }
-        }
-        SwitchRow("إبقاء الشاشة مضاءة", "أثناء استخدام التطبيق", s.keepScreenOn) { on ->
-            vm.updateSettings { it.copy(keepScreenOn = on) }
-        }
-        SwitchRow("الأرقام العربية (٠١٢)", "بدلاً من 0123", s.arabicDigits) { on ->
-            vm.updateSettings { it.copy(arabicDigits = on) }
-        }
-
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = "تصحيح التاريخ الهجري",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        ThemeRow("يوم أقل (-1)", s.hijriAdjust == -1) {
-            vm.updateSettings { it.copy(hijriAdjust = -1) }
-        }
-        ThemeRow("حسب أم القرى (الافتراضي)", s.hijriAdjust == 0) {
-            vm.updateSettings { it.copy(hijriAdjust = 0) }
-        }
-        ThemeRow("يوم أكثر (+1)", s.hijriAdjust == 1) {
-            vm.updateSettings { it.copy(hijriAdjust = 1) }
-        }
-
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = "المظهر",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        ThemeRow("حسب النظام", s.theme == ThemeMode.SYSTEM) {
-            vm.updateSettings { it.copy(theme = ThemeMode.SYSTEM) }
-        }
-        ThemeRow("فاتح", s.theme == ThemeMode.LIGHT) {
-            vm.updateSettings { it.copy(theme = ThemeMode.LIGHT) }
-        }
-        ThemeRow("داكن", s.theme == ThemeMode.DARK) {
-            vm.updateSettings { it.copy(theme = ThemeMode.DARK) }
-        }
-
-        Spacer(Modifier.height(20.dp))
-        PremiumCard(modifier = Modifier.fillMaxWidth()) {
-            Column {
-                Text(
-                    text = "الخصوصية",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Premium.Ivory
+        // ───────── اللغة والعرض ─────────
+        SettingsSection(tr("اللغة والعرض", "Langue et affichage")) {
+            ChoiceRow(
+                glyph = null,
+                icon = SettingsIcons.Globe,
+                title = tr("اللغة", "Langue"),
+                description = tr(
+                    "لغة الواجهة وأسماء الأشهر واتجاه الكتابة",
+                    "Langue de l'interface, des mois et sens d'écriture"
+                ),
+                value = if (lang == AppLang.AR) "العربية" else "Français",
+                options = listOf(
+                    Opt("العربية", lang == AppLang.AR) { vm.updateSettings { it.copy(lang = AppLang.AR) } },
+                    Opt("Français", lang == AppLang.FR) { vm.updateSettings { it.copy(lang = AppLang.FR) } }
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "التطبيق يعمل كاملاً دون إنترنت ودون حساب. لا يطلب إذن الإنترنت أصلاً، " +
-                        "ولا يجمع أي بيانات؛ كل أعدادك محفوظة على هذا الجهاز فقط.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Premium.IvoryDim
+            )
+            RowDivider()
+            ChoiceRow(
+                glyph = null,
+                icon = CalendarIcon,
+                title = tr("أسماء الأشهر الميلادية", "Mois grégoriens"),
+                description = tr(
+                    "تُعرض بلغة التطبيق المختارة أعلاه",
+                    "Affichés dans la langue de l'application choisie ci-dessus"
+                ),
+                value = (1..3).joinToString(" · ") { Fmt.gregMonth(it, lang) } + " …",
+                options = emptyList()
+            )
+            RowDivider()
+            ChoiceRow(
+                glyph = null,
+                icon = SettingsIcons.Contrast,
+                title = tr("المظهر", "Thème"),
+                description = tr("ألوان التطبيق: فاتح أو داكن", "Couleurs de l'application : clair ou sombre"),
+                value = when (s.theme) {
+                    ThemeMode.SYSTEM -> tr("حسب النظام", "Selon le système")
+                    ThemeMode.LIGHT -> tr("فاتح", "Clair")
+                    ThemeMode.DARK -> tr("داكن", "Sombre")
+                },
+                options = listOf(
+                    Opt(tr("حسب النظام", "Système"), s.theme == ThemeMode.SYSTEM) {
+                        vm.updateSettings { it.copy(theme = ThemeMode.SYSTEM) }
+                    },
+                    Opt(tr("فاتح", "Clair"), s.theme == ThemeMode.LIGHT) {
+                        vm.updateSettings { it.copy(theme = ThemeMode.LIGHT) }
+                    },
+                    Opt(tr("داكن", "Sombre"), s.theme == ThemeMode.DARK) {
+                        vm.updateSettings { it.copy(theme = ThemeMode.DARK) }
+                    }
                 )
+            )
+            RowDivider()
+            ChoiceRow(
+                glyph = if (s.arabicDigits) "١٢٣" else "123",
+                icon = null,
+                title = tr("طريقة كتابة الأرقام", "Écriture des chiffres"),
+                description = tr(
+                    "تُطبَّق على التقويم والتواريخ والمواقيت والعدّاد",
+                    "Appliquée au calendrier, aux dates, aux horaires et au compteur"
+                ),
+                value = if (s.arabicDigits) "٠١٢٣٤٥٦٧٨٩" else "0123456789",
+                options = listOf(
+                    Opt("٠١٢٣ " + tr("عربية", "arabes"), s.arabicDigits) {
+                        vm.updateSettings { it.copy(arabicDigits = true) }
+                    },
+                    Opt("0123 " + tr("غربية", "occidentaux"), !s.arabicDigits) {
+                        vm.updateSettings { it.copy(arabicDigits = false) }
+                    }
+                )
+            )
+            RowDivider()
+            SwitchRow(
+                icon = SettingsIcons.Phone,
+                glyph = null,
+                title = tr("إبقاء الشاشة مضاءة", "Écran toujours allumé"),
+                description = tr("أثناء استخدام التطبيق", "Pendant l'utilisation de l'application"),
+                checked = s.keepScreenOn
+            ) { on -> vm.updateSettings { it.copy(keepScreenOn = on) } }
+        }
+
+        // ───────── التاريخ والوقت ─────────
+        SettingsSection(tr("التاريخ والوقت", "Date et heure")) {
+            HijriRow(adj = s.hijriAdjust, lang = lang, arabicDigits = s.arabicDigits) { v ->
+                vm.updateSettings { it.copy(hijriAdjust = v.coerceIn(-2, 2)) }
+            }
+            RowDivider()
+            ChoiceRow(
+                glyph = null,
+                icon = ClockIcon,
+                title = tr("طريقة عرض الوقت", "Format de l'heure"),
+                description = tr(
+                    "تُطبَّق على مواقيت الصلاة",
+                    "Appliqué aux horaires de prière"
+                ),
+                value = Fmt.digits(Fmt.time(17, 5, s.use24h, lang), s.arabicDigits),
+                options = listOf(
+                    Opt(tr("12 ساعة", "12 heures").let { Fmt.digits(it, s.arabicDigits) }, !s.use24h) {
+                        vm.updateSettings { it.copy(use24h = false) }
+                    },
+                    Opt(tr("24 ساعة", "24 heures").let { Fmt.digits(it, s.arabicDigits) }, s.use24h) {
+                        vm.updateSettings { it.copy(use24h = true) }
+                    }
+                )
+            )
+        }
+
+        // ───────── العدّاد ─────────
+        SettingsSection(tr("العدّاد", "Compteur")) {
+            SwitchRow(
+                icon = SettingsIcons.Vibrate,
+                glyph = null,
+                title = tr("اهتزاز عند كل ضغطة", "Vibration à chaque pression"),
+                description = tr("اهتزاز خفيف مع كل عدّة", "Courte vibration à chaque comptage"),
+                checked = s.haptics
+            ) { on -> vm.updateSettings { it.copy(haptics = on) } }
+            RowDivider()
+            SwitchRow(
+                icon = Icons.Default.CheckCircle,
+                glyph = null,
+                title = tr("اهتزاز عند إتمام الجولة", "Vibration en fin de série"),
+                description = tr("اهتزاز مميّز عند بلوغ الهدف المحدّد", "Vibration distincte quand l'objectif est atteint"),
+                checked = s.completionVibration
+            ) { on -> vm.updateSettings { it.copy(completionVibration = on) } }
+            RowDivider()
+            SwitchRow(
+                icon = null,
+                glyph = "♪",
+                title = tr("صوت النقر", "Son de clic"),
+                description = tr("نقرة قصيرة عند كل ضغطة", "Petit clic à chaque pression"),
+                checked = s.clickSound
+            ) { on -> vm.updateSettings { it.copy(clickSound = on) } }
+            RowDivider()
+            SwitchRow(
+                icon = Icons.Default.PlayArrow,
+                glyph = null,
+                title = tr("الانتقال التلقائي", "Passage automatique"),
+                description = tr(
+                    "الانتقال إلى الذكر التالي عند إتمام العدد",
+                    "Passer au dhikr suivant quand le nombre est atteint"
+                ),
+                checked = s.autoAdvance
+            ) { on -> vm.updateSettings { it.copy(autoAdvance = on) } }
+            RowDivider()
+            SwitchRow(
+                icon = Icons.Default.AddCircle,
+                glyph = null,
+                title = tr("العدّ بأزرار الصوت", "Comptage par touches de volume"),
+                description = tr("يعمل داخل شاشة العدّاد فقط", "Fonctionne uniquement dans l'écran du compteur"),
+                checked = s.volumeKeys
+            ) { on -> vm.updateSettings { it.copy(volumeKeys = on) } }
+        }
+
+        // ───────── البيانات والخصوصية ─────────
+        SettingsSection(tr("البيانات والخصوصية", "Données et confidentialité")) {
+            InfoRow(
+                icon = Icons.Default.Lock,
+                title = tr("الخصوصية", "Confidentialité"),
+                body = tr(
+                    "التطبيق يعمل كاملاً دون إنترنت ودون حساب. لا يطلب إذن الإنترنت أصلاً، " +
+                        "ولا يجمع أي بيانات؛ كل أعدادك وتفضيلاتك محفوظة على هذا الجهاز فقط.",
+                    "L'application fonctionne entièrement hors ligne et sans compte. Elle ne demande " +
+                        "aucune permission Internet et ne collecte aucune donnée ; vos compteurs et " +
+                        "préférences restent uniquement sur cet appareil."
+                )
+            )
+            RowDivider()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) { confirmWipe = true }
+                    .padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                SettingBadge(icon = Icons.Default.Delete, glyph = null)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = tr("مسح كل البيانات", "Effacer toutes les données"),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Danger
+                    )
+                    Text(
+                        text = tr(
+                            "العدّادات والإحصاءات والأذكار المضافة (تبقى الإعدادات)",
+                            "Compteurs, statistiques et adhkar ajoutés (les paramètres sont conservés)"
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Premium.IvoryDim
+                    )
+                }
             }
         }
 
-        Spacer(Modifier.height(12.dp))
-        PremiumCard(modifier = Modifier.fillMaxWidth()) {
-            Column {
-                Text(
-                    text = "عن التطبيق",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Premium.Ivory
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "تطوير CHRAYAT",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Premium.GoldLight
-                )
-            }
+        // ───────── حول التطبيق ─────────
+        SettingsSection(tr("حول التطبيق", "À propos")) {
+            InfoRow(
+                icon = Icons.Default.Info,
+                title = tr("مسبحة", "Misbaha"),
+                body = tr("تطوير CHRAYAT", "Développé par CHRAYAT")
+            )
         }
 
-        Spacer(Modifier.height(20.dp))
-        OutlinedButton(
-            onClick = { confirmWipe = true },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
-        ) { Text("مسح كل البيانات") }
+        Spacer(Modifier.height(4.dp))
     }
 
     if (confirmWipe) {
         AlertDialog(
             onDismissRequest = { confirmWipe = false },
-            title = { Text("مسح كل البيانات؟") },
-            text = { Text("ستُحذف كل العدّادات والإحصاءات والأذكار المضافة. لا يمكن التراجع.") },
+            title = { Text(tr("مسح كل البيانات؟", "Effacer toutes les données ?")) },
+            text = {
+                Text(
+                    tr(
+                        "ستُحذف كل العدّادات والإحصاءات والأذكار المضافة. لا يمكن التراجع. تبقى إعداداتك كما هي.",
+                        "Tous les compteurs, statistiques et adhkar ajoutés seront supprimés. Action irréversible. Vos paramètres sont conservés."
+                    )
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     vm.wipeAll()
                     confirmWipe = false
-                }) { Text("مسح", color = MaterialTheme.colorScheme.error) }
+                }) { Text(tr("مسح", "Effacer"), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmWipe = false }) { Text("إلغاء") }
+                TextButton(onClick = { confirmWipe = false }) { Text(tr("إلغاء", "Annuler")) }
             }
         )
     }
 }
 
+// ─────────────────────────── composants ───────────────────────────
+
 @Composable
-private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onChange(!checked) }
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+        )
+        PremiumCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            pattern = false,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)
+        ) {
+            content()
         }
-        Switch(checked = checked, onCheckedChange = onChange)
     }
 }
 
 @Composable
-private fun ThemeRow(label: String, selected: Boolean, onSelect: () -> Unit) {
+private fun RowDivider() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(Premium.Gold.copy(alpha = 0.18f))
+    )
+}
+
+@Composable
+private fun SettingBadge(icon: ImageVector?, glyph: String?) {
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(CircleShape)
+            .background(Premium.Gold.copy(alpha = 0.16f))
+            .border(1.dp, Premium.Gold.copy(alpha = 0.7f), CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Premium.GoldLight,
+                modifier = Modifier.size(20.dp)
+            )
+        } else if (glyph != null) {
+            Text(
+                text = glyph,
+                color = Premium.GoldLight,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(
+    icon: ImageVector?,
+    glyph: String?,
+    title: String,
+    description: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onSelect() },
-        verticalAlignment = Alignment.CenterVertically
+            .clickable(role = Role.Switch) { onChange(!checked) }
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        RadioButton(selected = selected, onClick = onSelect)
+        SettingBadge(icon, glyph)
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = Premium.Ivory
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = Premium.IvoryDim
+            )
+            Text(
+                text = if (checked) tr("مفعّل", "Activé") else tr("معطّل", "Désactivé"),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (checked) Premium.Gold else Premium.IvoryDim
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Premium.Emerald950,
+                checkedTrackColor = Premium.Gold,
+                checkedBorderColor = Premium.Gold,
+                uncheckedThumbColor = Premium.IvoryDim,
+                uncheckedTrackColor = Premium.Emerald800,
+                uncheckedBorderColor = Premium.Gold.copy(alpha = 0.5f)
+            )
+        )
+    }
+}
+
+@Composable
+private fun ChoiceRow(
+    icon: ImageVector?,
+    glyph: String?,
+    title: String,
+    description: String,
+    value: String,
+    options: List<Opt>
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SettingBadge(icon, glyph)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Premium.Ivory
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Premium.IvoryDim
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Premium.Gold
+                )
+            }
+        }
+        if (options.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                for (o in options) {
+                    OptionChip(
+                        label = o.label,
+                        selected = o.selected,
+                        onClick = o.onSelect,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OptionChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val shape = RoundedCornerShape(14.dp)
+    val base = modifier.clip(shape)
+    val styled = if (selected) {
+        base.background(Premium.goldBrush)
+    } else {
+        base
+            .background(Premium.Gold.copy(alpha = 0.10f))
+            .border(1.dp, Premium.Gold.copy(alpha = 0.45f), shape)
+    }
+    Box(
+        modifier = styled
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) Premium.Emerald950 else Premium.Ivory,
+            maxLines = 1,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun InfoRow(icon: ImageVector, title: String, body: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        SettingBadge(icon, null)
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = Premium.Ivory
+            )
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodySmall,
+                color = Premium.IvoryDim
+            )
+        }
+    }
+}
+
+/** Correction de la date hégirienne : − / + avec aperçu de la date d'aujourd'hui. */
+@Composable
+private fun HijriRow(adj: Int, lang: AppLang, arabicDigits: Boolean, onChange: (Int) -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SettingBadge(icon = CalendarIcon, glyph = null)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = tr("تصحيح التاريخ الهجري", "Correction de la date hégirienne"),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Premium.Ivory
+                )
+                Text(
+                    text = tr(
+                        "إضافة أو حذف أيام لمطابقة رؤية الهلال في بلدك",
+                        "Ajouter ou retirer des jours pour suivre l'observation du croissant dans votre pays"
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Premium.IvoryDim
+                )
+                Text(
+                    text = if (adj == 0) {
+                        tr("حسب أم القرى (بدون تعديل)", "Umm al-Qura (sans correction)")
+                    } else {
+                        Fmt.signedDays(adj, lang, arabicDigits)
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Premium.Gold
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            StepButton(glyph = "\u2212", enabled = adj > -2) { onChange(adj - 1) }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = tr("اليوم", "Aujourd'hui"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Premium.IvoryDim
+                )
+                Text(
+                    text = Fmt.hijriDate(LocalDate.now(), adj, lang, arabicDigits),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Premium.GoldLight,
+                    textAlign = TextAlign.Center
+                )
+            }
+            StepButton(glyph = "+", enabled = adj < 2) { onChange(adj + 1) }
+        }
+        if (adj != 0) {
+            TextButton(
+                onClick = { onChange(0) },
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) {
+                Text(tr("إعادة الضبط الافتراضي", "Rétablir la valeur par défaut"), color = Premium.GoldLight)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepButton(glyph: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(Premium.Gold.copy(alpha = if (enabled) 0.18f else 0.06f))
+            .border(1.dp, Premium.Gold.copy(alpha = if (enabled) 0.6f else 0.2f), CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = glyph,
+            color = if (enabled) Premium.GoldLight else Premium.IvoryDim.copy(alpha = 0.4f),
+            fontSize = 24.sp
         )
     }
 }

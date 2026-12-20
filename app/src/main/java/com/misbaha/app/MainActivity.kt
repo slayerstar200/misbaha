@@ -51,10 +51,14 @@ class MainActivity : ComponentActivity() {
             }
 
             MisbahaTheme(dark = dark) {
-                // application 100 % arabe : mise en page de droite à gauche quelle que soit la langue du téléphone
+                // langue de l'application (réglage) : arabe = droite à gauche, français = gauche à droite,
+                // quelle que soit la langue du téléphone
                 CompositionLocalProvider(
-                    LocalLayoutDirection provides LayoutDirection.Rtl,
-                    LocalArabicDigits provides settings.arabicDigits
+                    LocalLayoutDirection provides
+                        if (settings.lang == AppLang.AR) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                    LocalArabicDigits provides settings.arabicDigits,
+                    LocalAppLang provides settings.lang,
+                    LocalUse24h provides settings.use24h
                 ) {
                     MisbahaApp(vm = vm, onTap = { doTap() })
                 }

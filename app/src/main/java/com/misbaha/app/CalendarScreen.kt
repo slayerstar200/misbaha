@@ -22,31 +22,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.chrono.HijrahDate
-import java.time.format.TextStyle
 import java.time.temporal.ChronoField
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 
-private val HIJRI_MONTHS = listOf(
-    "محرّم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة",
-    "رجب", "شعبان", "رمضان", "شوّال", "ذو القعدة", "ذو الحجة"
-)
-private val WEEK = listOf("أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت")
-private val AR = Locale("ar")
-
-private data class Occasion(val month: Int, val day: Int, val name: String)
+private data class Occasion(val month: Int, val day: Int, val ar: String, val fr: String) {
+    fun name(lang: AppLang): String = if (lang == AppLang.AR) ar else fr
+}
 
 private val OCCASIONS = listOf(
-    Occasion(1, 1, "رأس السنة الهجرية"),
-    Occasion(1, 10, "يوم عاشوراء"),
-    Occasion(3, 12, "المولد النبوي الشريف"),
-    Occasion(7, 27, "الإسراء والمعراج"),
-    Occasion(8, 15, "ليلة النصف من شعبان"),
-    Occasion(9, 1, "أول أيام رمضان"),
-    Occasion(9, 27, "ليلة السابع والعشرين من رمضان"),
-    Occasion(10, 1, "عيد الفطر"),
-    Occasion(12, 9, "يوم عرفة"),
-    Occasion(12, 10, "عيد الأضحى")
+    Occasion(1, 1, "رأس السنة الهجرية", "Nouvel an hégirien"),
+    Occasion(1, 10, "يوم عاشوراء", "Jour d'Achoura"),
+    Occasion(3, 12, "المولد النبوي الشريف", "Mawlid an-Nabawi"),
+    Occasion(7, 27, "الإسراء والمعراج", "Al-Isra wal-Miraj"),
+    Occasion(8, 15, "ليلة النصف من شعبان", "Nuit de la mi-Chaabane"),
+    Occasion(9, 1, "أول أيام رمضان", "Premier jour de Ramadan"),
+    Occasion(9, 27, "ليلة السابع والعشرين من رمضان", "Nuit du 27 Ramadan"),
+    Occasion(10, 1, "عيد الفطر", "Aïd al-Fitr"),
+    Occasion(12, 9, "يوم عرفة", "Jour d'Arafat"),
+    Occasion(12, 10, "عيد الأضحى", "Aïd al-Adha")
 )
 
 /** adj = تصحيح رؤية الهلال بالأيام (أم القرى قد تختلف يوماً عن بلدك). */
@@ -84,7 +77,7 @@ fun CalendarScreen(hijriAdjust: Int) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = "التقويم",
+            text = tr("التقويم", "Calendrier"),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -120,6 +113,8 @@ private fun HeroCard(
     onNext: () -> Unit,
     onToday: () -> Unit
 ) {
+    val lang = LocalAppLang.current
+    val rtl = lang == AppLang.AR
     PremiumCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
@@ -130,21 +125,21 @@ private fun HeroCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            NavCircle("›", onPrev)
+            NavCircle(if (rtl) "›" else "‹", onPrev)
             Text(
-                text = selected.dayOfWeek.getDisplayName(TextStyle.FULL, AR),
+                text = Fmt.title(Fmt.weekday(selected.dayOfWeek.value, lang), lang),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = Premium.GoldLight
             )
-            NavCircle("‹", onNext)
+            NavCircle(if (rtl) "‹" else "›", onNext)
         }
         OrnamentDivider(Modifier.padding(vertical = 10.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             DatePane(
-                label = "هجري",
+                label = tr("هجري", "Hégirien"),
                 day = hijri.get(ChronoField.DAY_OF_MONTH),
-                month = HIJRI_MONTHS[hijri.get(ChronoField.MONTH_OF_YEAR) - 1],
+                month = Fmt.hijriMonth(hijri.get(ChronoField.MONTH_OF_YEAR), lang),
                 year = hijri.get(ChronoField.YEAR),
                 modifier = Modifier.weight(1f)
             )
@@ -155,9 +150,9 @@ private fun HeroCard(
                     .background(Premium.Gold.copy(alpha = 0.35f))
             )
             DatePane(
-                label = "ميلادي",
+                label = tr("ميلادي", "Grégorien"),
                 day = selected.dayOfMonth,
-                month = selected.month.getDisplayName(TextStyle.FULL, AR),
+                month = Fmt.title(Fmt.gregMonth(selected.monthValue, lang), lang),
                 year = selected.year,
                 modifier = Modifier.weight(1f)
             )
@@ -165,7 +160,7 @@ private fun HeroCard(
         if (!isToday) {
             Spacer(Modifier.height(12.dp))
             Text(
-                text = "العودة إلى اليوم",
+                text = tr("العودة إلى اليوم", "Revenir à aujourd'hui"),
                 color = Premium.Emerald950,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -219,10 +214,14 @@ private fun MonthCard(
     val offset = first.get(ChronoField.DAY_OF_WEEK) % 7 // الأحد = 0
     val g1 = gregOf(first, adj)
     val g2 = g1.plusDays((length - 1).toLong())
+    val lang = LocalAppLang.current
+    val rtl = lang == AppLang.AR
+    val gm1 = Fmt.title(Fmt.gregMonth(g1.monthValue, lang), lang)
+    val gm2 = Fmt.title(Fmt.gregMonth(g2.monthValue, lang), lang)
     val span = if (g1.month == g2.month) {
-        "${g1.month.getDisplayName(TextStyle.FULL, AR)} ${num(g1.year)}"
+        "$gm1 ${num(g1.year)}"
     } else {
-        "${g1.month.getDisplayName(TextStyle.FULL, AR)} – ${g2.month.getDisplayName(TextStyle.FULL, AR)} ${num(g2.year)}"
+        "$gm1 – $gm2 ${num(g2.year)}"
     }
 
     PremiumCard(
@@ -235,23 +234,23 @@ private fun MonthCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            NavCircle("›") { onMonth(-1) }
+            NavCircle(if (rtl) "›" else "‹") { onMonth(-1) }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "${HIJRI_MONTHS[m - 1]} ${num(y)}",
+                    text = "${Fmt.hijriMonth(m, lang)} ${num(y)}",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = Premium.GoldLight
                 )
                 Text(span, fontSize = 12.sp, color = Premium.IvoryDim)
             }
-            NavCircle("‹") { onMonth(1) }
+            NavCircle(if (rtl) "‹" else "›") { onMonth(1) }
         }
         OrnamentDivider(Modifier.padding(vertical = 8.dp))
         Row(Modifier.fillMaxWidth()) {
-            WEEK.forEachIndexed { i, d ->
+            for (i in 0 until 7) {
                 Text(
-                    text = d,
+                    text = Fmt.weekdayShort(i, lang),
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                     fontSize = 11.sp,
@@ -337,9 +336,10 @@ private fun DayCell(
 @Composable
 private fun OccasionCard(selected: LocalDate, adj: Int) {
     val next = nextOccasion(selected, adj)
+    val lang = LocalAppLang.current
     PremiumCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
         Text(
-            text = "المناسبة القادمة",
+            text = tr("المناسبة القادمة", "Prochaine occasion"),
             style = MaterialTheme.typography.titleMedium,
             color = Premium.GoldLight
         )
@@ -349,27 +349,36 @@ private fun OccasionCard(selected: LocalDate, adj: Int) {
             val days = ChronoUnit.DAYS.between(selected, date)
             val oh = hijriOf(date, adj)
             Text(
-                text = o.name,
+                text = o.name(lang),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = Premium.Ivory
             )
             Text(
-                text = if (days == 0L) "هذا اليوم" else "بعد ${num(days)} يوماً",
+                text = when {
+                    days == 0L -> tr("هذا اليوم", "Aujourd'hui")
+                    lang == AppLang.AR -> "بعد ${num(days)} يوماً"
+                    days == 1L -> "Demain"
+                    else -> "Dans ${num(days)} jours"
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 color = Premium.Gold
             )
             Text(
-                text = "${num(oh.get(ChronoField.DAY_OF_MONTH))} ${HIJRI_MONTHS[oh.get(ChronoField.MONTH_OF_YEAR) - 1]} " +
-                    "${num(oh.get(ChronoField.YEAR))} هـ  ·  " +
-                    "${num(date.dayOfMonth)} ${date.month.getDisplayName(TextStyle.FULL, AR)} ${num(date.year)} م",
+                text = "${num(oh.get(ChronoField.DAY_OF_MONTH))} ${Fmt.hijriMonth(oh.get(ChronoField.MONTH_OF_YEAR), lang)} " +
+                    "${num(oh.get(ChronoField.YEAR))} ${tr("هـ", "H")}  ·  " +
+                    "${num(date.dayOfMonth)} ${Fmt.gregMonth(date.monthValue, lang)} ${num(date.year)}" +
+                    tr(" م", ""),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Premium.IvoryDim
             )
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "التاريخ الهجري حسب تقويم أم القرى، وقد يختلف بيوم واحد عن الرؤية في بلدك. يمكنك تصحيحه من الإعدادات.",
+            text = tr(
+                "التاريخ الهجري حسب تقويم أم القرى، وقد يختلف بيوم واحد عن الرؤية في بلدك. يمكنك تصحيحه من الإعدادات.",
+                "La date hégirienne suit le calendrier Umm al-Qura et peut différer d'un jour de l'observation dans votre pays. Vous pouvez la corriger dans les paramètres."
+            ),
             fontSize = 11.sp,
             color = Premium.IvoryDim
         )

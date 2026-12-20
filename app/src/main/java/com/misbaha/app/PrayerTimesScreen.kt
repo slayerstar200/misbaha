@@ -55,13 +55,12 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.chrono.HijrahDate
-import java.time.format.TextStyle
 import java.time.temporal.ChronoField
 import java.util.Locale
 import java.util.TimeZone
 
 /**
- * تفضيلات هذه الشاشة فقط (المدينة واللغة). ملف SharedPreferences مستقل،
+ * تفضيلات هذه الشاشة فقط (المدينة). اللغة صارت من الإعدادات. ملف SharedPreferences مستقل،
  * فلا يمسّ نظام التخزين الحالي للتطبيق ولا يتأثر بـ wipeAll().
  */
 class PrayerPrefs(context: Context) {
@@ -72,12 +71,6 @@ class PrayerPrefs(context: Context) {
         get() = sp.getString("city", null)
         set(value) {
             sp.edit().putString("city", value).apply()
-        }
-
-    var lang: String
-        get() = sp.getString("lang", "ar") ?: "ar"
-        set(value) {
-            sp.edit().putString("lang", value).apply()
         }
 
     /** يحفظ المدينة المختارة (من القائمة أو موقع الجهاز الآلي). */
@@ -121,30 +114,17 @@ private val PtArrow = Color(0xFF9A9CF5)
 private val PtText = Color(0xFF1F2430)
 private val PtGray = Color(0xFF6B7280)
 
-private val PtHijriAr = listOf(
-    "محرّم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة",
-    "رجب", "شعبان", "رمضان", "شوّال", "ذو القعدة", "ذو الحجة"
-)
-private val PtHijriFr = listOf(
-    "Mouharram", "Safar", "Rabi' al-awwal", "Rabi' ath-thani", "Joumada al-oula",
-    "Joumada ath-thania", "Rajab", "Chaabane", "Ramadan", "Chawwal",
-    "Dhou al-qi'da", "Dhou al-hijja"
-)
 private val PtNamesAr = listOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء")
 private val PtNamesFr = listOf("Fajr", "Shurooq", "Dhuhr", "Asr", "Maghrib", "Isha")
 
-private fun ptDigits(s: String, arabic: Boolean): String =
-    if (!arabic) s else buildString {
-        for (c in s) append(if (c in '0'..'9') '٠' + (c - '0') else c)
-    }
-
-private fun ptCap(s: String): String = s.replaceFirstChar { it.uppercase() }
-
 @Composable
-fun PrayerTimesScreen(hijriAdjust: Int, arabicDigits: Boolean) {
+fun PrayerTimesScreen(hijriAdjust: Int) {
     val context = LocalContext.current
     val prefs = remember { PrayerPrefs(context) }
-    var lang by remember { mutableStateOf(prefs.lang) }
+    // اللغة ونمط الأرقام ونظام الساعة تأتي من صفحة الإعدادات
+    val lang = LocalAppLang.current
+    val use24h = LocalUse24h.current
+    val useArabicDigits = LocalArabicDigits.current
     var cityId by remember { mutableStateOf(prefs.cityId) }
     var showCities by remember { mutableStateOf(false) }
     var offset by rememberSaveable { mutableIntStateOf(0) }
@@ -152,12 +132,10 @@ fun PrayerTimesScreen(hijriAdjust: Int, arabicDigits: Boolean) {
     val city = (if (cityId == "custom") prefs.customCity() else PrayerCities.byId(cityId))
         ?: PrayerCities.guessFromTimeZone(TimeZone.getDefault().id)
     val zone = remember(city) { ZoneId.of(city.zoneId) }
-    val ar = lang == "ar"
-    val useArabicDigits = ar && arabicDigits
-    val locale = if (ar) Locale("ar") else Locale.FRENCH
+    val ar = lang == AppLang.AR
 
     fun tr(a: String, f: String) = if (ar) a else f
-    fun d(s: String) = ptDigits(s, useArabicDigits)
+    fun d(s: String) = Fmt.digits(s, useArabicDigits)
 
     // ساعة تُحدَّث كل ثانية (متزامنة مع بداية الثانية)
     var now by remember(zone) { mutableStateOf(ZonedDateTime.now(zone)) }
@@ -190,9 +168,9 @@ fun PrayerTimesScreen(hijriAdjust: Int, arabicDigits: Boolean) {
     val hDay = hijri.get(ChronoField.DAY_OF_MONTH)
     val hMonth = hijri.get(ChronoField.MONTH_OF_YEAR)
     val hYear = hijri.get(ChronoField.YEAR)
-    val hMonthName = (if (ar) PtHijriAr else PtHijriFr)[hMonth - 1]
-    val dayName = selected.dayOfWeek.getDisplayName(TextStyle.FULL, locale).let { if (ar) it else ptCap(it) }
-    val gMonthName = selected.month.getDisplayName(TextStyle.FULL, locale).let { if (ar) it else ptCap(it) }
+    val hMonthName = Fmt.hijriMonth(hMonth, lang)
+    val dayName = Fmt.title(Fmt.weekday(selected.dayOfWeek.value, lang), lang)
+    val gMonthName = Fmt.title(Fmt.gregMonth(selected.monthValue, lang), lang)
 
     val names = if (ar) PtNamesAr else PtNamesFr
     val countdownLabel = if (ar) {
@@ -242,14 +220,6 @@ fun PrayerTimesScreen(hijriAdjust: Int, arabicDigits: Boolean) {
                         text = "📍 " + (if (ar) city.ar else city.fr),
                         onClick = { showCities = true },
                         modifier = Modifier.weight(1f, fill = false)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    PtChip(
-                        text = if (ar) "FR" else "عربي",
-                        onClick = {
-                            lang = if (ar) "fr" else "ar"
-                            prefs.lang = lang
-                        }
                     )
                 }
 
@@ -355,8 +325,7 @@ fun PrayerTimesScreen(hijriAdjust: Int, arabicDigits: Boolean) {
                             selectedDay.times.forEachIndexed { i, t ->
                                 val hl = isToday && i == nextIdx
                                 val shape = RoundedCornerShape(14.dp)
-                                val h12 = (t.hour % 12).let { if (it == 0) 12 else it }
-                                val suffix = if (t.hour < 12) tr("ص", "AM") else tr("م", "PM")
+                                val suffix = Fmt.meridiem(t.hour, lang)
                                 Column(
                                     Modifier
                                         .weight(1f)
@@ -378,17 +347,19 @@ fun PrayerTimesScreen(hijriAdjust: Int, arabicDigits: Boolean) {
                                     )
                                     Spacer(Modifier.height(6.dp))
                                     Text(
-                                        text = d(String.format(Locale.US, "%d:%02d", h12, t.minute)),
+                                        text = d(Fmt.clock(t.hour, t.minute, use24h)),
                                         fontSize = if (compact) 16.sp else 20.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (hl) PtPrimary else PtGray,
                                         maxLines = 1
                                     )
-                                    Text(
-                                        text = suffix,
-                                        fontSize = 10.sp,
-                                        color = PtGray
-                                    )
+                                    if (!use24h) {
+                                        Text(
+                                            text = suffix,
+                                            fontSize = 10.sp,
+                                            color = PtGray
+                                        )
+                                    }
                                 }
                             }
                         }

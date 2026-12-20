@@ -30,7 +30,11 @@ data class Settings(
     /** الانتقال تلقائياً إلى الذكر التالي عند إتمام العدد */
     val autoAdvance: Boolean = true,
     /** تصحيح التاريخ الهجري بالأيام (-2..2) لمطابقة رؤية الهلال في بلد المستخدم */
-    val hijriAdjust: Int = 0
+    val hijriAdjust: Int = 0,
+    /** لغة الواجهة (عربية أو فرنسية) : تحدّد أيضاً أسماء الأشهر واتجاه الواجهة */
+    val lang: AppLang = AppLang.AR,
+    /** عرض الوقت بنظام 24 ساعة (وإلا 12 ساعة) */
+    val use24h: Boolean = false
 )
 
 data class AppState(

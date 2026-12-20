@@ -106,7 +106,10 @@ fun StatsScreen(state: AppState) {
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("ar")),
+                                text = date.dayOfWeek.getDisplayName(
+                                    TextStyle.SHORT,
+                                    if (LocalAppLang.current == AppLang.AR) Locale("ar") else Locale.FRENCH
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
                                 color = if (isToday) Premium.GoldLight else Premium.Ivory

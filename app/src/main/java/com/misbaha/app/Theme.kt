@@ -48,6 +48,14 @@ private val DarkColors = darkColorScheme(
 /** Chiffres arabes-indiens (٠١٢…) ou latins, selon le réglage. */
 val LocalArabicDigits = compositionLocalOf { true }
 
+/** لغة الواجهة الحالية ونظام الساعة (يُحدَّثان فوراً من الإعدادات). */
+val LocalAppLang = compositionLocalOf { AppLang.AR }
+val LocalUse24h = compositionLocalOf { false }
+
+/** يختار النص حسب لغة الواجهة : عربي أو فرنسي. */
+@Composable
+fun tr(ar: String, fr: String): String = if (LocalAppLang.current == AppLang.AR) ar else fr
+
 @Composable
 fun num(n: Long): String = Digits.format(n, LocalArabicDigits.current)
 

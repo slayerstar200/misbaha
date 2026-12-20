@@ -7,8 +7,15 @@ import org.json.JSONObject
 /** Stockage 100 % local (SharedPreferences privées de l'application). Aucun accès réseau. */
 class Storage(context: Context) {
 
-    private val prefs = context.applicationContext
-        .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** Anciennes versions : la langue était mémorisée par l'écran des horaires de prière. */
+    private fun legacyLang(): AppLang =
+        AppLang.fromCode(
+            appContext.getSharedPreferences("prayer_screen_prefs", Context.MODE_PRIVATE)
+                .getString("lang", null)
+        )
 
     fun load(): AppState =
         try {
@@ -62,6 +69,8 @@ class Storage(context: Context) {
         so.put("clickSound", s.clickSound)
         so.put("autoAdvance", s.autoAdvance)
         so.put("hijriAdjust", s.hijriAdjust)
+        so.put("lang", s.lang.code)
+        so.put("use24h", s.use24h)
         root.put("settings", so)
         return root.toString()
     }
@@ -113,7 +122,7 @@ class Storage(context: Context) {
         val so = root.optJSONObject("settings")
         val defaults = Settings()
         val settings = if (so == null) {
-            defaults
+            defaults.copy(lang = legacyLang())
         } else {
             Settings(
                 haptics = so.optBoolean("haptics", defaults.haptics),
@@ -124,6 +133,8 @@ class Storage(context: Context) {
                 clickSound = so.optBoolean("clickSound", defaults.clickSound),
                 autoAdvance = so.optBoolean("autoAdvance", defaults.autoAdvance),
                 hijriAdjust = so.optInt("hijriAdjust", defaults.hijriAdjust).coerceIn(-2, 2),
+                use24h = so.optBoolean("use24h", defaults.use24h),
+                lang = if (so.has("lang")) AppLang.fromCode(so.optString("lang", "")) else legacyLang(),
                 theme = try {
                     ThemeMode.valueOf(so.optString("theme", ThemeMode.SYSTEM.name))
                 } catch (e: IllegalArgumentException) {

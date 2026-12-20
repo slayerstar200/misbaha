@@ -20,12 +20,13 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-private data class TabItem(val label: String, val icon: ImageVector)
+private data class TabItem(val ar: String, val fr: String, val icon: ImageVector)
 
 /** أيقونة تقويم (Material "event") مرسومة يدوياً لأنها غير موجودة في material-icons-core */
-private val CalendarIcon: ImageVector = ImageVector.Builder(
+internal val CalendarIcon: ImageVector = ImageVector.Builder(
     name = "CalendarEvent",
     defaultWidth = 24.dp,
     defaultHeight = 24.dp,
@@ -39,7 +40,7 @@ private val CalendarIcon: ImageVector = ImageVector.Builder(
 ).build()
 
 /** أيقونة ساعة (Material "schedule") لتبويب مواقيت الصلاة */
-private val ClockIcon: ImageVector = ImageVector.Builder(
+internal val ClockIcon: ImageVector = ImageVector.Builder(
     name = "Schedule",
     defaultWidth = 24.dp,
     defaultHeight = 24.dp,
@@ -53,12 +54,12 @@ private val ClockIcon: ImageVector = ImageVector.Builder(
 ).build()
 
 private val tabs = listOf(
-    TabItem("الأذكار", Icons.Default.Home),
-    TabItem("العدّاد", Icons.Default.AddCircle),
-    TabItem("الإحصاءات", Icons.Default.DateRange),
-    TabItem("التقويم", CalendarIcon),
-    TabItem("الإعدادات", Icons.Default.Settings),
-    TabItem("المواقيت", ClockIcon)
+    TabItem("الأذكار", "Adhkar", Icons.Default.Home),
+    TabItem("العدّاد", "Compteur", Icons.Default.AddCircle),
+    TabItem("الإحصاءات", "Stats", Icons.Default.DateRange),
+    TabItem("التقويم", "Calendrier", CalendarIcon),
+    TabItem("الإعدادات", "Paramètres", Icons.Default.Settings),
+    TabItem("المواقيت", "Horaires", ClockIcon)
 )
 
 @Composable
@@ -75,7 +76,13 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
                         selected = tab == index,
                         onClick = { vm.setTab(index) },
                         icon = { Icon(item.icon, contentDescription = null) },
-                        label = { Text(item.label) }
+                        label = {
+                            Text(
+                                text = tr(item.ar, item.fr),
+                                fontSize = 11.sp,
+                                maxLines = 1
+                            )
+                        }
                     )
                 }
             }
@@ -88,10 +95,7 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
                 2 -> StatsScreen(state = state)
                 3 -> CalendarScreen(hijriAdjust = state.settings.hijriAdjust)
                 4 -> SettingsScreen(state = state, vm = vm)
-                else -> PrayerTimesScreen(
-                    hijriAdjust = state.settings.hijriAdjust,
-                    arabicDigits = state.settings.arabicDigits
-                )
+                else -> PrayerTimesScreen(hijriAdjust = state.settings.hijriAdjust)
             }
         }
     }
