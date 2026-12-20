@@ -1,12 +1,12 @@
 name: Unzip
 
 on:
+  push:
+    branches: [ main ]
+    paths:
+      - ".github/workflows/unzip.yml"
+      - "*.zip"
   workflow_dispatch:
-    inputs:
-      zip_path:
-        description: "اسم ملف zip في جذر المستودع"
-        required: true
-        default: "misbaha-v0.1.zip"
 
 permissions:
   contents: write
@@ -17,36 +17,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.PAT_TOKEN || github.token }}
 
       - name: Extract zip
-        env:
-          ZIP: ${{ github.event.inputs.zip_path }}
-          HAS_PAT: ${{ secrets.PAT_TOKEN != '' }}
         run: |
-          set -e
-          if [ ! -f "$ZIP" ]; then
-            echo "::error::الملف $ZIP غير موجود في جذر المستودع"
-            ls -la
-            exit 1
+          ZIP=$(ls -t *.zip 2>/dev/null | head -n 1 || true)
+          if [ -z "$ZIP" ]; then
+            echo "No zip file found in repo root"
+            exit 0
           fi
-
-          rm -rf /tmp/extracted && mkdir /tmp/extracted
-          unzip -q "$ZIP" -d /tmp/extracted
-
-          # لو كل المحتوى داخل مجلد واحد، استخدمه كجذر
-          SRC=/tmp/extracted
+          echo "Extracting: $ZIP"
+          rm -rf /tmp/ex && mkdir /tmp/ex
+          unzip -q "$ZIP" -d /tmp/ex
+          SRC=/tmp/ex
           if [ "$(ls -A $SRC | wc -l)" -eq 1 ] && [ -d "$SRC/$(ls -A $SRC)" ]; then
             SRC="$SRC/$(ls -A $SRC)"
           fi
-
-          # بدون PAT لا يسمح GitHub بدفع ملفات workflows
-          if [ "$HAS_PAT" != "true" ]; then
-            echo "لا يوجد PAT_TOKEN: سيتم تجاهل .github/workflows"
-            rm -rf "$SRC/.github/workflows"
-          fi
-
+          rm -rf "$SRC/.github/workflows"
           cp -a "$SRC"/. .
           rm -f "$ZIP"
 
@@ -56,7 +42,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
-            echo "لا توجد تغييرات"
+            echo "Nothing to commit"
           else
             git commit -m "Extract zip"
             git push
