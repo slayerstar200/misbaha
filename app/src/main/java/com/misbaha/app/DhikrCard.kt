@@ -31,7 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** بطاقة الذكر الزجاجية الفاخرة : تصنيف وترتيب، نص عربي أنيق متكيّف الحجم، شريط تقدّم ذهبي، وإحصاءات ذكية. */
+/** بطاقة الذكر الزجاجية الفاخرة : تصنيف وترتيب، نص عربي أنيق متكيّف الحجم، وشريط تقدّم ذهبي. */
 @Composable
 fun DhikrCard(
     d: Dhikr,
@@ -46,7 +46,6 @@ fun DhikrCard(
     val arabic = LocalArabicDigits.current
     val limited = d.target > 0
     val progress = if (limited) (d.count.toFloat() / d.target).coerceIn(0f, 1f) else 0f
-    val remaining = if (limited) (d.target - d.count).coerceAtLeast(0) else 0
     val compact = LocalConfiguration.current.screenHeightDp < 700
 
     fun digits(s: String): String = if (arabic) Digits.toArabic(s) else s
@@ -113,41 +112,5 @@ fun DhikrCard(
             Spacer(Modifier.height(8.dp))
             GoldProgressBar(progress = progress)
         }
-
-        // ── إحصاءات ذكية
-        Spacer(Modifier.height(4.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Stat("المتبقّي", if (limited) digits(remaining.toString()) else "∞")
-            if (limited) {
-                Stat("الإنجاز", digits((progress * 100).toInt().toString() + "%"))
-            }
-            if (paceMs != null) {
-                Stat("السرعة", digits(Pace.perMinute(paceMs).toString() + "/د"))
-                if (limited && remaining > 0) {
-                    Stat("الوقت", digits(Pace.duration(Pace.etaSeconds(remaining, paceMs))))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Stat(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = Premium.GoldLight
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = Premium.IvoryDim
-        )
     }
 }
