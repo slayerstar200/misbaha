@@ -1,0 +1,3 @@
+إضافة التقويم الهجري والميلادي:
+- جديد:  CalendarScreen.kt (تبويب "التقويم")
+- معدّل: App.kt (تبويب رابع)، Model.kt و Storage.kt (إعداد hijriAdjust)، SettingsScreen.kt (تصحيح التاريخ الهجري)

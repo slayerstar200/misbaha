@@ -60,6 +60,7 @@ class Storage(context: Context) {
         so.put("theme", s.theme.name)
         so.put("clickSound", s.clickSound)
         so.put("autoAdvance", s.autoAdvance)
+        so.put("hijriAdjust", s.hijriAdjust)
         root.put("settings", so)
         return root.toString()
     }
@@ -121,6 +122,7 @@ class Storage(context: Context) {
                 arabicDigits = so.optBoolean("arabicDigits", defaults.arabicDigits),
                 clickSound = so.optBoolean("clickSound", defaults.clickSound),
                 autoAdvance = so.optBoolean("autoAdvance", defaults.autoAdvance),
+                hijriAdjust = so.optInt("hijriAdjust", defaults.hijriAdjust).coerceIn(-2, 2),
                 theme = try {
                     ThemeMode.valueOf(so.optString("theme", ThemeMode.SYSTEM.name))
                 } catch (e: IllegalArgumentException) {

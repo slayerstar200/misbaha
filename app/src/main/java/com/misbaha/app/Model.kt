@@ -24,7 +24,9 @@ data class Settings(
     /** نقرة صوتية قصيرة عند كل ضغطة */
     val clickSound: Boolean = true,
     /** الانتقال تلقائياً إلى الذكر التالي عند إتمام العدد */
-    val autoAdvance: Boolean = true
+    val autoAdvance: Boolean = true,
+    /** تصحيح التاريخ الهجري بالأيام (-2..2) لمطابقة رؤية الهلال في بلد المستخدم */
+    val hijriAdjust: Int = 0
 )
 
 data class AppState(

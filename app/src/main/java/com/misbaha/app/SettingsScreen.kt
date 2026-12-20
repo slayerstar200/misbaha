@@ -70,6 +70,22 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
 
         Spacer(Modifier.height(16.dp))
         Text(
+            text = "تصحيح التاريخ الهجري",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        ThemeRow("يوم أقل (-1)", s.hijriAdjust == -1) {
+            vm.updateSettings { it.copy(hijriAdjust = -1) }
+        }
+        ThemeRow("حسب أم القرى (الافتراضي)", s.hijriAdjust == 0) {
+            vm.updateSettings { it.copy(hijriAdjust = 0) }
+        }
+        ThemeRow("يوم أكثر (+1)", s.hijriAdjust == 1) {
+            vm.updateSettings { it.copy(hijriAdjust = 1) }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        Text(
             text = "المظهر",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
