@@ -38,12 +38,27 @@ private val CalendarIcon: ImageVector = ImageVector.Builder(
     fill = SolidColor(Color.Black)
 ).build()
 
+/** أيقونة ساعة (Material "schedule") لتبويب مواقيت الصلاة */
+private val ClockIcon: ImageVector = ImageVector.Builder(
+    name = "Schedule",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f
+).addPath(
+    pathData = PathParser().parsePathString(
+        "M11.99,2C6.47,2 2,6.48 2,12s4.47,10 9.99,10C17.52,22 22,17.52 22,12S17.52,2 11.99,2zM12,20c-4.42,0 -8,-3.58 -8,-8s3.58,-8 8,-8 8,3.58 8,8 -3.58,8 -8,8zM12.5,7H11v6l5.25,3.15 0.75,-1.23 -4.5,-2.67z"
+    ).toNodes(),
+    fill = SolidColor(Color.Black)
+).build()
+
 private val tabs = listOf(
     TabItem("الأذكار", Icons.Default.Home),
     TabItem("العدّاد", Icons.Default.AddCircle),
     TabItem("الإحصاءات", Icons.Default.DateRange),
     TabItem("التقويم", CalendarIcon),
-    TabItem("الإعدادات", Icons.Default.Settings)
+    TabItem("الإعدادات", Icons.Default.Settings),
+    TabItem("المواقيت", ClockIcon)
 )
 
 @Composable
@@ -72,7 +87,11 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
                 1 -> CounterScreen(state = state, vm = vm, paceMs = pace, onTap = onTap)
                 2 -> StatsScreen(state = state)
                 3 -> CalendarScreen(hijriAdjust = state.settings.hijriAdjust)
-                else -> SettingsScreen(state = state, vm = vm)
+                4 -> SettingsScreen(state = state, vm = vm)
+                else -> PrayerTimesScreen(
+                    hijriAdjust = state.settings.hijriAdjust,
+                    arabicDigits = state.settings.arabicDigits
+                )
             }
         }
     }
