@@ -1,0 +1,165 @@
+name: Build from ZIP
+
+# يفتح ملف zip يحوي مشروع Android ويختبره ويبنيه (دون تعديل المستودع).
+#  - تلقائياً : عند رفع/تعديل أي ملف *.zip في المستودع (فرع main أو master).
+#  - يدوياً   : Actions ▸ Build from ZIP ▸ Run workflow، وتكتب مسار الـ zip (اتركه فارغاً لاختيار تلقائي).
+
+on:
+  push:
+    branches: [ main, master ]
+    paths: [ '**.zip' ]
+  workflow_dispatch:
+    inputs:
+      zip_path:
+        description: "مسار ملف zip داخل المستودع (فارغ = آخر zip تغيّر)"
+        required: false
+        default: ""
+      run_tests:
+        description: "تشغيل الاختبارات قبل البناء"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-from-zip-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      # ── 1) اختيار ملف الـ zip والتحقق من اسمه
+      - name: Select ZIP
+        id: pick
+        env:
+          INPUT_ZIP: ${{ inputs.zip_path }}
+        run: |
+          set -euo pipefail
+          ZIP="${INPUT_ZIP:-}"
+          if [ -z "$ZIP" ]; then
+            ZIP="$(git diff --name-only --diff-filter=AM HEAD^ HEAD -- '*.zip' 2>/dev/null | head -n1 || true)"
+          fi
+          if [ -z "$ZIP" ]; then
+            ZIP="$(git ls-files '*.zip' | head -n1 || true)"
+          fi
+          if [ -z "$ZIP" ]; then
+            echo "::error::لا يوجد أي ملف zip في المستودع. ارفع الملف أولاً أو مرّر zip_path."
+            exit 1
+          fi
+          # أسماء آمنة فقط (يمنع الحقن والمسارات الخبيثة)
+          if ! printf '%s' "$ZIP" | grep -Eq '^[A-Za-z0-9._/ -]+\.zip$' || printf '%s' "$ZIP" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
+            echo "::error::اسم/مسار الملف غير مقبول: $ZIP"
+            exit 1
+          fi
+          if [ ! -f "$ZIP" ]; then
+            echo "::error::الملف غير موجود في المستودع: $ZIP"
+            exit 1
+          fi
+          SIZE=$(stat -c %s "$ZIP")
+          if [ "$SIZE" -gt 209715200 ]; then
+            echo "::error::الملف أكبر من 200MB"
+            exit 1
+          fi
+          printf 'zip=%s\n' "$ZIP" >> "$GITHUB_OUTPUT"
+          echo "ZIP المختار: $ZIP ($SIZE bytes)"
+
+      # ── 2) فتح الأرشيف بأمان (Zip-Slip) واكتشاف جذر المشروع
+      - name: Unzip and locate project
+        id: root
+        env:
+          ZIP: ${{ steps.pick.outputs.zip }}
+        run: |
+          set -euo pipefail
+          if unzip -Z1 "$ZIP" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
+            echo "::error::الأرشيف يحوي مسارات خطرة (.. أو مسار مطلق)."
+            exit 1
+          fi
+          DEST="$RUNNER_TEMP/project"
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          unzip -q "$ZIP" -d "$DEST"
+
+          SETTINGS="$(find "$DEST" -maxdepth 3 \( -name 'settings.gradle.kts' -o -name 'settings.gradle' \) | awk '{ print length, $0 }' | sort -n | head -n1 | cut -d' ' -f2-)"
+          if [ -z "$SETTINGS" ]; then
+            echo "::error::لم أجد settings.gradle(.kts) داخل الأرشيف: ليس مشروع Gradle/Android."
+            exit 1
+          fi
+          DIR="$(dirname "$SETTINGS")"
+          printf 'dir=%s\n' "$DIR" >> "$GITHUB_OUTPUT"
+          echo "جذر المشروع: $DIR"
+          echo "--- أول الملفات ---"
+          ls -la "$DIR" | head -n 25
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.7
+
+      - name: Accept Android SDK licenses
+        run: |
+          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+
+      # ── 3) اختبارات ثم بناء (يستعمل gradlew إن وُجد، وإلا gradle)
+      - name: Unit tests
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}
+        working-directory: ${{ steps.root.outputs.dir }}
+        run: |
+          set -euo pipefail
+          if [ -f ./gradlew ]; then chmod +x ./gradlew; ./gradlew testDebugUnitTest --stacktrace; else gradle testDebugUnitTest --stacktrace; fi
+
+      - name: Build debug APK
+        working-directory: ${{ steps.root.outputs.dir }}
+        run: |
+          set -euo pipefail
+          if [ -f ./gradlew ]; then chmod +x ./gradlew; ./gradlew assembleDebug --stacktrace; else gradle assembleDebug --stacktrace; fi
+
+      # ── 4) ملخص + رفع الـ APK
+      - name: Summary
+        if: always()
+        env:
+          DIR: ${{ steps.root.outputs.dir }}
+        run: |
+          {
+            echo "### نتيجة البناء"
+            echo ""
+            if [ -n "${DIR:-}" ]; then
+              find "$DIR" -path '*/build/outputs/apk/*' -name '*.apk' 2>/dev/null | while read -r f; do
+                echo "- \`$(basename "$f")\` — $(du -h "$f" | cut -f1) — sha256 \`$(sha256sum "$f" | cut -c1-16)…\`"
+              done
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-from-zip
+          path: ${{ steps.root.outputs.dir }}/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            ${{ steps.root.outputs.dir }}/**/build/reports/**
+          if-no-files-found: ignore
+          retention-days: 7
