@@ -168,6 +168,8 @@ private fun ptName(city: PrayerCity, ar: Boolean): String {
 }
 
 /** الإحداثيات المستعملة فعلاً في الحساب (خط العرض ثم الطول) بتنسيق مستقل ثابت الاتجاه. */
+
+/** الإحداثيات للاستخدام داخل نافذة اختيار الموقع فقط، لا في الصفحة الرئيسية. */
 private fun ptCoords(city: PrayerCity): String = Fmt.coords(city.lat, city.lng)
 
 @Composable
@@ -218,7 +220,6 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
     val todayDay = remember(today, city, adjust) { adjust.apply(PrayerCalc.compute(today, city)) }
     val tomorrowFajr = remember(today, city, adjust) { adjust.apply(PrayerCalc.compute(today.plusDays(1), city)).times[0] }
     val selectedDay = remember(selected, city, adjust) { adjust.apply(PrayerCalc.compute(selected, city)) }
-    val adjusted = adjust.enabled && (adjust.allDays || adjust.day == selected.toEpochDay())
 
     val next = PrayerClock.next(now, todayDay.times, tomorrowFajr)
     val timer = PrayerClock.hms(next.remainingSeconds)
@@ -283,10 +284,9 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                         .fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // الموقع الحالي: عنصر صغير أعلى الصفحة (أيقونة + اسم المدينة + الإحداثيات)
+                    // الموقع الحالي: عنصر صغير أعلى الصفحة (أيقونة + المدينة والدولة فقط؛ الإحداثيات داخلية وتظهر في الإعدادات)
                     PtLocationChip(
                         name = cityName,
-                        coords = ptCoords(city),
                         description = tr("تغيير المدينة", "Changer de ville"),
                         onClick = { showCities = true }
                     )
@@ -379,7 +379,6 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                                         suffix = if (use24h) null else Fmt.meridiem(t.hour, lang),
                                         highlighted = isToday && !next.isTomorrow && i == next.index,
                                         compact = compact,
-                                        offsetText = if (adjusted && adjust.minutes[i] != 0) d(PrayerAdjust.label(adjust.minutes[i])) else null,
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
@@ -460,7 +459,7 @@ private fun PtChip(text: String, onClick: () -> Unit, modifier: Modifier = Modif
 
 /** عنصر الموقع: صغير وأنيق. الاسم بخط أكبر والإحداثيات تحته بخط أصغر وباتجاه LTR ثابت. */
 @Composable
-private fun PtLocationChip(name: String, coords: String, description: String, onClick: () -> Unit) {
+private fun PtLocationChip(name: String, description: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
@@ -481,17 +480,11 @@ private fun PtLocationChip(name: String, coords: String, description: String, on
         Column(Modifier.weight(1f, fill = false)) {
             Text(
                 text = name,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = PtPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = coords,
-                style = TextStyle(textDirection = TextDirection.Ltr, fontSize = 11.sp),
-                color = PtGray,
-                maxLines = 1
             )
         }
     }
@@ -560,7 +553,6 @@ private fun PtTimeCell(
     suffix: String?,
     highlighted: Boolean,
     compact: Boolean,
-    offsetText: String?,
     modifier: Modifier
 ) {
     val shape = RoundedCornerShape(18.dp)
@@ -591,11 +583,6 @@ private fun PtTimeCell(
             modifier = Modifier.fillMaxWidth()
         )
         if (suffix != null) Text(text = suffix, fontSize = 11.sp, color = PtGray)
-        if (offsetText != null) Text(
-            text = offsetText,
-            style = TextStyle(textDirection = TextDirection.Ltr, fontSize = 11.sp),
-            color = PtPrimaryDark
-        )
     }
 }
 
