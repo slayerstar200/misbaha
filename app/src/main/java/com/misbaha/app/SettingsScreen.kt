@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 
-private val Danger = Color(0xFFFF8A80)
+private val Danger: Color get() = AppTheme.colors.danger
 
 /** Une option d'un choix (langue, thème, format…). */
 private class Opt(val label: String, val selected: Boolean, val onSelect: () -> Unit)

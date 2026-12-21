@@ -127,15 +127,15 @@ class PrayerPrefs(context: Context) {
 }
 
 // ألوان الواجهة (أبيض / بنفسجي / رمادي) كما في الصورة المرجعية
-private val PtBg = Color(0xFFECEBFF)
-private val PtCard = Color(0xFFFFFFFF)
-private val PtBorder = Color(0xFFC9CAF8)
-private val PtPrimary = Color(0xFF5B5FEF)
-private val PtSoft = Color(0xFFE8E9FF)
-private val PtText = Color(0xFF1F2430)
-private val PtGray = Color(0xFF6B7280)
-private val PtPrimaryDark = Color(0xFF4044C9)
-private val PtTile = Color(0xFFF7F6FF)
+private val PtBg: Color get() = AppTheme.colors.background
+private val PtCard: Color get() = AppTheme.colors.card
+private val PtBorder: Color get() = AppTheme.colors.border
+private val PtPrimary: Color get() = AppTheme.colors.accent
+private val PtSoft: Color get() = AppTheme.colors.soft
+private val PtText: Color get() = AppTheme.colors.text
+private val PtGray: Color get() = AppTheme.colors.textMuted
+private val PtPrimaryDark: Color get() = AppTheme.colors.accentStrong
+private val PtTile: Color get() = AppTheme.colors.cardAlt
 
 private val PtNamesAr = listOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء")
 private val PtNamesFr = listOf("Fajr", "Shurooq", "Dhuhr", "Asr", "Maghrib", "Isha")
@@ -264,7 +264,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
         } else BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(PtBg, Color.White)))
+                .background(Brush.verticalGradient(listOf(PtBg, PtBg)))
         ) {
             val compact = maxWidth < 360.dp
             val pad = if (compact) 10.dp else 16.dp
@@ -302,7 +302,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                                 spotColor = PtPrimary.copy(alpha = 0.4f)
                             )
                             .clip(heroShape)
-                            .background(Brush.linearGradient(listOf(PtPrimary, PtPrimaryDark)))
+                            .background(Brush.linearGradient(listOf(AppTheme.colors.heroStart, AppTheme.colors.heroEnd)))
                             .padding(vertical = 12.dp, horizontal = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -404,7 +404,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                         Text(
                             text = tr("حساب محلي وفق طريقة المغرب", "Calcul local, méthode du Maroc"),
                             fontSize = 12.sp,
-                            color = Color(0xFF4B5563),
+                            color = PtGray,
                             modifier = Modifier.weight(1f, fill = false)
                         )
                         TextButton(onClick = { showInfo = true }) {
@@ -774,7 +774,7 @@ private fun PtCitySetup(
                     ) { manual = !manual }
                 }
                 status?.let {
-                    Text(it, fontSize = 12.sp, color = Color(0xFFB3261E), textAlign = TextAlign.Center)
+                    Text(it, fontSize = 12.sp, color = AppTheme.colors.danger, textAlign = TextAlign.Center)
                 }
                 if (fixKind != 0) {
                     PtButton(
@@ -874,7 +874,7 @@ private fun PtButton(text: String, filled: Boolean, modifier: Modifier, onClick:
             text = text,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
-            color = if (filled) Color.White else PtPrimary,
+            color = if (filled) AppTheme.colors.onAccent else PtPrimary,
             maxLines = 1
         )
     }

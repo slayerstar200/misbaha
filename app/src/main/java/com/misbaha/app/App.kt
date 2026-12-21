@@ -57,19 +57,19 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
     // صفحة المواقيت (التبويب 3) لها هوية بنفسجية فاتحة، وباقي الصفحات تبقى كما هي
     val prayer = tab == 3
     val itemColors = if (prayer) NavigationBarItemDefaults.colors(
-        selectedIconColor = Color(0xFF4044C9),
-        selectedTextColor = Color(0xFF4044C9),
-        indicatorColor = Color(0xFFE0E1FF),
-        unselectedIconColor = Color(0xFF6B7280),
-        unselectedTextColor = Color(0xFF6B7280)
+        selectedIconColor = AppTheme.colors.accentStrong,
+        selectedTextColor = AppTheme.colors.accentStrong,
+        indicatorColor = AppTheme.colors.soft,
+        unselectedIconColor = AppTheme.colors.textMuted,
+        unselectedTextColor = AppTheme.colors.textMuted
     ) else NavigationBarItemDefaults.colors()
 
     Scaffold(
         // لون الخلفية يمتد خلف شريط الحالة، والمحتوى يبقى تحته بفضل inner
-        containerColor = if (prayer) Color(0xFFECEBFF) else MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar(
-                containerColor = if (prayer) Color.White else NavigationBarDefaults.containerColor
+                containerColor = AppTheme.colors.card
             ) {
                 tabs.forEachIndexed { index, item ->
                     NavigationBarItem(

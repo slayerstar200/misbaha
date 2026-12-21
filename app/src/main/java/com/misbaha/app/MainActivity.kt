@@ -1,5 +1,7 @@
 package com.misbaha.app
 
+import android.graphics.drawable.ColorDrawable
+import androidx.compose.ui.graphics.toArgb
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.view.KeyEvent
@@ -40,6 +42,9 @@ class MainActivity : ComponentActivity() {
                     SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                 }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                // خلفية النافذة تتبع الثيم المختار لتجنّب الوميض
+                val bg = (if (dark) DarkPalette else LightPalette).background
+                window.setBackgroundDrawable(ColorDrawable(bg.toArgb()))
                 onDispose { }
             }
 

@@ -88,7 +88,7 @@ fun PrayerAdjustSection() {
         val cardColors = MaterialTheme.colorScheme.copy(
             primary = Premium.Gold, onPrimary = Premium.Emerald950,
             onSurface = Premium.Ivory, onSurfaceVariant = Premium.IvoryDim,
-            outline = Premium.Gold, error = androidx.compose.ui.graphics.Color(0xFFFFB4AB)
+            outline = Premium.Gold, error = AppTheme.colors.danger
         )
         MaterialTheme(colorScheme = cardColors) {
         CompositionLocalProvider(LocalContentColor provides Premium.Ivory) {

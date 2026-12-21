@@ -55,18 +55,18 @@ import androidx.compose.ui.unit.sp
 
 /** الهوية البصرية : أخضر زمردي داكن، ذهبي فاخر، أبيض عاجي. */
 object Premium {
-    val Emerald950 = Color(0xFF03130E)
-    val Emerald900 = Color(0xFF062A20)
-    val Emerald800 = Color(0xFF0A3F30)
-    val Emerald700 = Color(0xFF0F5A44)
-    val Emerald600 = Color(0xFF16775A)
+    val Emerald950: Color get() = AppTheme.colors.onAccent
+    val Emerald900: Color get() = AppTheme.colors.cardAlt
+    val Emerald800: Color get() = AppTheme.colors.cardAlt
+    val Emerald700: Color get() = AppTheme.colors.card
+    val Emerald600: Color get() = AppTheme.colors.soft
 
-    val Gold = Color(0xFFD4AF37)
-    val GoldLight = Color(0xFFF1D78A)
-    val GoldDeep = Color(0xFFA67C1F)
+    val Gold: Color get() = AppTheme.colors.accent
+    val GoldLight: Color get() = AppTheme.colors.accentStrong
+    val GoldDeep: Color get() = AppTheme.colors.accentDeep
 
-    val Ivory = Color(0xFFF7F1DF)
-    val IvoryDim = Color(0xFFCFCBB6)
+    val Ivory: Color get() = AppTheme.colors.text
+    val IvoryDim: Color get() = AppTheme.colors.textMuted
 
     val cardBrush: Brush
         get() = Brush.linearGradient(listOf(Emerald700, Emerald800, Emerald900))
