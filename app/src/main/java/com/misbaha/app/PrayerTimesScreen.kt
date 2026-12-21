@@ -7,6 +7,9 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.State
@@ -148,13 +151,17 @@ private fun rememberNow(zone: ZoneId): State<ZonedDateTime> {
 private val PtCoordSuffix = Regex("\\s*\\(\\s*-?\\d+(\\.\\d+)?\\s*,\\s*-?\\d+(\\.\\d+)?\\s*\\)\\s*$")
 
 private fun ptName(city: PrayerCity, ar: Boolean): String {
+    if (city.id != "custom") {
+        // مدن القائمة كلها مغربية: "وجدة، المغرب" / "Oujda, Maroc"
+        return if (ar) "${city.ar}، المغرب" else "${city.fr}, Maroc"
+    }
     val raw = if (ar) city.ar else city.fr
     val clean = raw.replace(PtCoordSuffix, "").trim()
     return clean.ifEmpty { if (ar) "موقعي الحالي" else "Ma position" }
 }
 
-private fun ptCoords(city: PrayerCity): String =
-    String.format(Locale.US, "%.2f, %.2f", city.lat, city.lng)
+/** الإحداثيات المستعملة فعلاً في الحساب (خط العرض ثم الطول) بتنسيق مستقل ثابت الاتجاه. */
+private fun ptCoords(city: PrayerCity): String = Fmt.coords(city.lat, city.lng)
 
 @Composable
 fun PrayerTimesScreen(hijriAdjust: Int) {
@@ -253,22 +260,13 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                         .fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // المدينة الحالية
-                    Column(Modifier.fillMaxWidth()) {
-                        PtChip(
-                            text = "📍 $cityName",
-                            onClick = { showCities = true },
-                            modifier = Modifier
-                        )
-                        if (city.id == "custom") {
-                            Text(
-                                text = ptCoords(city),
-                                style = TextStyle(textDirection = TextDirection.Ltr, fontSize = 11.sp),
-                                color = PtGray,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
+                    // الموقع الحالي: عنصر صغير أعلى الصفحة (أيقونة + اسم المدينة + الإحداثيات)
+                    PtLocationChip(
+                        name = cityName,
+                        coords = ptCoords(city),
+                        description = tr("تغيير المدينة", "Changer de ville"),
+                        onClick = { showCities = true }
+                    )
 
                     // بطاقة العدّاد التنازلي للصلاة القادمة
                     val heroShape = RoundedCornerShape(26.dp)
@@ -466,6 +464,45 @@ private fun PtChip(text: String, onClick: () -> Unit, modifier: Modifier = Modif
     )
 }
 
+/** عنصر الموقع: صغير وأنيق. الاسم بخط أكبر والإحداثيات تحته بخط أصغر وباتجاه LTR ثابت. */
+@Composable
+private fun PtLocationChip(name: String, coords: String, description: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .background(PtCard)
+            .border(1.5.dp, PtBorder, shape)
+            .clickable(onClickLabel = description, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.LocationOn,
+            contentDescription = null,
+            tint = PtPrimary,
+            modifier = Modifier.size(20.dp)
+        )
+        Column(Modifier.weight(1f, fill = false)) {
+            Text(
+                text = name,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = PtPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = coords,
+                style = TextStyle(textDirection = TextDirection.Ltr, fontSize = 11.sp),
+                color = PtGray,
+                maxLines = 1
+            )
+        }
+    }
+}
+
 @Composable
 private fun PtYearCell(text: String, compact: Boolean) {
     Box(
@@ -616,19 +653,15 @@ private fun PtCitySetup(
         fixKind = 0
         PrayerLocator.fetch(context) { loc ->
             busy = false
-            if (loc == null) {
+            if (loc == null || !PrayerPlace.isValid(loc.latitude, loc.longitude)) {
                 status = tr(
                     "تعذّر الحصول على موقعك. تأكد أن الموقع مفعّل وأنك لست داخل مبنى مغلق، ثم أعد المحاولة أو اختر مدينتك يدوياً.",
                     "Position introuvable. Vérifiez que la localisation est activée, puis réessayez ou choisissez la ville manuellement."
                 )
             } else {
                 // الاسم = أقرب مدينة معروفة؛ الإحداثيات تُعرض منفصلة بنص LTR (الإشارة السالبة تنقلب في RTL)
-                val near = PrayerCities.nearest(loc.latitude, loc.longitude)
-                pending = PrayerLocator.toCity(
-                    loc,
-                    "موقعي الحالي · قرب ${near.ar}",
-                    "Ma position · près de ${near.fr}"
-                )
+                val place = PrayerPlace.label(loc.latitude, loc.longitude)
+                pending = PrayerLocator.toCity(loc, place.ar, place.fr)
                 manual = false
             }
         }
@@ -745,13 +778,11 @@ private fun PtCitySetup(
                     color = PtPrimary,
                     textAlign = TextAlign.Center
                 )
-                if (shown.id == "custom") {
-                    Text(
-                        text = ptCoords(shown),
-                        style = TextStyle(textDirection = TextDirection.Ltr, fontSize = 13.sp),
-                        color = PtGray
-                    )
-                }
+                Text(
+                    text = ptCoords(shown),
+                    style = TextStyle(textDirection = TextDirection.Ltr, fontSize = 13.sp),
+                    color = PtGray
+                )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PtButton(
                         text = if (busy) tr("جارٍ التحديد…", "Localisation…") else tr("تحديد آلي", "Automatique"),

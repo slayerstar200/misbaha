@@ -72,6 +72,19 @@ object Fmt {
     fun time(hour: Int, minute: Int, use24h: Boolean, lang: AppLang): String =
         if (use24h) clock(hour, minute, true) else clock(hour, minute, false) + " " + meridiem(hour, lang)
 
+    /** عدد عشري بمنزلتين دائماً بأرقام غربية وإشارة ASCII، وبدون "-0.00". */
+    private fun coord(v: Double): String {
+        val r = Math.round(v * 100.0) / 100.0
+        return java.lang.String.format(java.util.Locale.US, "%.2f", if (r == 0.0) 0.0 else r)
+    }
+
+    /**
+     * الإحداثيات "خط العرض, خط الطول" مثل "34.68, -1.92". تنسيق مستقل عن لغة الواجهة ونمط الأرقام،
+     * والترتيب ثابت (lat ثم lng). تُحاط بعزل LTR (U+2066 … U+2069) كي لا تنقلب الإشارة السالبة
+     * ولا يتبدّل ترتيب الرقمين حين تُدمج في نص RTL.
+     */
+    fun coords(lat: Double, lng: Double): String = "\u2066" + coord(lat) + ", " + coord(lng) + "\u2069"
+
     fun digits(s: String, arabic: Boolean): String = if (arabic) Digits.toArabic(s) else s
 
     /** "+1 يوم" / "−2 jours" (le signe moins est U+2212). */
