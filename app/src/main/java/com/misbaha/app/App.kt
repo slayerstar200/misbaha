@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -25,20 +24,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private data class TabItem(val ar: String, val fr: String, val icon: ImageVector)
 
-/** أيقونة تقويم (Material "event") مرسومة يدوياً لأنها غير موجودة في material-icons-core */
-internal val CalendarIcon: ImageVector = ImageVector.Builder(
-    name = "CalendarEvent",
-    defaultWidth = 24.dp,
-    defaultHeight = 24.dp,
-    viewportWidth = 24f,
-    viewportHeight = 24f
-).addPath(
-    pathData = PathParser().parsePathString(
-        "M17,12h-5v5h5v-5zM16,1v2H8V1H6v2H5c-1.11,0 -1.99,0.9 -1.99,2L3,19c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2h-1V1h-2zm3,18H5V8h14v11z"
-    ).toNodes(),
-    fill = SolidColor(Color.Black)
-).build()
-
 /** أيقونة ساعة (Material "schedule") لتبويب مواقيت الصلاة */
 internal val ClockIcon: ImageVector = ImageVector.Builder(
     name = "Schedule",
@@ -56,8 +41,6 @@ internal val ClockIcon: ImageVector = ImageVector.Builder(
 private val tabs = listOf(
     TabItem("الأذكار", "Adhkar", Icons.Default.Home),
     TabItem("العدّاد", "Compteur", Icons.Default.AddCircle),
-    TabItem("الإحصاءات", "Stats", Icons.Default.DateRange),
-    TabItem("التقويم", "Calendrier", CalendarIcon),
     TabItem("الإعدادات", "Paramètres", Icons.Default.Settings),
     TabItem("المواقيت", "Horaires", ClockIcon)
 )
@@ -92,9 +75,7 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
             when (tab) {
                 0 -> AdhkarScreen(state = state, vm = vm)
                 1 -> CounterScreen(state = state, vm = vm, paceMs = pace, onTap = onTap)
-                2 -> StatsScreen(state = state)
-                3 -> CalendarScreen(hijriAdjust = state.settings.hijriAdjust)
-                4 -> SettingsScreen(state = state, vm = vm)
+                2 -> SettingsScreen(state = state, vm = vm)
                 else -> PrayerTimesScreen(hijriAdjust = state.settings.hijriAdjust)
             }
         }

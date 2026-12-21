@@ -151,24 +151,6 @@ object Logic {
         return state.copy(dhikrs = list, selectedId = selected)
     }
 
-    /** Jours consécutifs avec au moins une pression, en comptant jusqu'à aujourd'hui (ou hier). */
-    fun streak(daily: Map<String, Int>, today: LocalDate): Int {
-        var day = if ((daily[today.toString()] ?: 0) > 0) today else today.minusDays(1)
-        var n = 0
-        while ((daily[day.toString()] ?: 0) > 0) {
-            n++
-            day = day.minusDays(1)
-        }
-        return n
-    }
-
-    /** Les [n] derniers jours, du plus ancien au plus récent (aujourd'hui en dernier). */
-    fun lastDays(daily: Map<String, Int>, today: LocalDate, n: Int = 7): List<Pair<LocalDate, Int>> =
-        (n - 1 downTo 0).map { back ->
-            val d = today.minusDays(back.toLong())
-            d to (daily[d.toString()] ?: 0)
-        }
-
     private fun replace(list: List<Dhikr>, updated: Dhikr): List<Dhikr> =
         list.map { if (it.id == updated.id) updated else it }
 

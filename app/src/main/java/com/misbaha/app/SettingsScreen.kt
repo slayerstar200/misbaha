@@ -94,11 +94,11 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
             RowDivider()
             ChoiceRow(
                 glyph = null,
-                icon = CalendarIcon,
+                icon = SettingsIcons.Calendar,
                 title = tr("أسماء الأشهر الميلادية", "Mois grégoriens"),
                 description = tr(
-                    "تُعرض بلغة التطبيق المختارة أعلاه",
-                    "Affichés dans la langue de l'application choisie ci-dessus"
+                    "تُعرض في المواقيت بلغة التطبيق المختارة أعلاه",
+                    "Affichés dans les horaires, dans la langue choisie ci-dessus"
                 ),
                 value = (1..3).joinToString(" · ") { Fmt.gregMonth(it, lang) } + " …",
                 options = emptyList()
@@ -132,8 +132,8 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
                 icon = null,
                 title = tr("طريقة كتابة الأرقام", "Écriture des chiffres"),
                 description = tr(
-                    "تُطبَّق على التقويم والتواريخ والمواقيت والعدّاد",
-                    "Appliquée au calendrier, aux dates, aux horaires et au compteur"
+                    "تُطبَّق على التواريخ والمواقيت والعدّاد",
+                    "Appliquée aux dates, aux horaires et au compteur"
                 ),
                 value = if (s.arabicDigits) "٠١٢٣٤٥٦٧٨٩" else "0123456789",
                 options = listOf(
@@ -544,7 +544,7 @@ private fun HijriRow(adj: Int, lang: AppLang, arabicDigits: Boolean, onChange: (
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SettingBadge(icon = CalendarIcon, glyph = null)
+            SettingBadge(icon = SettingsIcons.Calendar, glyph = null)
             Column(Modifier.weight(1f)) {
                 Text(
                     text = tr("تصحيح التاريخ الهجري", "Correction de la date hégirienne"),
@@ -554,8 +554,8 @@ private fun HijriRow(adj: Int, lang: AppLang, arabicDigits: Boolean, onChange: (
                 )
                 Text(
                     text = tr(
-                        "إضافة أو حذف أيام لمطابقة رؤية الهلال في بلدك",
-                        "Ajouter ou retirer des jours pour suivre l'observation du croissant dans votre pays"
+                        "إضافة أو حذف أيام في التاريخ الهجري (مواقيت الصلاة) لمطابقة رؤية الهلال في بلدك",
+                        "Ajouter ou retirer des jours à la date hégirienne (horaires de prière) selon l'observation du croissant dans votre pays"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = Premium.IvoryDim

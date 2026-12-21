@@ -43,6 +43,20 @@ internal object SettingsIcons {
         return b.build()
     }
 
+    /** تقويم : التاريخ الهجري وأسماء الأشهر */
+    val Calendar: ImageVector = ImageVector.Builder(
+        name = "CalendarEvent",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).addPath(
+        pathData = PathParser().parsePathString(
+            "M17,12h-5v5h5v-5zM16,1v2H8V1H6v2H5c-1.11,0 -1.99,0.9 -1.99,2L3,19c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2h-1V1h-2zm3,18H5V8h14v11z"
+        ).toNodes(),
+        fill = SolidColor(Color.Black)
+    ).build()
+
     /** كرة أرضية : اللغة */
     val Globe: ImageVector = outline(
         "Globe",

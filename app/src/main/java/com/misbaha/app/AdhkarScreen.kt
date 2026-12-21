@@ -262,7 +262,7 @@ private fun AdhkarCategory(state: AppState, vm: MisbahaViewModel, groupId: Strin
         AlertDialog(
             onDismissRequest = { confirmReset = false },
             title = { Text("إعادة العدّادات") },
-            text = { Text("ستُصفَّر عدّادات جميع أذكار «$title». لن تتأثر الإحصاءات.") },
+            text = { Text("ستُصفَّر عدّادات جميع أذكار «$title». لن يتأثر المجموع الكلي.") },
             confirmButton = { TextButton(onClick = { vm.resetGroup(groupId); confirmReset = false }) { Text("إعادة") } },
             dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("إلغاء") } }
         )

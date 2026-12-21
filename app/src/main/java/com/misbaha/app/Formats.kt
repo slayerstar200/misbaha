@@ -40,8 +40,6 @@ object Fmt {
     // ordre : الأحد = 0 … السبت = 6
     private val DAYS_AR = listOf("الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")
     private val DAYS_FR = listOf("dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi")
-    private val DAYS_SHORT_AR = listOf("أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت")
-    private val DAYS_SHORT_FR = listOf("Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam")
 
     /** month = 1..12 */
     fun gregMonth(month: Int, lang: AppLang): String =
@@ -54,10 +52,6 @@ object Fmt {
     /** dayOfWeek = java.time.DayOfWeek.value (الاثنين = 1 … الأحد = 7) */
     fun weekday(dayOfWeek: Int, lang: AppLang): String =
         (if (lang == AppLang.AR) DAYS_AR else DAYS_FR)[dayOfWeek % 7]
-
-    /** index = 0..6 avec الأحد = 0 (ordre du calendrier). */
-    fun weekdayShort(sundayIndex: Int, lang: AppLang): String =
-        (if (lang == AppLang.AR) DAYS_SHORT_AR else DAYS_SHORT_FR)[sundayIndex.coerceIn(0, 6)]
 
     fun cap(s: String): String = s.replaceFirstChar { it.uppercase() }
 

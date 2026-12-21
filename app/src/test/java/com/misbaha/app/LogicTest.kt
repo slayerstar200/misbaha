@@ -1,6 +1,5 @@
 package com.misbaha.app
 
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -112,27 +111,6 @@ class LogicTest {
         assertEquals(Presets.list.first().id, s.selectedId)
         // un ذكر prédéfini ne peut pas être supprimé
         assertEquals(s, Logic.deleteCustom(s, Presets.list.first().id))
-    }
-
-    @Test
-    fun streakCountsConsecutiveDays() {
-        val today = LocalDate.of(2026, 1, 10)
-        val daily = mapOf("2026-01-10" to 5, "2026-01-09" to 1, "2026-01-08" to 7, "2026-01-06" to 3)
-        assertEquals(3, Logic.streak(daily, today))
-        // aujourd'hui sans pression : la série d'hier compte encore
-        assertEquals(2, Logic.streak(mapOf("2026-01-09" to 1, "2026-01-08" to 2), today))
-        assertEquals(0, Logic.streak(emptyMap(), today))
-    }
-
-    @Test
-    fun lastDaysIsOrderedOldestFirst() {
-        val today = LocalDate.of(2026, 1, 10)
-        val days = Logic.lastDays(mapOf("2026-01-10" to 4, "2026-01-04" to 9), today, 7)
-        assertEquals(7, days.size)
-        assertEquals(LocalDate.of(2026, 1, 4), days.first().first)
-        assertEquals(9, days.first().second)
-        assertEquals(today, days.last().first)
-        assertEquals(4, days.last().second)
     }
 
     @Test

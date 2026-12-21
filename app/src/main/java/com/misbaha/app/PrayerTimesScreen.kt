@@ -7,6 +7,19 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.State
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +63,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -110,12 +122,39 @@ private val PtCard = Color(0xFFFFFFFF)
 private val PtBorder = Color(0xFFC9CAF8)
 private val PtPrimary = Color(0xFF5B5FEF)
 private val PtSoft = Color(0xFFE8E9FF)
-private val PtArrow = Color(0xFF9A9CF5)
 private val PtText = Color(0xFF1F2430)
 private val PtGray = Color(0xFF6B7280)
+private val PtPrimaryDark = Color(0xFF4044C9)
+private val PtTile = Color(0xFFF7F6FF)
 
 private val PtNamesAr = listOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء")
 private val PtNamesFr = listOf("Fajr", "Shurooq", "Dhuhr", "Asr", "Maghrib", "Isha")
+
+/** ساعة المدينة: تُحدَّث عند بداية كل ثانية تماماً (للعدّاد التنازلي). */
+@Composable
+private fun rememberNow(zone: ZoneId): State<ZonedDateTime> {
+    val state = remember(zone) { mutableStateOf(ZonedDateTime.now(zone)) }
+    LaunchedEffect(zone) {
+        while (true) {
+            val n = ZonedDateTime.now(zone)
+            state.value = n
+            delay(1000L - n.nano / 1_000_000L)
+        }
+    }
+    return state
+}
+
+/** اسم المدينة للعرض: الأسماء القديمة المحفوظة كانت تحمل الإحداثيات بين قوسين، تُزال هنا. */
+private val PtCoordSuffix = Regex("\\s*\\(\\s*-?\\d+(\\.\\d+)?\\s*,\\s*-?\\d+(\\.\\d+)?\\s*\\)\\s*$")
+
+private fun ptName(city: PrayerCity, ar: Boolean): String {
+    val raw = if (ar) city.ar else city.fr
+    val clean = raw.replace(PtCoordSuffix, "").trim()
+    return clean.ifEmpty { if (ar) "موقعي الحالي" else "Ma position" }
+}
+
+private fun ptCoords(city: PrayerCity): String =
+    String.format(Locale.US, "%.2f, %.2f", city.lat, city.lng)
 
 @Composable
 fun PrayerTimesScreen(hijriAdjust: Int) {
@@ -129,22 +168,18 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
     var showCities by remember { mutableStateOf(false) }
     var offset by rememberSaveable { mutableIntStateOf(0) }
 
-    val city = (if (cityId == "custom") prefs.customCity() else PrayerCities.byId(cityId))
-        ?: PrayerCities.guessFromTimeZone(TimeZone.getDefault().id)
-    val zone = remember(city) { ZoneId.of(city.zoneId) }
+    // تُقرأ المدينة من التفضيلات عند تغيّرها فقط (لا كل ثانية)
+    val city = remember(cityId, showCities) {
+        (if (cityId == "custom") prefs.customCity() else PrayerCities.byId(cityId))
+            ?: PrayerCities.guessFromTimeZone(TimeZone.getDefault().id)
+    }
+    val zone = remember(city.zoneId) { ZoneId.of(city.zoneId) }
     val ar = lang == AppLang.AR
 
     fun tr(a: String, f: String) = if (ar) a else f
     fun d(s: String) = Fmt.digits(s, useArabicDigits)
 
-    // ساعة تُحدَّث كل ثانية (متزامنة مع بداية الثانية)
-    var now by remember(zone) { mutableStateOf(ZonedDateTime.now(zone)) }
-    LaunchedEffect(zone) {
-        while (true) {
-            now = ZonedDateTime.now(zone)
-            delay(1000L - System.currentTimeMillis() % 1000L)
-        }
-    }
+    val now by rememberNow(zone)
 
     val today: LocalDate = now.toLocalDate()
     val selected: LocalDate = today.plusDays(offset.toLong())
@@ -155,38 +190,35 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
     val tomorrowFajr = remember(today, city) { PrayerCalc.compute(today.plusDays(1), city).times[0] }
     val selectedDay = remember(selected, city) { PrayerCalc.compute(selected, city) }
 
-    val nextIdxToday = todayDay.times.indexOfFirst { it.isAfter(now) }
-    val nextIdx = if (nextIdxToday >= 0) nextIdxToday else 0
-    val nextTime = if (nextIdxToday >= 0) todayDay.times[nextIdxToday] else tomorrowFajr
-    val remaining = Duration.between(now, nextTime).seconds.coerceAtLeast(0L)
-    val timer = String.format(
-        Locale.US, "%02d:%02d:%02d",
-        remaining / 3600, (remaining % 3600) / 60, remaining % 60
-    )
+    val next = PrayerClock.next(now, todayDay.times, tomorrowFajr)
+    val timer = PrayerClock.hms(next.remainingSeconds)
 
+    // التاريخ الهجري والميلادي كلاهما مشتق من اليوم المعروض نفسه، فيتحرّكان معاً دائماً
     val hijri = HijrahDate.from(selected.plusDays(hijriAdjust.toLong()))
     val hDay = hijri.get(ChronoField.DAY_OF_MONTH)
     val hMonth = hijri.get(ChronoField.MONTH_OF_YEAR)
     val hYear = hijri.get(ChronoField.YEAR)
-    val hMonthName = Fmt.hijriMonth(hMonth, lang)
+    val hMonthName = Fmt.title(Fmt.hijriMonth(hMonth, lang), lang)
     val dayName = Fmt.title(Fmt.weekday(selected.dayOfWeek.value, lang), lang)
     val gMonthName = Fmt.title(Fmt.gregMonth(selected.monthValue, lang), lang)
 
     val names = if (ar) PtNamesAr else PtNamesFr
     val countdownLabel = if (ar) {
-        when (nextIdx) {
-            1 -> "الوقت المتبقي للشروق"
-            else -> "الوقت المتبقي لأذان ${names[nextIdx]}"
-        }
+        if (next.index == 1) "الوقت المتبقي للشروق" else "الوقت المتبقي لأذان ${names[next.index]}"
     } else {
-        when (nextIdx) {
-            1 -> "Temps restant avant le lever du soleil"
-            else -> "Temps restant avant l'Adhan de ${names[nextIdx]}"
-        }
+        if (next.index == 1) "Temps restant avant le lever du soleil"
+        else "Temps restant avant l'Adhan de ${names[next.index]}"
     }
+    val nextLine = names[next.index] + "  ·  " +
+        d(Fmt.time(next.time.hour, next.time.minute, use24h, lang)) +
+        if (next.isTomorrow) "  ·  " + tr("غداً", "demain") else ""
+    val cityName = ptName(city, ar)
 
+    // لا نسمح لتكبير خط النظام بكسر الجدول
+    val outer = LocalDensity.current
     CompositionLocalProvider(
-        LocalLayoutDirection provides if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr
+        LocalLayoutDirection provides if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr,
+        LocalDensity provides Density(outer.density, outer.fontScale.coerceAtMost(1.3f))
     ) {
         if (showCities) {
             PtCitySetup(
@@ -199,195 +231,220 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                     showCities = false
                 }
             )
-        } else BoxWithConstraints(Modifier.fillMaxSize().background(PtBg)) {
+        } else BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(PtBg, Color.White)))
+        ) {
             val compact = maxWidth < 360.dp
-            val big = if (compact) 44.sp else 56.sp
+            val pad = if (compact) 10.dp else 16.dp
 
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = if (compact) 10.dp else 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = pad, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // الشريط العلوي: المدينة + اللغة
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    PtChip(
-                        text = "📍 " + (if (ar) city.ar else city.fr),
-                        onClick = { showCities = true },
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                }
-
-                // البطاقة الرئيسية
+                // عمود بعرض أقصى: يبقى الجدول متناسقاً في الأجهزة اللوحية والشاشات العريضة
                 Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(PtCard)
-                        .padding(if (compact) 8.dp else 12.dp)
+                    modifier = Modifier
+                        .widthIn(max = 560.dp)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    val frame = RoundedCornerShape(20.dp)
+                    // المدينة الحالية
+                    Column(Modifier.fillMaxWidth()) {
+                        PtChip(
+                            text = "📍 $cityName",
+                            onClick = { showCities = true },
+                            modifier = Modifier
+                        )
+                        if (city.id == "custom") {
+                            Text(
+                                text = ptCoords(city),
+                                style = TextStyle(textDirection = TextDirection.Ltr, fontSize = 11.sp),
+                                color = PtGray,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
+                    // بطاقة العدّاد التنازلي للصلاة القادمة
+                    val heroShape = RoundedCornerShape(26.dp)
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .clip(frame)
-                            .border(2.dp, PtBorder, frame)
+                            .shadow(
+                                8.dp, heroShape,
+                                ambientColor = PtPrimary.copy(alpha = 0.3f),
+                                spotColor = PtPrimary.copy(alpha = 0.4f)
+                            )
+                            .clip(heroShape)
+                            .background(Brush.linearGradient(listOf(PtPrimary, PtPrimaryDark)))
+                            .padding(vertical = 16.dp, horizontal = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // 1) السنة الهجرية | اليوم | السنة الميلادية
-                        Row(Modifier.fillMaxWidth().height(if (compact) 78.dp else 90.dp)) {
-                            PtYearCell(d(hYear.toString()), compact)
-                            PtVLine()
-                            Box(
-                                Modifier.weight(1f).fillMaxHeight().padding(horizontal = 4.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = dayName,
-                                    fontSize = if (compact) 30.sp else 38.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = PtPrimary,
-                                    maxLines = 1,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                            PtVLine()
-                            PtYearCell(d(selected.year.toString()), compact)
-                        }
-                        PtHLine()
+                        Text(
+                            text = countdownLabel,
+                            fontSize = if (compact) 14.sp else 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White.copy(alpha = 0.92f),
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        PtFitText(
+                            text = d(timer),
+                            baseSp = if (compact) 40f else 52f,
+                            color = Color.White,
+                            weight = FontWeight.Bold,
+                            ltr = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(if (compact) 54.dp else 66.dp)
+                        )
+                        Text(
+                            text = nextLine,
+                            fontSize = if (compact) 14.sp else 16.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color.White.copy(alpha = 0.92f),
+                            textAlign = TextAlign.Center
+                        )
+                    }
 
-                        // 2) اسم الشهر الهجري | الميلادي
-                        Row(Modifier.fillMaxWidth().height(48.dp)) {
-                            PtMonthCell(hMonthName, Modifier.weight(1f))
-                            PtVLine()
-                            PtMonthCell(gMonthName, Modifier.weight(1f))
-                        }
-                        PtHLine()
-
-                        // 3) رقم اليوم مع أسهم التنقل
-                        val prevGlyph = if (ar) "›" else "‹"
-                        val nextGlyph = if (ar) "‹" else "›"
-                        Row(Modifier.fillMaxWidth().height(if (compact) 76.dp else 88.dp)) {
-                            Row(
-                                Modifier.weight(1f).fillMaxHeight(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                PtArrow(prevGlyph) { offset -= 1 }
-                                PtBigNumber(d(hDay.toString()), big, Modifier.weight(1f))
-                                Spacer(Modifier.width(48.dp))
-                            }
-                            PtVLine()
-                            Row(
-                                Modifier.weight(1f).fillMaxHeight(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Spacer(Modifier.width(48.dp))
-                                PtBigNumber(d(selected.dayOfMonth.toString()), big, Modifier.weight(1f))
-                                PtArrow(nextGlyph) { offset += 1 }
-                            }
-                        }
-                        PtHLine()
-
-                        // 4) العدّاد التنازلي
+                    // بطاقة التاريخ والمواقيت
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(PtCard)
+                            .padding(if (compact) 8.dp else 12.dp)
+                    ) {
+                        val frame = RoundedCornerShape(20.dp)
                         Column(
                             Modifier
                                 .fillMaxWidth()
-                                .background(PtSoft)
-                                .padding(vertical = 10.dp, horizontal = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                                .clip(frame)
+                                .border(2.dp, PtBorder, frame)
                         ) {
-                            Text(
-                                text = countdownLabel,
-                                fontSize = if (compact) 15.sp else 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = PtPrimary,
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                text = d(timer),
-                                fontSize = if (compact) 26.sp else 32.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = PtPrimary,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                        PtHLine()
+                            // 1) السنة الهجرية | اليوم | السنة الميلادية
+                            Row(Modifier.fillMaxWidth().height(if (compact) 78.dp else 90.dp)) {
+                                PtYearCell(d(hYear.toString()), compact)
+                                PtVLine()
+                                PtFitText(
+                                    text = dayName,
+                                    baseSp = if (compact) 30f else 38f,
+                                    color = PtPrimary,
+                                    weight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f).fillMaxHeight().padding(horizontal = 6.dp)
+                                )
+                                PtVLine()
+                                PtYearCell(d(selected.year.toString()), compact)
+                            }
+                            PtHLine()
 
-                        // 5) شريط المواقيت الستة
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            selectedDay.times.forEachIndexed { i, t ->
-                                val hl = isToday && i == nextIdx
-                                val shape = RoundedCornerShape(14.dp)
-                                val suffix = Fmt.meridiem(t.hour, lang)
-                                Column(
-                                    Modifier
-                                        .weight(1f)
-                                        .then(
-                                            if (hl) Modifier
-                                                .background(PtSoft, shape)
-                                                .border(1.5.dp, PtBorder, shape)
-                                            else Modifier
-                                        )
-                                        .padding(vertical = 10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = names[i],
-                                        fontSize = if (compact) 11.sp else 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (hl) PtText else PtGray,
-                                        maxLines = 1
-                                    )
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(
-                                        text = d(Fmt.clock(t.hour, t.minute, use24h)),
-                                        fontSize = if (compact) 16.sp else 20.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (hl) PtPrimary else PtGray,
-                                        maxLines = 1
-                                    )
-                                    if (!use24h) {
-                                        Text(
-                                            text = suffix,
-                                            fontSize = 10.sp,
-                                            color = PtGray
-                                        )
+                            // 2) الشهر الهجري | الميلادي
+                            Row(Modifier.fillMaxWidth().height(48.dp)) {
+                                PtFitText(
+                                    text = hMonthName,
+                                    baseSp = 18f,
+                                    color = PtText,
+                                    weight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f).fillMaxHeight().padding(horizontal = 6.dp)
+                                )
+                                PtVLine()
+                                PtFitText(
+                                    text = gMonthName,
+                                    baseSp = 18f,
+                                    color = PtText,
+                                    weight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f).fillMaxHeight().padding(horizontal = 6.dp)
+                                )
+                            }
+                            PtHLine()
+
+                            // 3) رقم اليوم الهجري | الميلادي، بينهما سهما اليوم السابق والتالي.
+                            // السهم الأول عند بداية السطر (يمين في RTL ويسار في LTR) ويشير إلى جهة البداية.
+                            Row(
+                                Modifier.fillMaxWidth().height(if (compact) 72.dp else 84.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                PtArrow(
+                                    pointsLeft = !ar,
+                                    description = tr("اليوم السابق", "Jour précédent")
+                                ) { offset -= 1 }
+                                PtFitText(
+                                    text = d(hDay.toString()),
+                                    baseSp = if (compact) 44f else 56f,
+                                    color = PtPrimary,
+                                    weight = FontWeight.ExtraBold,
+                                    modifier = Modifier.weight(1f).fillMaxHeight()
+                                )
+                                PtVLine()
+                                PtFitText(
+                                    text = d(selected.dayOfMonth.toString()),
+                                    baseSp = if (compact) 44f else 56f,
+                                    color = PtPrimary,
+                                    weight = FontWeight.ExtraBold,
+                                    modifier = Modifier.weight(1f).fillMaxHeight()
+                                )
+                                PtArrow(
+                                    pointsLeft = ar,
+                                    description = tr("اليوم التالي", "Jour suivant")
+                                ) { offset += 1 }
+                            }
+                            PtHLine()
+
+                            // 4) المواقيت الستة: شبكة 3 × 2 متساوية، يظهر فيها HH:mm كاملاً
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                for (row in 0 until 2) {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        for (col in 0 until 3) {
+                                            val i = row * 3 + col
+                                            val t = selectedDay.times[i]
+                                            PtTimeCell(
+                                                name = names[i],
+                                                time = d(Fmt.clock(t.hour, t.minute, use24h)),
+                                                suffix = if (use24h) null else Fmt.meridiem(t.hour, lang),
+                                                highlighted = isToday && !next.isTomorrow && i == next.index,
+                                                compact = compact,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
 
-                if (!isToday) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        PtChip(
-                            text = tr("العودة إلى اليوم", "Revenir à aujourd'hui"),
-                            onClick = { offset = 0 }
-                        )
+                    if (!isToday) {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            PtChip(
+                                text = tr("العودة إلى اليوم", "Revenir à aujourd'hui"),
+                                onClick = { offset = 0 }
+                            )
+                        }
                     }
-                }
 
-                Text(
-                    text = tr(
-                        "المواقيت محسوبة محلياً على الجهاز لمدينة ${city.ar} بطريقة وزارة الأوقاف والشؤون الإسلامية بالمغرب (الفجر 19° والعشاء 17°)، وقد تختلف دقيقة عن التقويم الرسمي. التاريخ الهجري قد يختلف بيوماً عن إعلان الوزارة، ويمكن تصحيحه من الإعدادات.",
-                        "Horaires calculés localement pour ${city.fr} selon la méthode du ministère marocain des Habous (Fajr 19°, Isha 17°). Ils peuvent différer d'une minute du calendrier officiel. La date hégirienne peut différer d'un jour de l'annonce du ministère ; réglable dans les paramètres."
-                    ),
-                    fontSize = 11.sp,
-                    color = PtGray,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
-                )
+                    Text(
+                        text = tr(
+                            "المواقيت محسوبة محلياً على الجهاز لمدينة $cityName بطريقة وزارة الأوقاف والشؤون الإسلامية بالمغرب (الفجر 19° والعشاء 17°)، وقد تختلف دقيقة عن التقويم الرسمي. التاريخ الهجري قد يختلف بيوماً عن إعلان الوزارة، ويمكن تصحيحه من الإعدادات.",
+                            "Horaires calculés localement pour $cityName selon la méthode du ministère marocain des Habous (Fajr 19°, Isha 17°). Ils peuvent différer d'une minute du calendrier officiel. La date hégirienne peut différer d'un jour de l'annonce du ministère ; réglable dans les paramètres."
+                        ),
+                        fontSize = 11.sp,
+                        color = PtGray,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+                    )
+                }
             }
         }
-
     }
 }
 
@@ -399,11 +456,12 @@ private fun PtChip(text: String, onClick: () -> Unit, modifier: Modifier = Modif
         fontWeight = FontWeight.SemiBold,
         color = PtPrimary,
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .clip(CircleShape)
             .background(PtCard)
             .border(1.5.dp, PtBorder, CircleShape)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp)
     )
 }
@@ -426,40 +484,100 @@ private fun PtYearCell(text: String, compact: Boolean) {
     }
 }
 
+/**
+ * نص في سطر واحد يصغّر خطه تلقائياً ليناسب عرض الخلية فلا يُقتطع أبداً
+ * (يُقدَّر عرض الحرف بـ 0.6 من حجم الخط، وهو تقدير متحفّظ للعربية والفرنسية والأرقام).
+ * ltr = true للأوقات والأرقام: اتجاه ثابت من اليسار لليمين حتى داخل واجهة RTL.
+ */
 @Composable
-private fun PtMonthCell(text: String, modifier: Modifier) {
-    Box(modifier.fillMaxHeight().padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+private fun PtFitText(
+    text: String,
+    baseSp: Float,
+    color: Color,
+    weight: FontWeight,
+    modifier: Modifier = Modifier,
+    ltr: Boolean = false
+) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val fit = maxWidth.value / (text.length.coerceAtLeast(1) * 0.6f)
+        val size = minOf(baseSp, fit).coerceAtLeast(10f)
         Text(
             text = text,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            color = PtText,
+            style = TextStyle(
+                fontSize = size.sp,
+                fontWeight = weight,
+                textDirection = if (ltr) TextDirection.Ltr else TextDirection.Content,
+                fontFeatureSettings = "tnum"
+            ),
+            color = color,
             maxLines = 1,
+            softWrap = false,
             textAlign = TextAlign.Center
         )
     }
 }
 
+/** سهم تنقّل مرسوم يدوياً: لا يتأثر بقلب الرموز ‹ › في الواجهات RTL. */
 @Composable
-private fun PtBigNumber(text: String, size: androidx.compose.ui.unit.TextUnit, modifier: Modifier) {
-    Box(modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
-        Text(
-            text = text,
-            fontSize = size,
-            fontWeight = FontWeight.ExtraBold,
-            color = PtPrimary,
-            maxLines = 1
-        )
+private fun PtArrow(pointsLeft: Boolean, description: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .clickable(onClickLabel = description, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.size(20.dp)) {
+            val w = size.width
+            val h = size.height
+            val tip = if (pointsLeft) w * 0.25f else w * 0.75f
+            val tail = if (pointsLeft) w * 0.75f else w * 0.25f
+            val stroke = 3.dp.toPx()
+            drawLine(PtPrimary, Offset(tail, h * 0.1f), Offset(tip, h * 0.5f), strokeWidth = stroke, cap = StrokeCap.Round)
+            drawLine(PtPrimary, Offset(tail, h * 0.9f), Offset(tip, h * 0.5f), strokeWidth = stroke, cap = StrokeCap.Round)
+        }
     }
 }
 
+/** خلية صلاة واحدة: الاسم ثم الوقت HH:mm كاملاً (ثم ص/م أو AM/PM في نظام 12 ساعة). */
 @Composable
-private fun PtArrow(glyph: String, onClick: () -> Unit) {
-    Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+private fun PtTimeCell(
+    name: String,
+    time: String,
+    suffix: String?,
+    highlighted: Boolean,
+    compact: Boolean,
+    modifier: Modifier
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier
+            .clip(shape)
+            .background(if (highlighted) PtPrimary else PtTile)
+            .border(1.dp, if (highlighted) PtPrimary else PtBorder, shape)
+            .padding(vertical = 10.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(glyph, fontSize = 38.sp, color = PtArrow)
+        PtFitText(
+            text = name,
+            baseSp = if (compact) 12f else 14f,
+            color = if (highlighted) Color.White.copy(alpha = 0.9f) else PtGray,
+            weight = FontWeight.SemiBold,
+            modifier = Modifier.fillMaxWidth().height(20.dp).padding(horizontal = 2.dp)
+        )
+        PtFitText(
+            text = time,
+            baseSp = if (compact) 20f else 24f,
+            color = if (highlighted) Color.White else PtText,
+            weight = FontWeight.Bold,
+            ltr = true,
+            modifier = Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 2.dp)
+        )
+        Text(
+            text = suffix ?: " ",
+            fontSize = 11.sp,
+            color = if (highlighted) Color.White.copy(alpha = 0.85f) else PtGray
+        )
     }
 }
 
@@ -504,10 +622,12 @@ private fun PtCitySetup(
                     "Position introuvable. Vérifiez que la localisation est activée, puis réessayez ou choisissez la ville manuellement."
                 )
             } else {
+                // الاسم = أقرب مدينة معروفة؛ الإحداثيات تُعرض منفصلة بنص LTR (الإشارة السالبة تنقلب في RTL)
+                val near = PrayerCities.nearest(loc.latitude, loc.longitude)
                 pending = PrayerLocator.toCity(
                     loc,
-                    "موقعي الحالي (${String.format(Locale.US, "%.2f, %.2f", loc.latitude, loc.longitude)})",
-                    "Ma position (${String.format(Locale.US, "%.2f, %.2f", loc.latitude, loc.longitude)})"
+                    "موقعي الحالي · قرب ${near.ar}",
+                    "Ma position · près de ${near.fr}"
                 )
                 manual = false
             }
@@ -582,6 +702,7 @@ private fun PtCitySetup(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                PtArrow(pointsLeft = !ar, description = tr("رجوع", "Retour"), onClick = onBack)
                 Text(
                     text = tr("تغيير المدينة الحالية", "Changer la ville actuelle"),
                     fontSize = 20.sp,
@@ -589,7 +710,6 @@ private fun PtCitySetup(
                     color = PtText,
                     modifier = Modifier.weight(1f)
                 )
-                PtArrow(if (ar) "›" else "‹", onBack)
             }
             Text(
                 text = tr(
@@ -619,12 +739,19 @@ private fun PtCitySetup(
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = if (ar) shown.ar else shown.fr,
+                    text = ptName(shown, ar),
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = PtPrimary,
                     textAlign = TextAlign.Center
                 )
+                if (shown.id == "custom") {
+                    Text(
+                        text = ptCoords(shown),
+                        style = TextStyle(textDirection = TextDirection.Ltr, fontSize = 13.sp),
+                        color = PtGray
+                    )
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PtButton(
                         text = if (busy) tr("جارٍ التحديد…", "Localisation…") else tr("تحديد آلي", "Automatique"),

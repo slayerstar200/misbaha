@@ -22,8 +22,6 @@ class FormatsTest {
         assertEquals("الاثنين", Fmt.weekday(1, AppLang.AR))
         assertEquals("الأحد", Fmt.weekday(7, AppLang.AR))
         assertEquals("dimanche", Fmt.weekday(7, AppLang.FR))
-        assertEquals("Dim", Fmt.weekdayShort(0, AppLang.FR))
-        assertEquals("جمعة", Fmt.weekdayShort(5, AppLang.AR))
     }
 
     @Test
