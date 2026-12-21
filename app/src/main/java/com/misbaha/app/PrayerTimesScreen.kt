@@ -157,7 +157,7 @@ private fun rememberNow(zone: ZoneId): State<ZonedDateTime> {
 /** اسم المدينة للعرض: الأسماء القديمة المحفوظة كانت تحمل الإحداثيات بين قوسين، تُزال هنا. */
 private val PtCoordSuffix = Regex("\\s*\\(\\s*-?\\d+(\\.\\d+)?\\s*,\\s*-?\\d+(\\.\\d+)?\\s*\\)\\s*$")
 
-private fun ptName(city: PrayerCity, ar: Boolean): String {
+internal fun ptName(city: PrayerCity, ar: Boolean): String {
     if (city.id != "custom") {
         // مدن القائمة كلها مغربية: "وجدة، المغرب" / "Oujda, Maroc"
         return if (ar) "${city.ar}، المغرب" else "${city.fr}, Maroc"
