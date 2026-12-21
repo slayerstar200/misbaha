@@ -181,6 +181,8 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
             )
         }
 
+        PrayerAdjustSection()
+
         // ───────── العدّاد ─────────
         SettingsSection(tr("العدّاد", "Compteur")) {
             SwitchRow(
@@ -309,7 +311,7 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
 // ─────────────────────────── composants ───────────────────────────
 
 @Composable
-private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column {
         Text(
             text = title,
@@ -330,7 +332,7 @@ private fun SettingsSection(title: String, content: @Composable ColumnScope.() -
 }
 
 @Composable
-private fun RowDivider() {
+internal fun RowDivider() {
     Box(
         Modifier
             .fillMaxWidth()

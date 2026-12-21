@@ -3,9 +3,12 @@ package com.misbaha.app
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.AddCircle
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -39,9 +42,9 @@ internal val ClockIcon: ImageVector = ImageVector.Builder(
 ).build()
 
 private val tabs = listOf(
-    TabItem("الأذكار", "Adhkar", Icons.Default.Home),
-    TabItem("العدّاد", "Compteur", Icons.Default.AddCircle),
-    TabItem("الإعدادات", "Paramètres", Icons.Default.Settings),
+    TabItem("الأذكار", "Adhkar", Icons.Outlined.Home),
+    TabItem("العدّاد", "Compteur", Icons.Outlined.AddCircle),
+    TabItem("الإعدادات", "Paramètres", Icons.Outlined.Settings),
     TabItem("المواقيت", "Horaires", ClockIcon)
 )
 
@@ -51,12 +54,27 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
     val tab by vm.tab.collectAsStateWithLifecycle()
     val pace by vm.pace.collectAsStateWithLifecycle()
 
+    // صفحة المواقيت (التبويب 3) لها هوية بنفسجية فاتحة، وباقي الصفحات تبقى كما هي
+    val prayer = tab == 3
+    val itemColors = if (prayer) NavigationBarItemDefaults.colors(
+        selectedIconColor = Color(0xFF4044C9),
+        selectedTextColor = Color(0xFF4044C9),
+        indicatorColor = Color(0xFFE0E1FF),
+        unselectedIconColor = Color(0xFF6B7280),
+        unselectedTextColor = Color(0xFF6B7280)
+    ) else NavigationBarItemDefaults.colors()
+
     Scaffold(
+        // لون الخلفية يمتد خلف شريط الحالة، والمحتوى يبقى تحته بفضل inner
+        containerColor = if (prayer) Color(0xFFECEBFF) else MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = if (prayer) Color.White else NavigationBarDefaults.containerColor
+            ) {
                 tabs.forEachIndexed { index, item ->
                     NavigationBarItem(
                         selected = tab == index,
+                        colors = itemColors,
                         onClick = { vm.setTab(index) },
                         icon = { Icon(item.icon, contentDescription = null) },
                         label = {
