@@ -24,8 +24,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DateRange
@@ -43,6 +43,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -94,9 +97,10 @@ fun SettingsNavHost(
                 ) {
                     IconButton(onClick = { onPage(SettingsPage.HOME) }, Modifier.size(48.dp)) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            Icons.Default.ArrowBack,
                             contentDescription = tr("رجوع", "Retour"),
-                            tint = AppTheme.colors.accentStrong
+                            tint = AppTheme.colors.accentStrong,
+                            modifier = Modifier.graphicsLayer(scaleX = rtlSign())
                         )
                     }
                     Text(pageTitle(p), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -182,8 +186,12 @@ private fun NavRow(icon: ImageVector?, glyph: String?, title: String, value: Str
                 Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = AppTheme.colors.text)
                 Text(value, fontSize = 13.sp, color = AppTheme.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = AppTheme.colors.textMuted)
+            Icon(Icons.Default.KeyboardArrowRight, null, tint = AppTheme.colors.textMuted, modifier = Modifier.graphicsLayer(scaleX = rtlSign()))
         }
         if (!last) Box(Modifier.padding(start = 60.dp).fillMaxWidth().height(1.dp).background(AppTheme.colors.border))
     }
 }
+
+/** يقلب الأسهم في الواجهة العربية (RTL) لتشير إلى اتجاه التقدّم/الرجوع الصحيح. */
+@Composable
+private fun rtlSign(): Float = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
