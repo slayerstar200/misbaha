@@ -30,7 +30,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStart() { super.onStart(); syncAdhan() }
-    override fun onStop() { syncAdhan(); super.onStop() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,6 +81,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         vm.flush()
+        syncAdhan()
         super.onStop()
     }
 
