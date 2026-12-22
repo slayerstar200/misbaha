@@ -23,6 +23,15 @@ class MainActivity : ComponentActivity() {
 
     private val vm: MisbahaViewModel by viewModels()
 
+    /** يحدّث لغة الإشعارات ويعيد جدولة الأذان بآخر المدينة والتصحيحات. */
+    private fun syncAdhan() {
+        runCatching { AdhanStore(this).arabic = vm.state.value.settings.lang == AppLang.AR }
+        AdhanScheduler.reschedule(this)
+    }
+
+    override fun onStart() { super.onStart(); syncAdhan() }
+    override fun onStop() { syncAdhan(); super.onStop() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {

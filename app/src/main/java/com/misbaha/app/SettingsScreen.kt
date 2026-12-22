@@ -61,7 +61,7 @@ import java.time.LocalDate
 private val Danger: Color get() = AppTheme.colors.danger
 
 /** Une option d'un choix (langue, thème, format…). */
-private class Opt(val label: String, val selected: Boolean, val onSelect: () -> Unit)
+internal class Opt(val label: String, val selected: Boolean, val onSelect: () -> Unit)
 
 @Composable
 fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
@@ -79,6 +79,7 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
             SettingsPage.DATE -> DatePage(s, lang, vm)
             SettingsPage.LANGUAGE -> LanguagePage(s, lang, vm)
             SettingsPage.APPEARANCE -> AppearancePage(s, lang, vm)
+            SettingsPage.ADHAN -> AdhanPage()
             SettingsPage.COUNTER -> CounterPage(s, lang, vm)
             SettingsPage.DATA -> DataPage(s, lang, vm) { confirmWipe = true }
             SettingsPage.HOME -> Unit
@@ -448,7 +449,7 @@ private fun SettingBadge(icon: ImageVector?, glyph: String?) {
 }
 
 @Composable
-private fun SwitchRow(
+internal fun SwitchRow(
     icon: ImageVector?,
     glyph: String?,
     title: String,
@@ -500,7 +501,7 @@ private fun SwitchRow(
 }
 
 @Composable
-private fun ChoiceRow(
+internal fun ChoiceRow(
     icon: ImageVector?,
     glyph: String?,
     title: String,

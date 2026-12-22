@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
@@ -54,7 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** صفحات الإعدادات: الرئيسية ثم صفحة مستقلة لكل قسم. */
-enum class SettingsPage { HOME, LOCATION, METHOD, ADJUST, DATE, LANGUAGE, APPEARANCE, COUNTER, DATA }
+enum class SettingsPage { HOME, LOCATION, METHOD, ADJUST, DATE, LANGUAGE, APPEARANCE, COUNTER, ADHAN, DATA }
 
 @Composable
 private fun pageTitle(p: SettingsPage): String = when (p) {
@@ -66,6 +67,7 @@ private fun pageTitle(p: SettingsPage): String = when (p) {
     SettingsPage.LANGUAGE -> tr("اللغة والأرقام", "Langue et chiffres")
     SettingsPage.APPEARANCE -> tr("المظهر", "Apparence")
     SettingsPage.COUNTER -> tr("العدّاد", "Compteur")
+    SettingsPage.ADHAN -> tr("الأذان", "Adhan")
     SettingsPage.DATA -> tr("البيانات والتطبيق", "Données et application")
 }
 
@@ -145,6 +147,10 @@ private fun SettingsHome(state: AppState, onPage: (SettingsPage) -> Unit) {
             NavRow(Icons.Default.DateRange, null, tr("التاريخ والوقت", "Date et heure"), hijri) { onPage(SettingsPage.DATE) }
             NavRow(null, "A", tr("اللغة والأرقام", "Langue et chiffres"), if (ar) "العربية" else "Français") { onPage(SettingsPage.LANGUAGE) }
             NavRow(null, "◐", tr("المظهر", "Apparence"), theme, last = true) { onPage(SettingsPage.APPEARANCE) }
+        }
+        NavGroup {
+            NavRow(Icons.Default.Notifications, null, tr("الأذان", "Adhan"),
+                if (remember { AdhanStore(ctx).load().enabled }) tr("مفعّل", "Activé") else tr("معطّل", "Désactivé"), last = true) { onPage(SettingsPage.ADHAN) }
         }
         NavGroup {
             NavRow(Icons.Default.AddCircle, null, tr("العدّاد", "Compteur"),
