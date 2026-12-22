@@ -16,7 +16,7 @@ class SignalConfidenceEstimator(private val window: Int = 20) {
         SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> 1f
         SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> 0.85f
         SensorManager.SENSOR_STATUS_ACCURACY_LOW -> 0.5f
-        SensorManager.SENSOR_STATUS_ACCURACY_UNRELIABLE -> 0.2f
+        SensorManager.SENSOR_STATUS_UNRELIABLE -> 0.2f
         else -> 0f
     }
     val needsCalibration: Boolean get() = accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW
