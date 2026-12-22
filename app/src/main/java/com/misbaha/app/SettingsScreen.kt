@@ -80,7 +80,6 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
             SettingsPage.LANGUAGE -> LanguagePage(s, lang, vm)
             SettingsPage.APPEARANCE -> AppearancePage(s, lang, vm)
             SettingsPage.ADHAN -> AdhanPage()
-            SettingsPage.QIBLA -> com.misbaha.app.qibla.ui.QiblaScreen()
             SettingsPage.COUNTER -> CounterPage(s, lang, vm)
             SettingsPage.DATA -> DataPage(s, lang, vm) { confirmWipe = true }
             SettingsPage.HOME -> Unit

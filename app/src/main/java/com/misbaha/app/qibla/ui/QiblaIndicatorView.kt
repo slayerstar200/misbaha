@@ -3,7 +3,14 @@ package com.misbaha.app.qibla.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.misbaha.app.R
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -11,11 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.misbaha.app.qibla.domain.QiblaState
 import com.misbaha.app.AppTheme
 import com.misbaha.app.tr
@@ -33,29 +38,24 @@ fun QiblaIndicatorView(heading: Float, qibla: Float, state: QiblaState, frozen: 
     }
     val muted = AppTheme.colors.textMuted
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Canvas(Modifier.size(260.dp)) {
-            val c = center; val rad = size.minDimension / 2f - 18f
-            if (state == QiblaState.IN_RANGE && !frozen) {
-                drawCircle(Green.copy(alpha = 0.14f), rad + 14f, c)
-                drawCircle(Green.copy(alpha = 0.28f), rad + 6f, c, style = Stroke(10f))
+        Box(Modifier.fillMaxWidth().aspectRatio(960f / 752f)) {
+            Image(painterResource(R.drawable.qibla_compass), null, Modifier.fillMaxSize())
+            // طبقة حيّة فوق الصورة: الكعبة تدور على القرص المائل، وعند وصولها أعلى (أمام السهم) تكون متجهاً للقبلة
+            Canvas(Modifier.fillMaxSize()) {
+                val cx = size.width * 0.505f; val cy = size.height * 0.40f
+                val rx = size.width * 0.36f; val ry = size.height * 0.29f
+                val a = Math.toRadians((qibla - heading).toDouble())
+                val p = Offset(cx + rx * sin(a).toFloat(), cy - ry * cos(a).toFloat())
+                val u = size.width / 100f
+                if (state == QiblaState.IN_RANGE && !frozen) {
+                    drawOval(Green.copy(alpha = 0.35f), Offset(cx - rx, cy - ry), Size(rx * 2, ry * 2), style = Stroke(u * 4f))
+                    drawCircle(Green.copy(alpha = 0.45f), u * 10f, p)
+                }
+                drawCircle(Color.White, u * 6.8f, p)
+                drawCircle(ring, u * 6.8f, p, style = Stroke(u * 1.4f))
+                drawRect(Color(0xFF202020), Offset(p.x - u * 3.6f, p.y - u * 3.6f), Size(u * 7.2f, u * 7.2f))
+                drawRect(Color(0xFFD4AF37), Offset(p.x - u * 3.6f, p.y - u * 1.9f), Size(u * 7.2f, u * 1.3f))
             }
-            drawCircle(ring, rad, c, style = Stroke(6f))
-            // قرص الشمال: يدور عكس اتجاه الهاتف
-            rotate(-heading, c) {
-                drawLine(muted, Offset(c.x, c.y - rad), Offset(c.x, c.y - rad + 22f), strokeWidth = 5f)
-            }
-            // مؤشر القبلة + رمز الكعبة
-            rotate(qibla - heading, c) {
-                drawLine(ring, c, Offset(c.x, c.y - rad + 30f), strokeWidth = 8f)
-                drawRect(Color(0xFF202020), Offset(c.x - 14f, c.y - rad - 10f), Size(28f, 28f))
-                drawRect(Color(0xFFD4AF37), Offset(c.x - 14f, c.y - rad - 2f), Size(28f, 5f))
-            }
-            // اتجاه الهاتف (ثابت أعلى الشاشة)
-            val tri = Path().apply {
-                moveTo(c.x, c.y - rad - 22f); lineTo(c.x - 10f, c.y - rad - 4f); lineTo(c.x + 10f, c.y - rad - 4f); close()
-            }
-            drawPath(tri, ring)
-            drawCircle(ring, 8f, c)
         }
         Text(
             when {

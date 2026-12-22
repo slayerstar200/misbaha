@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddCircle
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
@@ -45,7 +46,8 @@ private val tabs = listOf(
     TabItem("الأذكار", "Adhkar", Icons.Outlined.Home),
     TabItem("العدّاد", "Compteur", Icons.Outlined.AddCircle),
     TabItem("الإعدادات", "Paramètres", Icons.Outlined.Settings),
-    TabItem("المواقيت", "Horaires", ClockIcon)
+    TabItem("المواقيت", "Horaires", ClockIcon),
+    TabItem("القبلة", "Qibla", Icons.Outlined.Place)
 )
 
 @Composable
@@ -94,6 +96,7 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
                 0 -> AdhkarScreen(state = state, vm = vm)
                 1 -> CounterScreen(state = state, vm = vm, paceMs = pace, onTap = onTap)
                 2 -> SettingsScreen(state = state, vm = vm)
+                4 -> QiblaTabScreen()
                 else -> PrayerTimesScreen(hijriAdjust = state.settings.hijriAdjust)
             }
         }
