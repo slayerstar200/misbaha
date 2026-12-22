@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
@@ -55,7 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** صفحات الإعدادات: الرئيسية ثم صفحة مستقلة لكل قسم. */
-enum class SettingsPage { HOME, LOCATION, METHOD, ADJUST, DATE, LANGUAGE, APPEARANCE, COUNTER, ADHAN, DATA }
+enum class SettingsPage { HOME, LOCATION, METHOD, ADJUST, DATE, LANGUAGE, APPEARANCE, COUNTER, ADHAN, QIBLA, DATA }
 
 @Composable
 private fun pageTitle(p: SettingsPage): String = when (p) {
@@ -68,6 +69,7 @@ private fun pageTitle(p: SettingsPage): String = when (p) {
     SettingsPage.APPEARANCE -> tr("المظهر", "Apparence")
     SettingsPage.COUNTER -> tr("العدّاد", "Compteur")
     SettingsPage.ADHAN -> tr("الأذان", "Adhan")
+    SettingsPage.QIBLA -> tr("القبلة", "Qibla")
     SettingsPage.DATA -> tr("البيانات والتطبيق", "Données et application")
 }
 
@@ -151,6 +153,10 @@ private fun SettingsHome(state: AppState, onPage: (SettingsPage) -> Unit) {
         NavGroup {
             NavRow(Icons.Default.Notifications, null, tr("الأذان", "Adhan"),
                 if (remember { AdhanStore(ctx).load().enabled }) tr("مفعّل", "Activé") else tr("معطّل", "Désactivé"), last = true) { onPage(SettingsPage.ADHAN) }
+        }
+        NavGroup {
+            NavRow(Icons.Default.Place, null, tr("القبلة", "Qibla"),
+                tr("بوصلة واهتزاز ذكي عند الاتجاه الصحيح", "Boussole et vibration intelligente"), last = true) { onPage(SettingsPage.QIBLA) }
         }
         NavGroup {
             NavRow(Icons.Default.AddCircle, null, tr("العدّاد", "Compteur"),
