@@ -44,7 +44,7 @@ internal val ClockIcon: ImageVector = ImageVector.Builder(
 
 private val tabs = listOf(
     TabItem("الأذكار", "Adhkar", Icons.Outlined.Home),
-    TabItem("العدّاد", "Compteur", Icons.Outlined.AddCircle),
+    TabItem("المسبحة", "Misbaha", Icons.Outlined.AddCircle),
     TabItem("الإعدادات", "Paramètres", Icons.Outlined.Settings),
     TabItem("المواقيت", "Horaires", ClockIcon),
     TabItem("القبلة", "Qibla", Icons.Outlined.Place)
@@ -68,7 +68,7 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
 
     Scaffold(
         // لون الخلفية يمتد خلف شريط الحالة، والمحتوى يبقى تحته بفضل inner
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = if (tab == 1) beadTheme(state.settings.beadTheme).header else MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar(
                 containerColor = AppTheme.colors.card

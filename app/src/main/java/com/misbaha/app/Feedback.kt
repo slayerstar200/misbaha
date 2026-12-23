@@ -28,6 +28,10 @@ object Feedback {
         }
     }
 
+    /** اهتزاز طويل كل مئة تسبيحة. */
+    fun hundred(context: Context) =
+        vibrate(context.applicationContext, VibrationEffect.createOneShot(600, VibrationEffect.DEFAULT_AMPLITUDE))
+
     fun release() {
         tone?.release()
         tone = null

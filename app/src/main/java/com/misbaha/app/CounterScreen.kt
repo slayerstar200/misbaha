@@ -1,107 +1,188 @@
 package com.misbaha.app
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import android.app.Activity
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.coerceAtMost
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap: () -> Unit) {
+    var showSettings by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
 
     val d = state.selected
-    val sameGroup = state.dhikrs.filter { it.group == d.group }
-    val position = sameGroup.indexOfFirst { it.id == d.id } + 1
-    val todayCount = state.daily[LocalDate.now().toString()] ?: 0
+    val theme = beadTheme(state.settings.beadTheme)
+    val group = state.dhikrs.filter { it.group == d.group }
+    val index = group.indexOfFirst { it.id == d.id }
+    fun step(delta: Int) = vm.select(group[(index + delta + group.size) % group.size].id)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // ── بطاقة الذكر الحالي (تفتح قائمة الاختيار)
-        DhikrCard(
-            d = d,
-            groupSize = sameGroup.size,
-            position = position,
-            paceMs = paceMs,
-            onClick = { showPicker = true }
-        )
+    val context = LocalContext.current
+    val countText = num(d.count)
 
-        // ── العدّاد الدائري : كل الدائرة تعدّ بالضغط
-        BoxWithConstraints(
-            modifier = Modifier
-                .weight(1f)
+    Column(Modifier.fillMaxSize().background(theme.panel), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().background(theme.header).padding(vertical = 14.dp), Alignment.Center) {
+            Text(tr("المسبحة", "Misbaha"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        }
+
+        Box(
+            Modifier.fillMaxWidth().height(104.dp).clickable { showPicker = true }.padding(horizontal = 16.dp),
+            Alignment.Center
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    d.text, color = theme.gold, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+                    fontSize = if (d.text.length > 80) 19.sp else 32.sp,
+                    lineHeight = if (d.text.length > 80) 30.sp else 48.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            Chevron(pointRight = rtl, color = theme.gold) { step(-1) }
+            RoundButton(Icons.Default.Settings, tr("الإعدادات", "Paramètres"), theme) { showSettings = true }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(countText, color = theme.gold, fontSize = 60.sp, fontFamily = FontFamily.Serif, maxLines = 1)
+                if (d.target > 0) Text("/ " + num(d.target), color = theme.gold.copy(alpha = 0.6f), fontSize = 14.sp)
+            }
+            RoundButton(Icons.Default.Refresh, tr("تصفير", "Remise à zéro"), theme) { confirmReset = true }
+            Chevron(pointRight = !rtl, color = theme.gold) { step(1) }
+        }
+
+        Box(
+            Modifier
+                .padding(top = 6.dp, bottom = 10.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(theme.button)
+                .clickable {
+                    if (FloatingMisbaha.show(context, countText, theme.button.toArgb())) {
+                        (context as? Activity)?.moveTaskToBack(true)
+                    }
+                }
+                .padding(horizontal = 24.dp, vertical = 10.dp)
+        ) {
+            Text(tr("المسبحة العائمة", "Misbaha flottante"), color = theme.gold, fontWeight = FontWeight.Bold)
+        }
+
+        val tap by rememberUpdatedState(onTap)
+        Box(
+            Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            contentAlignment = Alignment.Center
+                .weight(1f)
+                .background(theme.area)
+                .pointerInput(Unit) { detectTapGestures { tap() } }
+                .pointerInput(Unit) {
+                    var drag = 0f
+                    var done = false
+                    detectVerticalDragGestures(onDragStart = { drag = 0f; done = false }) { _, dy ->
+                        drag += dy
+                        if (!done && drag > 30.dp.toPx()) { done = true; tap() }
+                    }
+                },
+            Alignment.Center
         ) {
-            val ringSize = minOf(maxWidth, maxHeight).coerceAtMost(340.dp)
-            CounterRing(
-                count = d.count,
-                target = d.target,
-                countText = num(d.count),
-                subText = if (d.target > 0) "من " + num(d.target) else "بلا حدّ",
-                ringSize = ringSize,
-                onTap = onTap
-            )
+            when (state.settings.beadType) {
+                1 -> DigitalCounter(d, theme)
+                2 -> SimpleCounter(d, theme)
+                3 -> DotsCounter(d, theme)
+                else -> key(d.id) { BeadsView(d.count, theme, Modifier.fillMaxSize()) }
+            }
         }
+    }
 
-        // ── بطاقات الإحصاءات : متناسقة الحجم والشكل
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            StatCard(Icons.Default.Refresh, "الجولات", num(d.rounds), Modifier.weight(1f))
-            StatCard(Icons.Default.DateRange, "اليوم", num(todayCount), Modifier.weight(1f))
-            StatCard(Icons.Default.Star, "الإجمالي", num(state.total), Modifier.weight(1f))
-        }
+    if (showSettings) {
+        ModalBottomSheet(onDismissRequest = { showSettings = false }, containerColor = Color(0xFF383C45)) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(tr("الإعدادات", "Paramètres"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
 
-        Spacer(Modifier.height(12.dp))
+                Text(tr("اختر نوع المسبحة", "Type de misbaha"), color = Color.White)
+                val types = listOf(
+                    tr("مسبحة", "Perles"), tr("عدادة رقمية", "Numérique"),
+                    tr("عدادة بسيطة", "Simple"), tr("نقاط", "Points")
+                )
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    types.forEachIndexed { i, name ->
+                        Chip(name, state.settings.beadType == i) { vm.updateSettings { it.copy(beadType = i) } }
+                    }
+                }
 
-        // ── الأزرار
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            PremiumButton(
-                text = "تراجع",
-                onClick = { vm.undo() },
-                modifier = Modifier.weight(1f),
-                icon = Icons.Default.ArrowBack
-            )
-            PremiumButton(
-                text = "تصفير",
-                onClick = { confirmReset = true },
-                modifier = Modifier.weight(1f),
-                icon = Icons.Default.Refresh,
-                filled = true
-            )
+                Text(tr("الثيم", "Thème"), color = Color.White)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    BeadThemes.forEachIndexed { i, t ->
+                        Column(
+                            Modifier.clickable { vm.updateSettings { it.copy(beadTheme = i) } },
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(
+                                Modifier.size(48.dp).clip(CircleShape).background(t.beadLight)
+                                    .border(if (state.settings.beadTheme == i) 4.dp else 1.dp,
+                                        if (state.settings.beadTheme == i) Color.White else t.beadDark, CircleShape)
+                            )
+                            Text(tr(t.ar, t.fr), color = Color.White, fontSize = 12.sp)
+                        }
+                    }
+                }
+
+                SheetRow(tr("تنبيه الاهتزاز كل ١٠٠ مرة", "Vibrer toutes les 100 fois")) {
+                    Switch(state.settings.vibrate100, { on -> vm.updateSettings { it.copy(vibrate100 = on) } })
+                }
+                SheetRow(tr("كلمة التسبيح", "Invocation"), onClick = { showSettings = false; showPicker = true }) {
+                    Text(d.text, color = Color.White, maxLines = 1, modifier = Modifier.widthIn(max = 160.dp))
+                }
+                SheetRow(tr("تراجع عن آخر تسبيحة", "Annuler le dernier"), onClick = { vm.undo() }) {
+                    Text(countText, color = Color.White)
+                }
+                Text(
+                    tr("الجولات: ", "Tours : ") + num(d.rounds) + "  •  " +
+                        tr("اليوم: ", "Jour : ") + num(state.daily[LocalDate.now().toString()] ?: 0) + "  •  " +
+                        tr("الإجمالي: ", "Total : ") + num(state.total),
+                    color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp
+                )
+            }
         }
     }
 
@@ -112,17 +193,103 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("تصفير العدّاد؟") },
-            text = { Text("سيعود عدّ «" + d.text + "» إلى الصفر. سجلّ الإحصاءات لا يتأثّر.") },
+            title = { Text(tr("تصفير العدّاد؟", "Remettre à zéro ?")) },
+            text = { Text(d.text) },
             confirmButton = {
-                TextButton(onClick = {
-                    vm.resetCurrent()
-                    confirmReset = false
-                }) { Text("تصفير") }
+                TextButton(onClick = { vm.resetCurrent(); confirmReset = false }) { Text(tr("تصفير", "Oui")) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmReset = false }) { Text("إلغاء") }
+                TextButton(onClick = { confirmReset = false }) { Text(tr("إلغاء", "Annuler")) }
             }
         )
+    }
+}
+
+@Composable
+private fun RoundButton(icon: ImageVector, label: String, theme: BeadTheme, onClick: () -> Unit) {
+    Box(
+        Modifier.size(50.dp).clip(CircleShape).background(theme.button).clickable(onClick = onClick),
+        Alignment.Center
+    ) { Icon(icon, label, tint = theme.gold, modifier = Modifier.size(28.dp)) }
+}
+
+@Composable
+private fun Chevron(pointRight: Boolean, color: Color, onClick: () -> Unit) {
+    Canvas(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick)) {
+        val tip = if (pointRight) size.width * 0.66f else size.width * 0.34f
+        val back = if (pointRight) size.width * 0.38f else size.width * 0.62f
+        drawLine(color, Offset(back, size.height * 0.25f), Offset(tip, size.height * 0.5f), 4.dp.toPx(), StrokeCap.Round)
+        drawLine(color, Offset(tip, size.height * 0.5f), Offset(back, size.height * 0.75f), 4.dp.toPx(), StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.clip(RoundedCornerShape(10.dp))
+            .background(if (selected) Color(0xFF1C1D21) else Color(0xFF5A5D63))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) { Text((if (selected) "✓ " else "") + text, color = Color.White, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+private fun SheetRow(title: String, onClick: (() -> Unit)? = null, end: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF1C1D21))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(title, color = Color.White, modifier = Modifier.weight(1f))
+        end()
+    }
+}
+
+@Composable
+private fun DigitalCounter(d: Dhikr, theme: BeadTheme) {
+    Column(
+        Modifier.width(240.dp).clip(RoundedCornerShape(50.dp)).background(theme.button).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFB8C9A8)).padding(12.dp), Alignment.CenterEnd) {
+            Text(d.count.toString().padStart(5, '0'), color = Color(0xFF17210F), fontSize = 40.sp, fontFamily = FontFamily.Monospace)
+        }
+        Box(Modifier.size(96.dp).clip(CircleShape).background(theme.beadDark).border(5.dp, theme.gold, CircleShape))
+    }
+}
+
+@Composable
+private fun SimpleCounter(d: Dhikr, theme: BeadTheme) {
+    Box(Modifier.size(230.dp), Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawCircle(theme.button)
+            val w = 12.dp.toPx()
+            val progress = if (d.target > 0) (d.count.toFloat() / d.target).coerceIn(0f, 1f) else 0f
+            drawArc(theme.gold, -90f, 360f * progress, false, Offset(w, w), Size(size.width - 2 * w, size.height - 2 * w),
+                style = Stroke(w, cap = StrokeCap.Round))
+        }
+        Text(num(d.count), color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** نقاط بعدد الهدف (أو ٣٣)، تمتلئ مع كل تسبيحة. */
+@Composable
+private fun DotsCounter(d: Dhikr, theme: BeadTheme) {
+    val total = if (d.target in 1..100) d.target else 33
+    val filled = if (d.count == 0) 0 else (d.count - 1) % total + 1
+    Canvas(Modifier.fillMaxSize().padding(24.dp)) {
+        val columns = if (total > 50) 10 else 7
+        val rows = (total + columns - 1) / columns
+        val cell = minOf(size.width / columns, size.height / rows)
+        val x0 = (size.width - cell * columns) / 2
+        val y0 = (size.height - cell * rows) / 2
+        for (i in 0 until total) {
+            val c = Offset(x0 + cell * (i % columns + 0.5f), y0 + cell * (i / columns + 0.5f))
+            if (i < filled) drawCircle(theme.gold, cell * 0.34f, c)
+            else drawCircle(theme.cord.copy(alpha = 0.35f), cell * 0.34f, c, style = Stroke(cell * 0.07f))
+        }
     }
 }

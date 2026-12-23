@@ -71,6 +71,9 @@ class Storage(context: Context) {
         so.put("hijriAdjust", s.hijriAdjust)
         so.put("lang", s.lang.code)
         so.put("use24h", s.use24h)
+        so.put("beadType", s.beadType)
+        so.put("beadTheme", s.beadTheme)
+        so.put("vibrate100", s.vibrate100)
         root.put("settings", so)
         return root.toString()
     }
@@ -134,6 +137,9 @@ class Storage(context: Context) {
                 autoAdvance = so.optBoolean("autoAdvance", defaults.autoAdvance),
                 hijriAdjust = so.optInt("hijriAdjust", defaults.hijriAdjust).coerceIn(-2, 2),
                 use24h = so.optBoolean("use24h", defaults.use24h),
+                beadType = so.optInt("beadType", 0).coerceIn(0, 3),
+                beadTheme = so.optInt("beadTheme", 0),
+                vibrate100 = so.optBoolean("vibrate100", false),
                 lang = if (so.has("lang")) AppLang.fromCode(so.optString("lang", "")) else legacyLang(),
                 theme = try {
                     ThemeMode.valueOf(so.optString("theme", ThemeMode.SYSTEM.name))

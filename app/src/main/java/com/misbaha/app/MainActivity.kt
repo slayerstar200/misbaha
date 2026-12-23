@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.toArgb
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -29,10 +30,15 @@ class MainActivity : ComponentActivity() {
         AdhanScheduler.reschedule(this)
     }
 
-    override fun onStart() { super.onStart(); syncAdhan() }
+    override fun onStart() { super.onStart(); FloatingMisbaha.hide(this); syncAdhan() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        FloatingMisbaha.onTap = { view ->
+            count(view)
+            vm.flush()
+            Digits.format(vm.state.value.selected.count.toLong(), vm.state.value.settings.arabicDigits)
+        }
         setContent {
             val state by vm.state.collectAsStateWithLifecycle()
             val settings = state.settings
@@ -42,14 +48,18 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.DARK -> true
             }
 
+            val tab by vm.tab.collectAsStateWithLifecycle()
+
             // barres système transparentes, icônes adaptées au thème choisi dans l'application
-            DisposableEffect(dark) {
+            DisposableEffect(dark, tab) {
                 val style = if (dark) {
                     SystemBarStyle.dark(AndroidColor.TRANSPARENT)
                 } else {
                     SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                 }
-                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                // قسم المسبحة داكن دائماً: أيقونات شريط الحالة فاتحة
+                val status = if (tab == 1) SystemBarStyle.dark(AndroidColor.TRANSPARENT) else style
+                enableEdgeToEdge(statusBarStyle = status, navigationBarStyle = style)
                 // خلفية النافذة تتبع الثيم المختار لتجنّب الوميض
                 val bg = (if (dark) DarkPalette else LightPalette).background
                 window.setBackgroundDrawable(ColorDrawable(bg.toArgb()))
@@ -109,8 +119,15 @@ class MainActivity : ComponentActivity() {
             vm.state.value.settings.volumeKeys &&
             vm.tab.value == 1
 
-    private fun doTap() {
+    private fun doTap() = count(window.decorView)
+
+    private fun count(view: View) {
+        val id = vm.state.value.selectedId
         val completed = vm.tap()
-        Feedback.play(window.decorView, vm.state.value.settings, completed)
+        val state = vm.state.value
+        Feedback.play(view, state.settings, completed)
+        val d = state.dhikrs.firstOrNull { it.id == id } ?: return
+        val sum = d.rounds.toLong() * d.target + d.count
+        if (state.settings.vibrate100 && sum > 0 && sum % 100 == 0L) Feedback.hundred(view.context)
     }
 }

@@ -34,7 +34,11 @@ data class Settings(
     /** لغة الواجهة (عربية أو فرنسية) : تحدّد أيضاً أسماء الأشهر واتجاه الواجهة */
     val lang: AppLang = AppLang.AR,
     /** عرض الوقت بنظام 24 ساعة (وإلا 12 ساعة) */
-    val use24h: Boolean = false
+    val use24h: Boolean = false,
+    /** قسم المسبحة: نوع العرض، الثيم، والاهتزاز كل ١٠٠ */
+    val beadType: Int = 0,
+    val beadTheme: Int = 0,
+    val vibrate100: Boolean = false
 )
 
 data class AppState(
