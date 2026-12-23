@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import com.misbaha.app.qibla.domain.QiblaState
 import com.misbaha.app.AppTheme
-import com.misbaha.app.tr
 
 private val Green = Color(0xFF2ECC71)
 private val Orange = Color(0xFFFF9800)

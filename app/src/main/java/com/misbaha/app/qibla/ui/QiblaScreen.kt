@@ -33,7 +33,6 @@ import com.misbaha.app.ChoiceRow
 import com.misbaha.app.Opt
 import com.misbaha.app.SettingsSection
 import com.misbaha.app.SwitchRow
-import com.misbaha.app.tr
 
 /** شاشة القبلة: البوصلة + محرك الاهتزاز الذكي + مفاتيح الإعداد. المستشعرات تعمل فقط والشاشة ظاهرة. */
 @Composable

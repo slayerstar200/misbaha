@@ -759,7 +759,7 @@ private fun PtCitySetup(
                 }
                 // المدن مجمّعة حسب الجهة
                 for (region in PrayerCities.regions) {
-                    val inRegion = visible.filter { it.regionAr == regAr }
+                    val inRegion = visible.filter { it.regionAr == region }
                     if (inRegion.isEmpty()) continue
                     Column(
                         Modifier
