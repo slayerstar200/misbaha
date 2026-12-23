@@ -13,7 +13,7 @@ object PrayerPlace {
     /** أبعد من هذا لا ننسب الموقع إلى مدينة من القائمة (قد يكون المستخدم خارج المغرب). */
     const val FAR_KM = 150.0
 
-    class Label(val ar: String, val fr: String)
+    class Label(val ar: String)
 
     /** إحداثيات صالحة: أعداد منتهية ضمن النطاقات الجغرافية (خط العرض ±90، خط الطول ±180). */
     fun isValid(lat: Double, lng: Double): Boolean =
@@ -32,9 +32,9 @@ object PrayerPlace {
         val near = PrayerCities.nearest(lat, lng)
         val km = distanceKm(lat, lng, near.lat, near.lng)
         return when {
-            km <= NEAR_KM -> Label("${near.ar}، المغرب", "${near.fr}, Maroc")
-            km <= FAR_KM -> Label("قرب ${near.ar}، المغرب", "Près de ${near.fr}, Maroc")
-            else -> Label("موقعي الحالي", "Ma position")
+            km <= NEAR_KM -> Label("${near.ar}، المغرب")
+            km <= FAR_KM -> Label("قرب ${near.ar}، المغرب")
+            else -> Label("موقعي الحالي")
         }
     }
 }

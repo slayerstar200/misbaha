@@ -57,7 +57,7 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
 
     Column(Modifier.fillMaxSize().background(theme.panel), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().background(theme.header).padding(vertical = 14.dp), Alignment.Center) {
-            Text(tr("المسبحة", "Misbaha"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("المسبحة", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
 
         Box(
@@ -80,12 +80,12 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
         ) {
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             Chevron(pointRight = rtl, color = theme.gold) { step(-1) }
-            RoundButton(Icons.Default.Settings, tr("الإعدادات", "Paramètres"), theme) { showSettings = true }
+            RoundButton(Icons.Default.Settings, "الإعدادات", theme) { showSettings = true }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(countText, color = theme.gold, fontSize = 60.sp, fontFamily = FontFamily.Serif, maxLines = 1)
                 if (d.target > 0) Text("/ " + num(d.target), color = theme.gold.copy(alpha = 0.6f), fontSize = 14.sp)
             }
-            RoundButton(Icons.Default.Refresh, tr("تصفير", "Remise à zéro"), theme) { confirmReset = true }
+            RoundButton(Icons.Default.Refresh, "تصفير", theme) { confirmReset = true }
             Chevron(pointRight = !rtl, color = theme.gold) { step(1) }
         }
 
@@ -101,7 +101,7 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
                 }
                 .padding(horizontal = 24.dp, vertical = 10.dp)
         ) {
-            Text(tr("المسبحة العائمة", "Misbaha flottante"), color = theme.gold, fontWeight = FontWeight.Bold)
+            Text("المسبحة العائمة", color = theme.gold, fontWeight = FontWeight.Bold)
         }
 
         val tap by rememberUpdatedState(onTap)
@@ -136,13 +136,13 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(tr("الإعدادات", "Paramètres"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                Text("الإعدادات", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
 
-                Text(tr("اختر نوع المسبحة", "Type de misbaha"), color = Color.White)
+                Text("اختر نوع المسبحة", color = Color.White)
                 val types = listOf(
-                    tr("مسبحة", "Perles"), tr("عدادة رقمية", "Numérique"),
-                    tr("عدادة بسيطة", "Simple"), tr("نقاط", "Points")
+                    "مسبحة", "عدادة رقمية",
+                    "عدادة بسيطة", "نقاط"
                 )
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     types.forEachIndexed { i, name ->
@@ -150,7 +150,7 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
                     }
                 }
 
-                Text(tr("الثيم", "Thème"), color = Color.White)
+                Text("الثيم", color = Color.White)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     BeadThemes.forEachIndexed { i, t ->
                         Column(
@@ -162,24 +162,24 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
                                     .border(if (state.settings.beadTheme == i) 4.dp else 1.dp,
                                         if (state.settings.beadTheme == i) Color.White else t.beadDark, CircleShape)
                             )
-                            Text(tr(t.ar, t.fr), color = Color.White, fontSize = 12.sp)
+                            Text(t.name, color = Color.White, fontSize = 12.sp)
                         }
                     }
                 }
 
-                SheetRow(tr("تنبيه الاهتزاز كل ١٠٠ مرة", "Vibrer toutes les 100 fois")) {
+                SheetRow("تنبيه الاهتزاز كل 100 مرة") {
                     Switch(state.settings.vibrate100, { on -> vm.updateSettings { it.copy(vibrate100 = on) } })
                 }
-                SheetRow(tr("كلمة التسبيح", "Invocation"), onClick = { showSettings = false; showPicker = true }) {
+                SheetRow("كلمة التسبيح", onClick = { showSettings = false; showPicker = true }) {
                     Text(d.text, color = Color.White, maxLines = 1, modifier = Modifier.widthIn(max = 160.dp))
                 }
-                SheetRow(tr("تراجع عن آخر تسبيحة", "Annuler le dernier"), onClick = { vm.undo() }) {
+                SheetRow("تراجع عن آخر تسبيحة", onClick = { vm.undo() }) {
                     Text(countText, color = Color.White)
                 }
                 Text(
-                    tr("الجولات: ", "Tours : ") + num(d.rounds) + "  •  " +
-                        tr("اليوم: ", "Jour : ") + num(state.daily[LocalDate.now().toString()] ?: 0) + "  •  " +
-                        tr("الإجمالي: ", "Total : ") + num(state.total),
+                    "الجولات: " + num(d.rounds) + "  •  " +
+                        "اليوم: " + num(state.daily[LocalDate.now().toString()] ?: 0) + "  •  " +
+                        "الإجمالي: " + num(state.total),
                     color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp
                 )
             }
@@ -193,13 +193,13 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text(tr("تصفير العدّاد؟", "Remettre à zéro ?")) },
+            title = { Text("تصفير العدّاد؟") },
             text = { Text(d.text) },
             confirmButton = {
-                TextButton(onClick = { vm.resetCurrent(); confirmReset = false }) { Text(tr("تصفير", "Oui")) }
+                TextButton(onClick = { vm.resetCurrent(); confirmReset = false }) { Text("تصفير") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmReset = false }) { Text(tr("إلغاء", "Annuler")) }
+                TextButton(onClick = { confirmReset = false }) { Text("إلغاء") }
             }
         )
     }
@@ -275,7 +275,7 @@ private fun SimpleCounter(d: Dhikr, theme: BeadTheme) {
     }
 }
 
-/** نقاط بعدد الهدف (أو ٣٣)، تمتلئ مع كل تسبيحة. */
+/** نقاط بعدد الهدف (أو 33)، تمتلئ مع كل تسبيحة. */
 @Composable
 private fun DotsCounter(d: Dhikr, theme: BeadTheme) {
     val total = if (d.target in 1..100) d.target else 33

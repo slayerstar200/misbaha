@@ -10,13 +10,6 @@ class Storage(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Anciennes versions : la langue était mémorisée par l'écran des horaires de prière. */
-    private fun legacyLang(): AppLang =
-        AppLang.fromCode(
-            appContext.getSharedPreferences("prayer_screen_prefs", Context.MODE_PRIVATE)
-                .getString("lang", null)
-        )
-
     fun load(): AppState =
         try {
             val text = prefs.getString(KEY, null)
@@ -64,12 +57,10 @@ class Storage(context: Context) {
         so.put("completionVibration", s.completionVibration)
         so.put("volumeKeys", s.volumeKeys)
         so.put("keepScreenOn", s.keepScreenOn)
-        so.put("arabicDigits", s.arabicDigits)
         so.put("theme", s.theme.name)
         so.put("clickSound", s.clickSound)
         so.put("autoAdvance", s.autoAdvance)
         so.put("hijriAdjust", s.hijriAdjust)
-        so.put("lang", s.lang.code)
         so.put("use24h", s.use24h)
         so.put("beadType", s.beadType)
         so.put("beadTheme", s.beadTheme)
@@ -125,14 +116,13 @@ class Storage(context: Context) {
         val so = root.optJSONObject("settings")
         val defaults = Settings()
         val settings = if (so == null) {
-            defaults.copy(lang = legacyLang())
+            defaults
         } else {
             Settings(
                 haptics = so.optBoolean("haptics", defaults.haptics),
                 completionVibration = so.optBoolean("completionVibration", defaults.completionVibration),
                 volumeKeys = so.optBoolean("volumeKeys", defaults.volumeKeys),
                 keepScreenOn = so.optBoolean("keepScreenOn", defaults.keepScreenOn),
-                arabicDigits = so.optBoolean("arabicDigits", defaults.arabicDigits),
                 clickSound = so.optBoolean("clickSound", defaults.clickSound),
                 autoAdvance = so.optBoolean("autoAdvance", defaults.autoAdvance),
                 hijriAdjust = so.optInt("hijriAdjust", defaults.hijriAdjust).coerceIn(-2, 2),
@@ -140,7 +130,6 @@ class Storage(context: Context) {
                 beadType = so.optInt("beadType", 0).coerceIn(0, 3),
                 beadTheme = so.optInt("beadTheme", 0),
                 vibrate100 = so.optBoolean("vibrate100", false),
-                lang = if (so.has("lang")) AppLang.fromCode(so.optString("lang", "")) else legacyLang(),
                 theme = try {
                     ThemeMode.valueOf(so.optString("theme", ThemeMode.SYSTEM.name))
                 } catch (e: IllegalArgumentException) {

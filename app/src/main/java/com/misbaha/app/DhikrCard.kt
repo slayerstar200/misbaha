@@ -43,12 +43,9 @@ fun DhikrCard(
     val scroll = rememberScrollState()
     LaunchedEffect(d.id) { scroll.scrollTo(0) }
 
-    val arabic = LocalArabicDigits.current
     val limited = d.target > 0
     val progress = if (limited) (d.count.toFloat() / d.target).coerceIn(0f, 1f) else 0f
     val compact = LocalConfiguration.current.screenHeightDp < 700
-
-    fun digits(s: String): String = if (arabic) Digits.toArabic(s) else s
 
     PremiumCard(
         modifier = Modifier.fillMaxWidth(),
@@ -76,7 +73,7 @@ fun DhikrCard(
                         .padding(horizontal = 10.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = digits(position.toString() + " / " + groupSize.toString()),
+                        text = position.toString() + " / " + groupSize.toString(),
                         style = MaterialTheme.typography.labelMedium,
                         color = Premium.Ivory
                     )

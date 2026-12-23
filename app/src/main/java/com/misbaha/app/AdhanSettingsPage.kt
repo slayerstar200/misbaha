@@ -35,18 +35,17 @@ private fun hasNotifPermission(ctx: android.content.Context) =
 @Composable
 internal fun AdhanPage() {
     val ctx = LocalContext.current
-    val ar = LocalAppLang.current == AppLang.AR
     val store = remember { AdhanStore(ctx) }
     var cfg by remember { mutableStateOf(store.load()) }
     var tick by remember { mutableIntStateOf(0) }
     val notifOk = remember(tick) { hasNotifPermission(ctx) }
-    fun update(n: AdhanConfig) { cfg = n; store.save(n); store.arabic = ar; AdhanScheduler.reschedule(ctx) }
+    fun update(n: AdhanConfig) { cfg = n; store.save(n); AdhanScheduler.reschedule(ctx) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
 
-    SettingsSection(tr("الأذان التلقائي", "Adhan automatique")) {
+    SettingsSection("الأذان التلقائي") {
         SwitchRow(
-            null, "♪", tr("تشغيل الأذان عند دخول الوقت", "Jouer l'adhan à l'heure"),
-            tr("بالأوقات النهائية بعد التصحيح، حتى والتطبيق مغلق", "Selon les horaires ajustés, même app fermée"),
+            null, "♪", "تشغيل الأذان عند دخول الوقت",
+            "بالأوقات النهائية بعد التصحيح، حتى والتطبيق مغلق",
             cfg.enabled
         ) { on ->
             update(cfg.copy(enabled = on))
@@ -56,55 +55,54 @@ internal fun AdhanPage() {
 
     if (cfg.enabled && !notifOk) {
         Text(
-            tr("إذن الإشعارات غير مفعّل: سيُشغَّل الصوت لكن لن يظهر إشعار ولا زر إيقاف.", "Notifications refusées : le son sera joué sans notification ni bouton d'arrêt."),
+            "إذن الإشعارات غير مفعّل: سيُشغَّل الصوت لكن لن يظهر إشعار ولا زر إيقاف.",
             style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.danger
         )
         Button(
             onClick = { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        ) { Text(tr("السماح بالإشعارات", "Autoriser les notifications")) }
+        ) { Text("السماح بالإشعارات") }
     }
 
-    SettingsSection(tr("الصلوات", "Prières")) {
+    SettingsSection("الصلوات") {
         for (i in 0..4) {
             SwitchRow(
-                null, "${i + 1}", (if (ar) AdhanNames.ar else AdhanNames.fr)[i], "",
+                null, "${i + 1}", AdhanNames.ar[i], "",
                 cfg.prayers[i]
             ) { on -> update(cfg.copy(prayers = cfg.prayers.toMutableList().also { it[i] = on })) }
             if (i < 4) RowDivider()
         }
     }
 
-    SettingsSection(tr("نوع الصوت", "Type de son")) {
+    SettingsSection("نوع الصوت") {
         ChoiceRow(
-            null, "♫", tr("الصوت", "Son"),
-            tr("الأذان كامل (ملف مضمّن) أو تنبيه قصير", "Adhan complet (fichier intégré) ou bip court"),
-            if (cfg.mode == AdhanMode.FULL) tr("أذان كامل", "Adhan complet") else tr("تنبيه قصير", "Alerte courte"),
+            null, "♫", "الصوت",
+            "الأذان كامل (ملف مضمّن) أو تنبيه قصير",
+            if (cfg.mode == AdhanMode.FULL) "أذان كامل" else "تنبيه قصير",
             listOf(
-                Opt(tr("أذان كامل", "Adhan complet"), cfg.mode == AdhanMode.FULL) { update(cfg.copy(mode = AdhanMode.FULL)) },
-                Opt(tr("تنبيه قصير", "Alerte courte"), cfg.mode == AdhanMode.SHORT) { update(cfg.copy(mode = AdhanMode.SHORT)) }
+                Opt("أذان كامل", cfg.mode == AdhanMode.FULL) { update(cfg.copy(mode = AdhanMode.FULL)) },
+                Opt("تنبيه قصير", cfg.mode == AdhanMode.SHORT) { update(cfg.copy(mode = AdhanMode.SHORT)) }
             )
         )
     }
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(
-            onClick = { AdhanService.start(ctx, -1, cfg.mode, ar) },
+            onClick = { AdhanService.start(ctx, -1, cfg.mode) },
             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-        ) { Text(tr("تجربة الصوت", "Tester le son")) }
+        ) { Text("تجربة الصوت") }
         OutlinedButton(
             onClick = { AdhanService.stop(ctx) },
             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-        ) { Text(tr("إيقاف", "Arrêter")) }
+        ) { Text("إيقاف") }
     }
 
     Text(
-        tr("للتأكد من عمل الأذان والشاشة مقفلة، اسمح للتطبيق بالعمل دون قيود البطارية. يظهر رمز منبّه صغير في شريط الحالة وهذا طبيعي.",
-            "Pour une fiabilité maximale écran verrouillé, retirez les restrictions de batterie. Une petite icône d'alarme dans la barre d'état est normale."),
+        "للتأكد من عمل الأذان والشاشة مقفلة، اسمح للتطبيق بالعمل دون قيود البطارية. يظهر رمز منبّه صغير في شريط الحالة وهذا طبيعي.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     OutlinedButton(
         onClick = { ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(bottom = 8.dp)
-    ) { Text(tr("إعدادات تحسين البطارية", "Optimisation de la batterie")) }
+    ) { Text("إعدادات تحسين البطارية") }
 }

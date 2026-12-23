@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-private data class TabItem(val ar: String, val fr: String, val icon: ImageVector)
+private data class TabItem(val label: String, val icon: ImageVector)
 
 /** أيقونة ساعة (Material "schedule") لتبويب مواقيت الصلاة */
 internal val ClockIcon: ImageVector = ImageVector.Builder(
@@ -43,11 +43,11 @@ internal val ClockIcon: ImageVector = ImageVector.Builder(
 ).build()
 
 private val tabs = listOf(
-    TabItem("الأذكار", "Adhkar", Icons.Outlined.Home),
-    TabItem("المسبحة", "Misbaha", Icons.Outlined.AddCircle),
-    TabItem("الإعدادات", "Paramètres", Icons.Outlined.Settings),
-    TabItem("المواقيت", "Horaires", ClockIcon),
-    TabItem("القبلة", "Qibla", Icons.Outlined.Place)
+    TabItem("الأذكار", Icons.Outlined.Home),
+    TabItem("المسبحة", Icons.Outlined.AddCircle),
+    TabItem("الإعدادات", Icons.Outlined.Settings),
+    TabItem("المواقيت", ClockIcon),
+    TabItem("القبلة", Icons.Outlined.Place)
 )
 
 @Composable
@@ -81,7 +81,7 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
                         icon = { Icon(item.icon, contentDescription = null) },
                         label = {
                             Text(
-                                text = tr(item.ar, item.fr),
+                                text = item.label,
                                 fontSize = 11.sp,
                                 maxLines = 1
                             )

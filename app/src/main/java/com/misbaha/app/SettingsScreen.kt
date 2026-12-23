@@ -66,7 +66,6 @@ internal class Opt(val label: String, val selected: Boolean, val onSelect: () ->
 @Composable
 fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
     val s = state.settings
-    val lang = s.lang
     var confirmWipe by remember { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf(SettingsPage.HOME) }
 
@@ -76,12 +75,11 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
             SettingsPage.LOCATION -> LocationPage(vm)
             SettingsPage.METHOD -> MethodPage()
             SettingsPage.ADJUST -> PrayerAdjustSection()
-            SettingsPage.DATE -> DatePage(s, lang, vm)
-            SettingsPage.LANGUAGE -> LanguagePage(s, lang, vm)
-            SettingsPage.APPEARANCE -> AppearancePage(s, lang, vm)
+            SettingsPage.DATE -> DatePage(s, vm)
+            SettingsPage.APPEARANCE -> AppearancePage(s, vm)
             SettingsPage.ADHAN -> AdhanPage()
-            SettingsPage.COUNTER -> CounterPage(s, lang, vm)
-            SettingsPage.DATA -> DataPage(s, lang, vm) { confirmWipe = true }
+            SettingsPage.COUNTER -> CounterPage(s, vm)
+            SettingsPage.DATA -> DataPage(s, vm) { confirmWipe = true }
             SettingsPage.HOME -> Unit
         }
     }
@@ -90,100 +88,46 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
     if (confirmWipe) {
         AlertDialog(
             onDismissRequest = { confirmWipe = false },
-            title = { Text(tr("مسح كل البيانات؟", "Effacer toutes les données ?")) },
+            title = { Text("مسح كل البيانات؟") },
             text = {
                 Text(
-                    tr(
-                        "ستُحذف كل العدّادات والإحصاءات والأذكار المضافة. لا يمكن التراجع. تبقى إعداداتك كما هي.",
-                        "Tous les compteurs, statistiques et adhkar ajoutés seront supprimés. Action irréversible. Vos paramètres sont conservés."
-                    )
+                    "ستُحذف كل العدّادات والإحصاءات والأذكار المضافة. لا يمكن التراجع. تبقى إعداداتك كما هي."
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     vm.wipeAll()
                     confirmWipe = false
-                }) { Text(tr("مسح", "Effacer"), color = MaterialTheme.colorScheme.error) }
+                }) { Text("مسح", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmWipe = false }) { Text(tr("إلغاء", "Annuler")) }
+                TextButton(onClick = { confirmWipe = false }) { Text("إلغاء") }
             }
         )
     }
 }
 
 @Composable
-private fun LanguagePage(s: Settings, lang: AppLang, vm: MisbahaViewModel) {
-SettingsSection(tr("اللغة والأرقام", "Langue et chiffres")) {
-ChoiceRow(
-                glyph = null,
-                icon = SettingsIcons.Globe,
-                title = tr("اللغة", "Langue"),
-                description = tr(
-                    "لغة الواجهة وأسماء الأشهر واتجاه الكتابة",
-                    "Langue de l'interface, des mois et sens d'écriture"
-                ),
-                value = if (lang == AppLang.AR) "العربية" else "Français",
-                options = listOf(
-                    Opt("العربية", lang == AppLang.AR) { vm.updateSettings { it.copy(lang = AppLang.AR) } },
-                    Opt("Français", lang == AppLang.FR) { vm.updateSettings { it.copy(lang = AppLang.FR) } }
-                )
-            )
- RowDivider()
-ChoiceRow(
-                glyph = null,
-                icon = SettingsIcons.Calendar,
-                title = tr("أسماء الأشهر الميلادية", "Mois grégoriens"),
-                description = tr(
-                    "تُعرض في المواقيت بلغة التطبيق المختارة أعلاه",
-                    "Affichés dans les horaires, dans la langue choisie ci-dessus"
-                ),
-                value = (1..3).joinToString(" · ") { Fmt.gregMonth(it, lang) } + " …",
-                options = emptyList()
-            )
- RowDivider()
-ChoiceRow(
-                glyph = if (s.arabicDigits) "١٢٣" else "123",
-                icon = null,
-                title = tr("طريقة كتابة الأرقام", "Écriture des chiffres"),
-                description = tr(
-                    "تُطبَّق على التواريخ والمواقيت والعدّاد",
-                    "Appliquée aux dates, aux horaires et au compteur"
-                ),
-                value = if (s.arabicDigits) "٠١٢٣٤٥٦٧٨٩" else "0123456789",
-                options = listOf(
-                    Opt("٠١٢٣ " + tr("عربية", "arabes"), s.arabicDigits) {
-                        vm.updateSettings { it.copy(arabicDigits = true) }
-                    },
-                    Opt("0123 " + tr("غربية", "occidentaux"), !s.arabicDigits) {
-                        vm.updateSettings { it.copy(arabicDigits = false) }
-                    }
-                )
-            )
-}
-}
-
-@Composable
-private fun AppearancePage(s: Settings, lang: AppLang, vm: MisbahaViewModel) {
-SettingsSection(tr("المظهر", "Apparence")) {
+private fun AppearancePage(s: Settings, vm: MisbahaViewModel) {
+SettingsSection("المظهر") {
 ChoiceRow(
                 glyph = null,
                 icon = SettingsIcons.Contrast,
-                title = tr("المظهر", "Thème"),
-                description = tr("ألوان التطبيق: فاتح أو داكن", "Couleurs de l'application : clair ou sombre"),
+                title = "المظهر",
+                description = "ألوان التطبيق: فاتح أو داكن",
                 value = when (s.theme) {
-                    ThemeMode.SYSTEM -> tr("حسب النظام", "Selon le système")
-                    ThemeMode.LIGHT -> tr("فاتح", "Clair")
-                    ThemeMode.DARK -> tr("داكن", "Sombre")
+                    ThemeMode.SYSTEM -> "حسب النظام"
+                    ThemeMode.LIGHT -> "فاتح"
+                    ThemeMode.DARK -> "داكن"
                 },
                 options = listOf(
-                    Opt(tr("حسب النظام", "Système"), s.theme == ThemeMode.SYSTEM) {
+                    Opt("حسب النظام", s.theme == ThemeMode.SYSTEM) {
                         vm.updateSettings { it.copy(theme = ThemeMode.SYSTEM) }
                     },
-                    Opt(tr("فاتح", "Clair"), s.theme == ThemeMode.LIGHT) {
+                    Opt("فاتح", s.theme == ThemeMode.LIGHT) {
                         vm.updateSettings { it.copy(theme = ThemeMode.LIGHT) }
                     },
-                    Opt(tr("داكن", "Sombre"), s.theme == ThemeMode.DARK) {
+                    Opt("داكن", s.theme == ThemeMode.DARK) {
                         vm.updateSettings { it.copy(theme = ThemeMode.DARK) }
                     }
                 )
@@ -192,34 +136,31 @@ ChoiceRow(
 SwitchRow(
                 icon = SettingsIcons.Phone,
                 glyph = null,
-                title = tr("إبقاء الشاشة مضاءة", "Écran toujours allumé"),
-                description = tr("أثناء استخدام التطبيق", "Pendant l'utilisation de l'application"),
+                title = "إبقاء الشاشة مضاءة",
+                description = "أثناء استخدام التطبيق",
                 checked = s.keepScreenOn
             ) { on -> vm.updateSettings { it.copy(keepScreenOn = on) } }
 }
 }
 
 @Composable
-private fun DatePage(s: Settings, lang: AppLang, vm: MisbahaViewModel) {
-SettingsSection(tr("التاريخ والوقت", "Date et heure")) {
-            HijriRow(adj = s.hijriAdjust, lang = lang, arabicDigits = s.arabicDigits) { v ->
+private fun DatePage(s: Settings, vm: MisbahaViewModel) {
+SettingsSection("التاريخ والوقت") {
+            HijriRow(adj = s.hijriAdjust) { v ->
                 vm.updateSettings { it.copy(hijriAdjust = v.coerceIn(-2, 2)) }
             }
             RowDivider()
             ChoiceRow(
                 glyph = null,
                 icon = ClockIcon,
-                title = tr("طريقة عرض الوقت", "Format de l'heure"),
-                description = tr(
-                    "تُطبَّق على مواقيت الصلاة",
-                    "Appliqué aux horaires de prière"
-                ),
-                value = Fmt.digits(Fmt.time(17, 5, s.use24h, lang), s.arabicDigits),
+                title = "طريقة عرض الوقت",
+                description = "تُطبَّق على مواقيت الصلاة",
+                value = Fmt.time(17, 5, s.use24h),
                 options = listOf(
-                    Opt(tr("12 ساعة", "12 heures").let { Fmt.digits(it, s.arabicDigits) }, !s.use24h) {
+                    Opt("12 ساعة", !s.use24h) {
                         vm.updateSettings { it.copy(use24h = false) }
                     },
-                    Opt(tr("24 ساعة", "24 heures").let { Fmt.digits(it, s.arabicDigits) }, s.use24h) {
+                    Opt("24 ساعة", s.use24h) {
                         vm.updateSettings { it.copy(use24h = true) }
                     }
                 )
@@ -228,66 +169,58 @@ SettingsSection(tr("التاريخ والوقت", "Date et heure")) {
 }
 
 @Composable
-private fun CounterPage(s: Settings, lang: AppLang, vm: MisbahaViewModel) {
-        SettingsSection(tr("العدّاد", "Compteur")) {
+private fun CounterPage(s: Settings, vm: MisbahaViewModel) {
+        SettingsSection("العدّاد") {
             SwitchRow(
                 icon = SettingsIcons.Vibrate,
                 glyph = null,
-                title = tr("اهتزاز عند كل ضغطة", "Vibration à chaque pression"),
-                description = tr("اهتزاز خفيف مع كل عدّة", "Courte vibration à chaque comptage"),
+                title = "اهتزاز عند كل ضغطة",
+                description = "اهتزاز خفيف مع كل عدّة",
                 checked = s.haptics
             ) { on -> vm.updateSettings { it.copy(haptics = on) } }
             RowDivider()
             SwitchRow(
                 icon = Icons.Default.CheckCircle,
                 glyph = null,
-                title = tr("اهتزاز عند إتمام الجولة", "Vibration en fin de série"),
-                description = tr("اهتزاز مميّز عند بلوغ الهدف المحدّد", "Vibration distincte quand l'objectif est atteint"),
+                title = "اهتزاز عند إتمام الجولة",
+                description = "اهتزاز مميّز عند بلوغ الهدف المحدّد",
                 checked = s.completionVibration
             ) { on -> vm.updateSettings { it.copy(completionVibration = on) } }
             RowDivider()
             SwitchRow(
                 icon = null,
                 glyph = "♪",
-                title = tr("صوت النقر", "Son de clic"),
-                description = tr("نقرة قصيرة عند كل ضغطة", "Petit clic à chaque pression"),
+                title = "صوت النقر",
+                description = "نقرة قصيرة عند كل ضغطة",
                 checked = s.clickSound
             ) { on -> vm.updateSettings { it.copy(clickSound = on) } }
             RowDivider()
             SwitchRow(
                 icon = Icons.Default.PlayArrow,
                 glyph = null,
-                title = tr("الانتقال التلقائي", "Passage automatique"),
-                description = tr(
-                    "الانتقال إلى الذكر التالي عند إتمام العدد",
-                    "Passer au dhikr suivant quand le nombre est atteint"
-                ),
+                title = "الانتقال التلقائي",
+                description = "الانتقال إلى الذكر التالي عند إتمام العدد",
                 checked = s.autoAdvance
             ) { on -> vm.updateSettings { it.copy(autoAdvance = on) } }
             RowDivider()
             SwitchRow(
                 icon = Icons.Default.AddCircle,
                 glyph = null,
-                title = tr("العدّ بأزرار الصوت", "Comptage par touches de volume"),
-                description = tr("يعمل داخل شاشة العدّاد فقط", "Fonctionne uniquement dans l'écran du compteur"),
+                title = "العدّ بأزرار الصوت",
+                description = "يعمل داخل شاشة العدّاد فقط",
                 checked = s.volumeKeys
             ) { on -> vm.updateSettings { it.copy(volumeKeys = on) } }
         }
 }
 
 @Composable
-private fun DataPage(s: Settings, lang: AppLang, vm: MisbahaViewModel, onWipe: () -> Unit) {
-        SettingsSection(tr("البيانات والخصوصية", "Données et confidentialité")) {
+private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
+        SettingsSection("البيانات والخصوصية") {
             InfoRow(
                 icon = Icons.Default.Lock,
-                title = tr("الخصوصية", "Confidentialité"),
-                body = tr(
-                    "التطبيق يعمل كاملاً دون إنترنت ودون حساب. لا يطلب إذن الإنترنت أصلاً، " +
-                        "ولا يجمع أي بيانات؛ كل أعدادك وتفضيلاتك محفوظة على هذا الجهاز فقط.",
-                    "L'application fonctionne entièrement hors ligne et sans compte. Elle ne demande " +
-                        "aucune permission Internet et ne collecte aucune donnée ; vos compteurs et " +
-                        "préférences restent uniquement sur cet appareil."
-                )
+                title = "الخصوصية",
+                body = "التطبيق يعمل كاملاً دون إنترنت ودون حساب. لا يطلب إذن الإنترنت أصلاً، " +
+                        "ولا يجمع أي بيانات؛ كل أعدادك وتفضيلاتك محفوظة على هذا الجهاز فقط."
             )
             RowDivider()
             Row(
@@ -301,16 +234,13 @@ private fun DataPage(s: Settings, lang: AppLang, vm: MisbahaViewModel, onWipe: (
                 SettingBadge(icon = Icons.Default.Delete, glyph = null)
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = tr("مسح كل البيانات", "Effacer toutes les données"),
+                        text = "مسح كل البيانات",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = Danger
                     )
                     Text(
-                        text = tr(
-                            "العدّادات والإحصاءات والأذكار المضافة (تبقى الإعدادات)",
-                            "Compteurs, statistiques et adhkar ajoutés (les paramètres sont conservés)"
-                        ),
+                        text = "العدّادات والإحصاءات والأذكار المضافة (تبقى الإعدادات)",
                         style = MaterialTheme.typography.bodySmall,
                         color = Premium.IvoryDim
                     )
@@ -319,11 +249,11 @@ private fun DataPage(s: Settings, lang: AppLang, vm: MisbahaViewModel, onWipe: (
         }
 
         // ───────── حول التطبيق ─────────
-        SettingsSection(tr("حول التطبيق", "À propos")) {
+        SettingsSection("حول التطبيق") {
             InfoRow(
                 icon = Icons.Default.Info,
-                title = tr("مسبحة", "Misbaha"),
-                body = tr("تطوير CHRAYAT", "Développé par CHRAYAT")
+                title = "مسبحة",
+                body = "تطوير CHRAYAT"
             )
         }
 }
@@ -333,45 +263,41 @@ private fun DataPage(s: Settings, lang: AppLang, vm: MisbahaViewModel, onWipe: (
 @Composable
 private fun LocationPage(vm: MisbahaViewModel) {
     val city = rememberCurrentCity()
-    val ar = LocalAppLang.current == AppLang.AR
-    SettingsSection(tr("الموقع الحالي", "Position actuelle")) {
-        InfoRow(Icons.Default.LocationOn, ptName(city, ar), Fmt.digits(Fmt.coords(city.lat, city.lng), LocalArabicDigits.current))
+    SettingsSection("الموقع الحالي") {
+        InfoRow(Icons.Default.LocationOn, ptName(city), Fmt.coords(city.lat, city.lng))
         RowDivider()
         InfoRow(
-            Icons.Default.Info, tr("المنطقة الزمنية", "Fuseau horaire"), city.zoneId
+            Icons.Default.Info, "المنطقة الزمنية", city.zoneId
         )
     }
     Button(onClick = { vm.setTab(3) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-        Text(tr("تغيير المدينة أو التحديد الآلي (GPS)", "Changer de ville ou détection (GPS)"))
+        Text("تغيير المدينة أو التحديد الآلي (GPS)")
     }
     Text(
-        tr("يفتح صفحة المواقيت حيث تختار المدينة أو تضغط التحديد الآلي.", "Ouvre l'onglet Horaires pour choisir la ville ou lancer la détection."),
+        "يفتح صفحة المواقيت حيث تختار المدينة أو تضغط التحديد الآلي.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 
-internal fun methodTitle(m: PrayerMethod, ar: Boolean): String = when (m) {
-    PrayerMethod.MOROCCO -> if (ar) "وزارة الأوقاف المغربية" else "Ministère des Habous (Maroc)"
-    PrayerMethod.MWL -> if (ar) "رابطة العالم الإسلامي" else "Ligue islamique mondiale"
-    PrayerMethod.EGYPT -> if (ar) "الهيئة المصرية العامة للمساحة" else "Autorité égyptienne"
-    PrayerMethod.UMM_AL_QURA -> if (ar) "أم القرى" else "Umm al-Qura"
-    PrayerMethod.TUNISIA -> if (ar) "وزارة الشؤون الدينية التونسية" else "Ministère tunisien"
-    PrayerMethod.UOIF -> if (ar) "اتحاد المنظمات الإسلامية بفرنسا" else "UOIF"
+internal fun methodTitle(m: PrayerMethod): String = when (m) {
+    PrayerMethod.MOROCCO -> "وزارة الأوقاف المغربية"
+    PrayerMethod.MWL -> "رابطة العالم الإسلامي"
+    PrayerMethod.EGYPT -> "الهيئة المصرية العامة للمساحة"
+    PrayerMethod.UMM_AL_QURA -> "أم القرى"
+    PrayerMethod.TUNISIA -> "وزارة الشؤون الدينية التونسية"
+    PrayerMethod.UOIF -> "اتحاد المنظمات الإسلامية بفرنسا"
 }
 
 @Composable
 private fun MethodPage() {
     val m = rememberCurrentCity().method
-    val ar = LocalAppLang.current == AppLang.AR
-    val dg = LocalArabicDigits.current
-    val isha = if (m.ishaMinutes > 0) tr("العشاء: ${m.ishaMinutes} دقيقة بعد المغرب", "Icha : ${m.ishaMinutes} min après Maghrib")
-    else tr("العشاء: ${m.ishaAngle}°", "Icha : ${m.ishaAngle}°")
-    SettingsSection(tr("طريقة الحساب المعتمدة", "Méthode de calcul")) {
-        InfoRow(Icons.Default.Build, methodTitle(m, ar), Fmt.digits(tr("الفجر: ${m.fajrAngle}°", "Fajr : ${m.fajrAngle}°") + "  |  " + isha, dg))
+    val isha = if (m.ishaMinutes > 0) "العشاء: ${m.ishaMinutes} دقيقة بعد المغرب"
+    else "العشاء: ${m.ishaAngle}°"
+    SettingsSection("طريقة الحساب المعتمدة") {
+        InfoRow(Icons.Default.Build, methodTitle(m), "الفجر: ${m.fajrAngle}°" + "  |  " + isha)
     }
     Text(
-        tr("الطريقة مرتبطة بالمدينة المختارة، وتتغيّر تلقائياً عند تغيير المدينة. للتعديل الدقيق استخدم «تصحيح المواقيت».",
-            "La méthode dépend de la ville choisie. Pour un réglage fin, utilisez « Ajustement des horaires »."),
+        "الطريقة مرتبطة بالمدينة المختارة، وتتغيّر تلقائياً عند تغيير المدينة. للتعديل الدقيق استخدم «تصحيح المواقيت».",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
@@ -479,7 +405,7 @@ internal fun SwitchRow(
                 color = Premium.IvoryDim
             )
             Text(
-                text = if (checked) tr("مفعّل", "Activé") else tr("معطّل", "Désactivé"),
+                text = if (checked) "مفعّل" else "معطّل",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = if (checked) Premium.Gold else Premium.IvoryDim
@@ -614,7 +540,7 @@ private fun InfoRow(icon: ImageVector, title: String, body: String) {
 
 /** Correction de la date hégirienne : − / + avec aperçu de la date d'aujourd'hui. */
 @Composable
-private fun HijriRow(adj: Int, lang: AppLang, arabicDigits: Boolean, onChange: (Int) -> Unit) {
+private fun HijriRow(adj: Int, onChange: (Int) -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -627,24 +553,21 @@ private fun HijriRow(adj: Int, lang: AppLang, arabicDigits: Boolean, onChange: (
             SettingBadge(icon = SettingsIcons.Calendar, glyph = null)
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = tr("تصحيح التاريخ الهجري", "Correction de la date hégirienne"),
+                    text = "تصحيح التاريخ الهجري",
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = Premium.Ivory
                 )
                 Text(
-                    text = tr(
-                        "إضافة أو حذف أيام في التاريخ الهجري (مواقيت الصلاة) لمطابقة رؤية الهلال في بلدك",
-                        "Ajouter ou retirer des jours à la date hégirienne (horaires de prière) selon l'observation du croissant dans votre pays"
-                    ),
+                    text = "إضافة أو حذف أيام في التاريخ الهجري (مواقيت الصلاة) لمطابقة رؤية الهلال في بلدك",
                     style = MaterialTheme.typography.bodySmall,
                     color = Premium.IvoryDim
                 )
                 Text(
                     text = if (adj == 0) {
-                        tr("حسب أم القرى (بدون تعديل)", "Umm al-Qura (sans correction)")
+                        "حسب أم القرى (بدون تعديل)"
                     } else {
-                        Fmt.signedDays(adj, lang, arabicDigits)
+                        Fmt.signedDays(adj)
                     },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
@@ -661,12 +584,12 @@ private fun HijriRow(adj: Int, lang: AppLang, arabicDigits: Boolean, onChange: (
             StepButton(glyph = "\u2212", enabled = adj > -2) { onChange(adj - 1) }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = tr("اليوم", "Aujourd'hui"),
+                    text = "اليوم",
                     style = MaterialTheme.typography.labelSmall,
                     color = Premium.IvoryDim
                 )
                 Text(
-                    text = Fmt.hijriDate(LocalDate.now(), adj, lang, arabicDigits),
+                    text = Fmt.hijriDate(LocalDate.now(), adj),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = Premium.GoldLight,
@@ -680,7 +603,7 @@ private fun HijriRow(adj: Int, lang: AppLang, arabicDigits: Boolean, onChange: (
                 onClick = { onChange(0) },
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             ) {
-                Text(tr("إعادة الضبط الافتراضي", "Rétablir la valeur par défaut"), color = Premium.GoldLight)
+                Text("إعادة الضبط الافتراضي", color = Premium.GoldLight)
             }
         }
     }

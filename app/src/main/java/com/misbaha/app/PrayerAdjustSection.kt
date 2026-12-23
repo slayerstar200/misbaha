@@ -47,10 +47,7 @@ fun PrayerAdjustSection() {
     var open by remember { mutableStateOf(-1) }
     var confirm by remember { mutableStateOf(false) }
 
-    val lang = LocalAppLang.current
     val use24h = LocalUse24h.current
-    val arabicDigits = LocalArabicDigits.current
-    fun d(s: String) = Fmt.digits(s, arabicDigits)
 
     val city = remember {
         val p = PrayerPrefs(context)
@@ -68,8 +65,8 @@ fun PrayerAdjustSection() {
     val expired = !saved.allDays && saved.day != today.toEpochDay() && saved.minutes.any { it != 0 }
 
     val names = listOf(
-        tr("الفجر", "Fajr"), tr("الشروق", "Shurooq"), tr("الظهر", "Dhuhr"),
-        tr("العصر", "Asr"), tr("المغرب", "Maghrib"), tr("العشاء", "Isha")
+        "الفجر", "الشروق", "الظهر",
+        "العصر", "المغرب", "العشاء"
     )
 
     fun persist(a: PrayerAdjust) {
@@ -83,7 +80,7 @@ fun PrayerAdjustSection() {
         negative = negative.toMutableList().also { it[i] = neg }
     }
 
-    SettingsSection(tr("التصحيح اليدوي لمواقيت الصلاة", "Ajustement manuel des horaires")) {
+    SettingsSection("التصحيح اليدوي لمواقيت الصلاة") {
         // البطاقة داكنة: نصوص عاجية وعناصر ذهبية مثل باقي أقسام الإعدادات
         val cardColors = MaterialTheme.colorScheme.copy(
             primary = Premium.Gold, onPrimary = Premium.Emerald950,
@@ -94,19 +91,18 @@ fun PrayerAdjustSection() {
         CompositionLocalProvider(LocalContentColor provides Premium.Ivory) {
         Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("تشغيل التصحيح", "Activer l'ajustement"), Modifier.weight(1f))
+                Text("تشغيل التصحيح", Modifier.weight(1f))
                 Switch(checked = saved.enabled, onCheckedChange = { persist(saved.copy(enabled = it)) })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(tr("تطبيق على كل الأيام", "Appliquer à tous les jours"))
-                    Text(tr("عند الإيقاف: اليوم فقط", "Désactivé : aujourd'hui seulement"), fontSize = 12.sp)
+                    Text("تطبيق على كل الأيام")
+                    Text("عند الإيقاف: اليوم فقط", fontSize = 12.sp)
                 }
                 Switch(checked = allDays, onCheckedChange = { allDays = it })
             }
             if (expired) Text(
-                tr("انتهى تصحيح اليوم السابق. اضغط «حفظ» لتطبيقه اليوم.",
-                    "L'ajustement d'un jour précédent a expiré. Enregistrez pour l'appliquer aujourd'hui."),
+                "انتهى تصحيح اليوم السابق. اضغط «حفظ» لتطبيقه اليوم.",
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.error
             )
 
@@ -117,48 +113,47 @@ fun PrayerAdjustSection() {
                 Column(Modifier.fillMaxWidth().clickable { open = if (open == i) -1 else i }.padding(vertical = 6.dp)) {
                     Row {
                         Text(name, Modifier.weight(1f))
-                        Text(d(PrayerAdjust.label(draft[i])), color = MaterialTheme.colorScheme.primary,
+                        Text(PrayerAdjust.label(draft[i]), color = MaterialTheme.colorScheme.primary,
                             style = MaterialTheme.typography.labelLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr))
                     }
                     Text(
-                        tr("الأصلي ", "Calculé ") + d(Fmt.time(before.hour, before.minute, use24h, lang)) +
-                            tr("  ،  النهائي ", "  ,  final ") + d(Fmt.time(after.hour, after.minute, use24h, lang)),
+                        "الأصلي " + Fmt.time(before.hour, before.minute, use24h) +
+                            "  ،  النهائي " + Fmt.time(after.hour, after.minute, use24h),
                         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 if (open == i) {
                     val a = abs(draft[i])
                     val neg = negative[i]
-                    Stepper(tr("الساعات", "Heures"), a / 60, arabicDigits,
+                    Stepper("الساعات", a / 60,
                         onMinus = { step(draft[i], -60) { v -> set(i, abs(v), if (v == 0) neg else v < 0) } },
                         onPlus = { step(draft[i], 60) { v -> set(i, abs(v), if (v == 0) neg else v < 0) } },
                         onType = { h -> set(i, h.coerceAtMost(3) * 60 + a % 60, neg) })
-                    Stepper(tr("الدقائق", "Minutes"), a % 60, arabicDigits,
+                    Stepper("الدقائق", a % 60,
                         onMinus = { step(draft[i], -1) { v -> set(i, abs(v), v < 0) } },
                         onPlus = { step(draft[i], 1) { v -> set(i, abs(v), v < 0) } },
                         onType = { m -> set(i, a / 60 * 60 + m.coerceAtMost(59), neg) })
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { set(i, a, !neg) }) {
-                            Text(if (neg) tr("الاتجاه: تقديم (−)", "Sens : avancer (−)") else tr("الاتجاه: تأخير (+)", "Sens : retarder (+)"))
+                            Text(if (neg) "الاتجاه: تقديم (−)" else "الاتجاه: تأخير (+)")
                         }
-                        TextButton(onClick = { set(i, 0, false) }) { Text(tr("إعادة ضبط", "Réinitialiser")) }
+                        TextButton(onClick = { set(i, 0, false) }) { Text("إعادة ضبط") }
                     }
                 }
             }
 
             if (!valid) Text(
-                tr("وقت غير صالح: يجب أن يبقى ترتيب الصلوات وألا يتجاوز اليوم.",
-                    "Horaire invalide : l'ordre des prières doit être respecté, sans changer de jour."),
+                "وقت غير صالح: يجب أن يبقى ترتيب الصلوات وألا يتجاوز اليوم.",
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.error
             )
-            if (dirty) Text(tr("تعديلات غير محفوظة", "Modifications non enregistrées"), fontSize = 12.sp)
+            if (dirty) Text("تعديلات غير محفوظة", fontSize = 12.sp)
             Button(
                 enabled = valid,
                 onClick = { persist(saved.copy(enabled = true, allDays = allDays, day = today.toEpochDay(), minutes = draft)) },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(tr("حفظ التعديلات", "Enregistrer")) }
+            ) { Text("حفظ التعديلات") }
             OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(tr("إعادة ضبط جميع الصلوات", "Tout réinitialiser"))
+                Text("إعادة ضبط جميع الصلوات")
             }
         }
         }
@@ -167,17 +162,17 @@ fun PrayerAdjustSection() {
 
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
-        title = { Text(tr("إعادة ضبط الكل؟", "Tout réinitialiser ?")) },
-        text = { Text(tr("ستُحذف جميع التصحيحات المحفوظة.", "Tous les ajustements enregistrés seront effacés.")) },
+        title = { Text("إعادة ضبط الكل؟") },
+        text = { Text("ستُحذف جميع التصحيحات المحفوظة.") },
         confirmButton = {
             TextButton(onClick = {
                 draft = List(6) { 0 }
                 negative = List(6) { false }
                 persist(saved.copy(minutes = draft))
                 confirm = false
-            }) { Text(tr("إعادة ضبط", "Réinitialiser")) }
+            }) { Text("إعادة ضبط") }
         },
-        dismissButton = { TextButton(onClick = { confirm = false }) { Text(tr("إلغاء", "Annuler")) } }
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text("إلغاء") } }
     )
 }
 
@@ -189,7 +184,6 @@ private fun step(current: Int, delta: Int, use: (Int) -> Unit) =
 private fun Stepper(
     label: String,
     value: Int,
-    arabicDigits: Boolean,
     onMinus: () -> Unit,
     onPlus: () -> Unit,
     onType: (Int) -> Unit
@@ -200,7 +194,7 @@ private fun Stepper(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = onMinus) { Text("−", fontSize = 20.sp) }
                 OutlinedTextField(
-                    value = Fmt.digits(value.toString(), arabicDigits),
+                    value = value.toString(),
                     onValueChange = { text ->
                         // آخر رقمين مكتوبين (عربية أو غربية)
                         val digits = text.map { Character.digit(it, 10) }.filter { it >= 0 }.takeLast(2)

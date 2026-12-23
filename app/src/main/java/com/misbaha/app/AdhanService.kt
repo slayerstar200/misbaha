@@ -31,9 +31,8 @@ class AdhanService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
         val slot = intent?.getIntExtra(EXTRA_SLOT, -1) ?: -1
-        val ar = intent?.getBooleanExtra(EXTRA_AR, true) ?: true
         val mode = runCatching { AdhanMode.valueOf(intent?.getStringExtra(EXTRA_MODE) ?: "") }.getOrDefault(AdhanMode.FULL)
-        val n = notification(this, slot, ar)
+        val n = notification(this, slot)
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         else startForeground(NOTIF_ID, n)
         play(mode)
@@ -76,22 +75,21 @@ class AdhanService : Service() {
     companion object {
         const val EXTRA_SLOT = "slot"
         const val EXTRA_AT = "at"
-        const val EXTRA_AR = "ar"
         const val EXTRA_MODE = "mode"
         const val ACTION_STOP = "com.misbaha.app.ADHAN_STOP"
         private const val CHANNEL = "adhan"
         private const val NOTIF_ID = 7001
 
         /** slot = -1 للتجربة اليدوية. */
-        fun start(context: Context, slot: Int, mode: AdhanMode, ar: Boolean) {
+        fun start(context: Context, slot: Int, mode: AdhanMode) {
             val i = Intent(context, AdhanService::class.java)
-                .putExtra(EXTRA_SLOT, slot).putExtra(EXTRA_MODE, mode.name).putExtra(EXTRA_AR, ar)
+                .putExtra(EXTRA_SLOT, slot).putExtra(EXTRA_MODE, mode.name)
             try {
                 context.startForegroundService(i)
             } catch (_: Exception) {
                 // احتياط: إن مُنع تشغيل الخدمة الأمامية نعرض إشعاراً عالي الأهمية على الأقل
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                nm.notify(NOTIF_ID, notification(context, slot, ar))
+                nm.notify(NOTIF_ID, notification(context, slot))
             }
         }
 
@@ -99,20 +97,20 @@ class AdhanService : Service() {
             context.startService(Intent(context, AdhanService::class.java).setAction(ACTION_STOP))
         }
 
-        private fun notification(context: Context, slot: Int, ar: Boolean): Notification {
+        private fun notification(context: Context, slot: Int): Notification {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val ch = NotificationChannel(CHANNEL, if (ar) "الأذان" else "Adhan", NotificationManager.IMPORTANCE_HIGH)
+            val ch = NotificationChannel(CHANNEL, "الأذان", NotificationManager.IMPORTANCE_HIGH)
             ch.setSound(null, null); ch.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             nm.createNotificationChannel(ch)
-            val name = if (slot in 0..4) (if (ar) AdhanNames.ar else AdhanNames.fr)[slot] else ""
-            val title = if (slot < 0) (if (ar) "تجربة الأذان" else "Test de l'adhan")
-            else if (ar) "حان الآن موعد صلاة $name" else "C'est l'heure de la prière : $name"
+            val name = if (slot in 0..4) AdhanNames.ar[slot] else ""
+            val title = if (slot < 0) "تجربة الأذان"
+            else "حان الآن موعد صلاة $name"
             val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             val stopPi = PendingIntent.getService(
                 context, 1, Intent(context, AdhanService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE
             )
             val stopAction = Notification.Action.Builder(
-                Icon.createWithResource(context, android.R.drawable.ic_media_pause), if (ar) "إيقاف" else "Arrêter", stopPi
+                Icon.createWithResource(context, android.R.drawable.ic_media_pause), "إيقاف", stopPi
             ).build()
             val b = Notification.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)

@@ -115,8 +115,7 @@ class LogicTest {
 
     @Test
     fun digitsConversion() {
-        assertEquals("١٢٣", Digits.format(123L, true))
-        assertEquals("123", Digits.format(123L, false))
+        assertEquals("123", Digits.format(123L))
         assertEquals("100", Digits.normalize("١٠٠"))
         assertEquals("45", Digits.normalize("۴۵"))
     }

@@ -59,10 +59,10 @@ fun QiblaIndicatorView(heading: Float, qibla: Float, state: QiblaState, frozen: 
         }
         Text(
             when {
-                frozen -> tr("جارٍ تثبيت القراءة…", "Stabilisation…")
-                state == QiblaState.IN_RANGE -> tr("✓ أنت في اتجاه القبلة", "✓ Vous faites face à la Qibla")
-                state == QiblaState.OUT_OF_RANGE -> tr("ابتعدت عن الاتجاه", "Hors direction")
-                else -> tr("أدِر الهاتف نحو القبلة", "Tournez vers la Qibla")
+                frozen -> "جارٍ تثبيت القراءة…"
+                state == QiblaState.IN_RANGE -> "✓ أنت في اتجاه القبلة"
+                state == QiblaState.OUT_OF_RANGE -> "ابتعدت عن الاتجاه"
+                else -> "أدِر الهاتف نحو القبلة"
             },
             fontWeight = FontWeight.Bold, color = if (frozen) muted else ring
         )

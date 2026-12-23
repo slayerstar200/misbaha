@@ -18,6 +18,6 @@ fun CalibrationBanner() {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFF9800).copy(alpha = 0.18f)).padding(14.dp)
     ) {
-        Text(tr("⚠ حرّك الهاتف على شكل 8 لمعايرة البوصلة", "⚠ Faites un 8 avec le téléphone pour calibrer"), color = Color(0xFFE65100))
+        Text("⚠ حرّك الهاتف على شكل 8 لمعايرة البوصلة", color = Color(0xFFE65100))
     }
 }

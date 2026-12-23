@@ -24,9 +24,8 @@ class MainActivity : ComponentActivity() {
 
     private val vm: MisbahaViewModel by viewModels()
 
-    /** يحدّث لغة الإشعارات ويعيد جدولة الأذان بآخر المدينة والتصحيحات. */
+    /** يعيد جدولة الأذان بآخر المدينة والتصحيحات. */
     private fun syncAdhan() {
-        runCatching { AdhanStore(this).arabic = vm.state.value.settings.lang == AppLang.AR }
         AdhanScheduler.reschedule(this)
     }
 
@@ -37,7 +36,7 @@ class MainActivity : ComponentActivity() {
         FloatingMisbaha.onTap = { view ->
             count(view)
             vm.flush()
-            Digits.format(vm.state.value.selected.count.toLong(), vm.state.value.settings.arabicDigits)
+            Digits.format(vm.state.value.selected.count.toLong())
         }
         setContent {
             val state by vm.state.collectAsStateWithLifecycle()
@@ -74,13 +73,8 @@ class MainActivity : ComponentActivity() {
             }
 
             MisbahaTheme(dark = dark) {
-                // langue de l'application (réglage) : arabe = droite à gauche, français = gauche à droite,
-                // quelle que soit la langue du téléphone
                 CompositionLocalProvider(
-                    LocalLayoutDirection provides
-                        if (settings.lang == AppLang.AR) LayoutDirection.Rtl else LayoutDirection.Ltr,
-                    LocalArabicDigits provides settings.arabicDigits,
-                    LocalAppLang provides settings.lang,
+                    LocalLayoutDirection provides LayoutDirection.Rtl,
                     LocalUse24h provides settings.use24h
                 ) {
                     MisbahaApp(vm = vm, onTap = { doTap() })

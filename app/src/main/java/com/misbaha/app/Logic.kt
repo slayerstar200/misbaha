@@ -167,24 +167,16 @@ object Logic {
 }
 
 object Digits {
-    fun format(n: Long, arabic: Boolean): String {
-        val s = n.toString()
-        return if (arabic) toArabic(s) else s
-    }
+    /** الأرقام الغربية فقط (0-9). */
+    fun format(n: Long): String = n.toString()
 
-    fun toArabic(s: String): String = buildString {
-        for (c in s) {
-            append(if (c in '0'..'9') '٠' + (c - '0') else c)
-        }
-    }
-
-    /** Convertit les chiffres arabes-indiens (٠-٩) et persans (۰-۹) en chiffres latins. */
+    /** يحوّل ما يكتبه المستخدم من أرقام شرقية إلى أرقام غربية. */
     fun normalize(s: String): String = buildString {
         for (c in s) {
             append(
                 when (c) {
-                    in '٠'..'٩' -> '0' + (c - '٠')
-                    in '۰'..'۹' -> '0' + (c - '۰')
+                    in '\u0660'..'\u0669' -> '0' + (c - '\u0660')
+                    in '\u06F0'..'\u06F9' -> '0' + (c - '\u06F0')
                     else -> c
                 }
             )

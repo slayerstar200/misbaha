@@ -23,7 +23,6 @@ data class Settings(
     val completionVibration: Boolean = true,
     val volumeKeys: Boolean = false,
     val keepScreenOn: Boolean = true,
-    val arabicDigits: Boolean = true,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     /** نقرة صوتية قصيرة عند كل ضغطة */
     val clickSound: Boolean = true,
@@ -31,11 +30,9 @@ data class Settings(
     val autoAdvance: Boolean = true,
     /** تصحيح التاريخ الهجري بالأيام (-2..2) لمطابقة رؤية الهلال في بلد المستخدم */
     val hijriAdjust: Int = 0,
-    /** لغة الواجهة (عربية أو فرنسية) : تحدّد أيضاً أسماء الأشهر واتجاه الواجهة */
-    val lang: AppLang = AppLang.AR,
     /** عرض الوقت بنظام 24 ساعة (وإلا 12 ساعة) */
     val use24h: Boolean = false,
-    /** قسم المسبحة: نوع العرض، الثيم، والاهتزاز كل ١٠٠ */
+    /** قسم المسبحة: نوع العرض، الثيم، والاهتزاز كل 100 */
     val beadType: Int = 0,
     val beadTheme: Int = 0,
     val vibrate100: Boolean = false
@@ -86,7 +83,7 @@ object Groups {
 
     fun title(id: String): String = all.firstOrNull { it.id == id }?.title ?: ""
 
-    /** مجموعات الأذكار المرتّبة (تُعرض بترتيبها : ٣ / ٣١). */
+    /** مجموعات الأذكار المرتّبة (تُعرض بترتيبها : 3 / 31). */
     fun isAzkar(id: String): Boolean = id in azkar
 }
 

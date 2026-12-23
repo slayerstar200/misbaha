@@ -27,14 +27,12 @@ class PrayerPlaceTest {
     fun oujdaIsNamedClearly() {
         val l = PrayerPlace.label(34.68, -1.92)
         assertEquals("وجدة، المغرب", l.ar)
-        assertEquals("Oujda, Maroc", l.fr)
     }
 
     @Test
     fun farFromAnyCityIsNotLabelledWithACity() {
         val paris = PrayerPlace.label(48.85, 2.35)
         assertEquals("موقعي الحالي", paris.ar)
-        assertEquals("Ma position", paris.fr)
     }
 
     @Test

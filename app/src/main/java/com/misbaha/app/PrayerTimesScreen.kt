@@ -100,7 +100,7 @@ class PrayerPrefs(context: Context) {
         val e = sp.edit()
         if (city.id == "custom") {
             e.putString("city", "custom")
-                .putString("c_ar", city.ar).putString("c_fr", city.fr)
+                .putString("c_ar", city.ar)
                 .putString("c_lat", city.lat.toString()).putString("c_lng", city.lng.toString())
                 .putString("c_zone", city.zoneId).putString("c_method", city.method.name)
         } else {
@@ -117,7 +117,6 @@ class PrayerPrefs(context: Context) {
         else PrayerCity(
             "custom",
             sp.getString("c_ar", "") ?: "",
-            sp.getString("c_fr", "") ?: "",
             lat, lng, zone,
             PrayerMethod.valueOf(sp.getString("c_method", "MOROCCO") ?: "MOROCCO")
         )
@@ -138,7 +137,6 @@ private val PtPrimaryDark: Color get() = AppTheme.colors.accentStrong
 private val PtTile: Color get() = AppTheme.colors.cardAlt
 
 private val PtNamesAr = listOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء")
-private val PtNamesFr = listOf("Fajr", "Shurooq", "Dhuhr", "Asr", "Maghrib", "Isha")
 
 /** ساعة المدينة: تُحدَّث عند بداية كل ثانية تماماً (للعدّاد التنازلي). */
 @Composable
@@ -157,14 +155,9 @@ private fun rememberNow(zone: ZoneId): State<ZonedDateTime> {
 /** اسم المدينة للعرض: الأسماء القديمة المحفوظة كانت تحمل الإحداثيات بين قوسين، تُزال هنا. */
 private val PtCoordSuffix = Regex("\\s*\\(\\s*-?\\d+(\\.\\d+)?\\s*,\\s*-?\\d+(\\.\\d+)?\\s*\\)\\s*$")
 
-internal fun ptName(city: PrayerCity, ar: Boolean): String {
-    if (city.id != "custom") {
-        // مدن القائمة كلها مغربية: "وجدة، المغرب" / "Oujda, Maroc"
-        return if (ar) "${city.ar}، المغرب" else "${city.fr}, Maroc"
-    }
-    val raw = if (ar) city.ar else city.fr
-    val clean = raw.replace(PtCoordSuffix, "").trim()
-    return clean.ifEmpty { if (ar) "موقعي الحالي" else "Ma position" }
+internal fun ptName(city: PrayerCity): String {
+    if (city.id != "custom") return "${city.ar}، المغرب"
+    return city.ar.replace(PtCoordSuffix, "").trim().ifEmpty { "موقعي الحالي" }
 }
 
 /** الإحداثيات المستعملة فعلاً في الحساب (خط العرض ثم الطول) بتنسيق مستقل ثابت الاتجاه. */
@@ -177,9 +170,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
     val context = LocalContext.current
     val prefs = remember { PrayerPrefs(context) }
     // اللغة ونمط الأرقام ونظام الساعة تأتي من صفحة الإعدادات
-    val lang = LocalAppLang.current
     val use24h = LocalUse24h.current
-    val useArabicDigits = LocalArabicDigits.current
     var cityId by remember { mutableStateOf(prefs.cityId) }
     var showCities by remember { mutableStateOf(false) }
     var offset by rememberSaveable { mutableIntStateOf(0) }
@@ -203,10 +194,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
             ?: PrayerCities.guessFromTimeZone(TimeZone.getDefault().id)
     }
     val zone = remember(city.zoneId) { ZoneId.of(city.zoneId) }
-    val ar = lang == AppLang.AR
 
-    fun tr(a: String, f: String) = if (ar) a else f
-    fun d(s: String) = Fmt.digits(s, useArabicDigits)
 
     val now by rememberNow(zone)
 
@@ -229,31 +217,25 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
     val hDay = hijri.get(ChronoField.DAY_OF_MONTH)
     val hMonth = hijri.get(ChronoField.MONTH_OF_YEAR)
     val hYear = hijri.get(ChronoField.YEAR)
-    val hMonthName = Fmt.title(Fmt.hijriMonth(hMonth, lang), lang)
-    val dayName = Fmt.title(Fmt.weekday(selected.dayOfWeek.value, lang), lang)
-    val gMonthName = Fmt.title(Fmt.gregMonth(selected.monthValue, lang), lang)
+    val hMonthName = Fmt.hijriMonth(hMonth)
+    val dayName = Fmt.weekday(selected.dayOfWeek.value)
+    val gMonthName = Fmt.gregMonth(selected.monthValue)
 
-    val names = if (ar) PtNamesAr else PtNamesFr
-    val countdownLabel = if (ar) {
-        if (next.index == 1) "الوقت المتبقي للشروق" else "الوقت المتبقي لأذان ${names[next.index]}"
-    } else {
-        if (next.index == 1) "Temps restant avant le lever du soleil"
-        else "Temps restant avant l'Adhan de ${names[next.index]}"
-    }
+    val names = PtNamesAr
+    val countdownLabel = if (next.index == 1) "الوقت المتبقي للشروق" else "الوقت المتبقي لأذان ${names[next.index]}"
     val nextLine = names[next.index] + "  ·  " +
-        d(Fmt.time(next.time.hour, next.time.minute, use24h, lang)) +
-        if (next.isTomorrow) "  ·  " + tr("غداً", "demain") else ""
-    val cityName = ptName(city, ar)
+        Fmt.time(next.time.hour, next.time.minute, use24h) +
+        if (next.isTomorrow) "  ·  " + "غداً" else ""
+    val cityName = ptName(city)
 
     // لا نسمح لتكبير خط النظام بكسر الجدول
     val outer = LocalDensity.current
     CompositionLocalProvider(
-        LocalLayoutDirection provides if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr,
+        LocalLayoutDirection provides LayoutDirection.Rtl,
         LocalDensity provides Density(outer.density, outer.fontScale.coerceAtMost(1.3f))
     ) {
         if (showCities) {
             PtCitySetup(
-                ar = ar,
                 current = city,
                 onBack = { showCities = false },
                 onSave = { c ->
@@ -287,7 +269,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                     // الموقع الحالي: عنصر صغير أعلى الصفحة (أيقونة + المدينة والدولة فقط؛ الإحداثيات داخلية وتظهر في الإعدادات)
                     PtLocationChip(
                         name = cityName,
-                        description = tr("تغيير المدينة", "Changer de ville"),
+                        description = "تغيير المدينة",
                         onClick = { showCities = true }
                     )
 
@@ -315,7 +297,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                         )
                         Spacer(Modifier.height(4.dp))
                         PtFitText(
-                            text = d(timer),
+                            text = timer,
                             baseSp = if (compact) 38f else 46f,
                             color = Color.White,
                             weight = FontWeight.Bold,
@@ -342,13 +324,13 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         PtArrow(
-                            pointsLeft = !ar,
-                            description = tr("اليوم السابق", "Jour précédent")
+                            pointsLeft = false,
+                            description = "اليوم السابق"
                         ) { offset -= 1 }
-                        val hijriLine = d(hDay.toString()) + " " + hMonthName + " " +
-                            d(hYear.toString()) + tr(" هـ", " H")
-                        val gregLine = d(selected.dayOfMonth.toString()) + " " + gMonthName + " " +
-                            d(selected.year.toString()) + tr(" م", "")
+                        val hijriLine = hDay.toString() + " " + hMonthName + " " +
+                            hYear.toString() + " هـ"
+                        val gregLine = selected.dayOfMonth.toString() + " " + gMonthName + " " +
+                            selected.year.toString() + " م"
                         Crossfade(
                             targetState = Triple(dayName, hijriLine, gregLine),
                             modifier = Modifier.weight(1f),
@@ -361,8 +343,8 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                             }
                         }
                         PtArrow(
-                            pointsLeft = ar,
-                            description = tr("اليوم التالي", "Jour suivant")
+                            pointsLeft = true,
+                            description = "اليوم التالي"
                         ) { offset += 1 }
                     }
 
@@ -375,8 +357,8 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                                     val t = selectedDay.times[i]
                                     PtTimeCell(
                                         name = names[i],
-                                        time = d(Fmt.clock(t.hour, t.minute, use24h)),
-                                        suffix = if (use24h) null else Fmt.meridiem(t.hour, lang),
+                                        time = Fmt.clock(t.hour, t.minute, use24h),
+                                        suffix = if (use24h) null else Fmt.meridiem(t.hour),
                                         highlighted = isToday && !next.isTomorrow && i == next.index,
                                         compact = compact,
                                         modifier = Modifier.weight(1f)
@@ -389,7 +371,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                     if (!isToday) {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             PtChip(
-                                text = tr("العودة إلى اليوم", "Revenir à aujourd'hui"),
+                                text = "العودة إلى اليوم",
                                 onClick = { offset = 0 }
                             )
                         }
@@ -401,13 +383,13 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = tr("حساب محلي وفق طريقة المغرب", "Calcul local, méthode du Maroc"),
+                            text = "حساب محلي وفق طريقة المغرب",
                             fontSize = 12.sp,
                             color = PtGray,
                             modifier = Modifier.weight(1f, fill = false)
                         )
                         TextButton(onClick = { showInfo = true }) {
-                            Text(tr("التفاصيل", "Détails"), fontSize = 12.sp, color = PtPrimaryDark)
+                            Text("التفاصيل", fontSize = 12.sp, color = PtPrimaryDark)
                         }
                     }
                 }
@@ -418,19 +400,16 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                     containerColor = PtCard,
                     titleContentColor = PtText,
                     textContentColor = PtText,
-                    title = { Text(tr("حول المواقيت", "À propos des horaires"), fontSize = 18.sp) },
+                    title = { Text("حول المواقيت", fontSize = 18.sp) },
                     text = {
                         Text(
-                            tr(
-                                "الفجر 19° والعشاء 17° (طريقة وزارة الأوقاف). قد تختلف المواقيت دقيقة عن التقويم الرسمي، والتاريخ الهجري يوماً واحداً، ويمكن تصحيحه من الإعدادات.",
-                                "Fajr 19°, Isha 17° (ministère des Habous). Écart possible d'une minute avec le calendrier officiel et d'un jour pour la date hégirienne (réglable dans les paramètres)."
-                            ),
+                            "الفجر 19° والعشاء 17° (طريقة وزارة الأوقاف). قد تختلف المواقيت دقيقة عن التقويم الرسمي، والتاريخ الهجري يوماً واحداً، ويمكن تصحيحه من الإعدادات.",
                             fontSize = 14.sp
                         )
                     },
                     confirmButton = {
                         TextButton(onClick = { showInfo = false }) {
-                            Text(tr("حسناً", "OK"), color = PtPrimaryDark)
+                            Text("حسناً", color = PtPrimaryDark)
                         }
                     }
                 )
@@ -594,7 +573,6 @@ private fun PtHLine() {
 /** شاشة «تغيير المدينة الحالية»: تحديد آلي بالموقع أو يدوي من القائمة، ثم حفظ. */
 @Composable
 private fun PtCitySetup(
-    ar: Boolean,
     current: PrayerCity,
     onBack: () -> Unit,
     onSave: (PrayerCity) -> Unit
@@ -605,7 +583,6 @@ private fun PtCitySetup(
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
 
-    fun tr(a: String, f: String) = if (ar) a else f
 
     // 0 = لا شيء، 1 = زر فتح إعدادات التطبيق، 2 = زر فتح إعدادات الموقع
     var fixKind by remember { mutableStateOf(0) }
@@ -617,14 +594,11 @@ private fun PtCitySetup(
         PrayerLocator.fetch(context) { loc ->
             busy = false
             if (loc == null || !PrayerPlace.isValid(loc.latitude, loc.longitude)) {
-                status = tr(
-                    "تعذّر الحصول على موقعك. تأكد أن الموقع مفعّل وأنك لست داخل مبنى مغلق، ثم أعد المحاولة أو اختر مدينتك يدوياً.",
-                    "Position introuvable. Vérifiez que la localisation est activée, puis réessayez ou choisissez la ville manuellement."
-                )
+                status = "تعذّر الحصول على موقعك. تأكد أن الموقع مفعّل وأنك لست داخل مبنى مغلق، ثم أعد المحاولة أو اختر مدينتك يدوياً."
             } else {
                 // الاسم = أقرب مدينة معروفة؛ الإحداثيات تُعرض منفصلة بنص LTR (الإشارة السالبة تنقلب في RTL)
                 val place = PrayerPlace.label(loc.latitude, loc.longitude)
-                pending = PrayerLocator.toCity(loc, place.ar, place.fr)
+                pending = PrayerLocator.toCity(loc, place.ar)
                 manual = false
             }
         }
@@ -633,10 +607,7 @@ private fun PtCitySetup(
     // بعد منح الإذن: نتأكد أن خدمة الموقع مفعّلة ثم نبدأ
     fun proceedWithLocation() {
         if (!PrayerLocator.isLocationEnabled(context)) {
-            status = tr(
-                "خدمة الموقع (GPS) مغلقة في هاتفك. فعّلها ثم اضغط «تحديد آلي» من جديد.",
-                "La localisation du téléphone est désactivée. Activez-la puis réessayez."
-            )
+            status = "خدمة الموقع (GPS) مغلقة في هاتفك. فعّلها ثم اضغط «تحديد آلي» من جديد."
             fixKind = 2
         } else {
             locate()
@@ -647,10 +618,7 @@ private fun PtCitySetup(
         if (result.values.any { it } || PrayerLocator.hasPermission(context)) {
             proceedWithLocation()
         } else {
-            status = tr(
-                "تم رفض إذن الموقع. فعّله من إعدادات التطبيق ثم أعد المحاولة، أو اختر مدينتك يدوياً.",
-                "Autorisation de localisation refusée. Activez-la dans les réglages de l'app ou choisissez la ville manuellement."
-            )
+            status = "تم رفض إذن الموقع. فعّله من إعدادات التطبيق ثم أعد المحاولة، أو اختر مدينتك يدوياً."
             fixKind = 1
         }
     }
@@ -659,10 +627,7 @@ private fun PtCitySetup(
         status = null
         fixKind = 0
         when {
-            !PrayerLocator.isDeclaredInManifest(context) -> status = tr(
-                "إذن الموقع غير مضاف في ملف AndroidManifest.xml. أضف السطر: <uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" /> داخل <manifest> ثم أعد بناء التطبيق.",
-                "La permission de localisation n'est pas déclarée dans AndroidManifest.xml. Ajoutez <uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" /> dans <manifest> puis reconstruisez l'app."
-            )
+            !PrayerLocator.isDeclaredInManifest(context) -> status = "إذن الموقع غير مضاف في ملف AndroidManifest.xml. أضف السطر: <uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" /> داخل <manifest> ثم أعد بناء التطبيق."
             PrayerLocator.hasPermission(context) -> proceedWithLocation()
             else -> launcher.launch(
                 arrayOf(
@@ -698,9 +663,9 @@ private fun PtCitySetup(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                PtArrow(pointsLeft = !ar, description = tr("رجوع", "Retour"), onClick = onBack)
+                PtArrow(pointsLeft = false, description = "رجوع", onClick = onBack)
                 Text(
-                    text = tr("تغيير المدينة الحالية", "Changer la ville actuelle"),
+                    text = "تغيير المدينة الحالية",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = PtText,
@@ -708,10 +673,7 @@ private fun PtCitySetup(
                 )
             }
             Text(
-                text = tr(
-                    "يؤثر تغيير مدينتك على أوقات الصلاة والتواريخ بناءً على موقعك الجغرافي.",
-                    "Changer de ville modifie les horaires de prière et les dates selon votre position."
-                ),
+                text = "يؤثر تغيير مدينتك على أوقات الصلاة والتواريخ بناءً على موقعك الجغرافي.",
                 fontSize = 14.sp,
                 color = PtGray
             )
@@ -728,14 +690,14 @@ private fun PtCitySetup(
             ) {
                 Text("📍", fontSize = 56.sp)
                 Text(
-                    text = if (pending == null) tr("الرجاء تحديد مدينتك الحالية", "Veuillez choisir votre ville")
-                    else tr("المدينة المختارة", "Ville choisie"),
+                    text = if (pending == null) "الرجاء تحديد مدينتك الحالية"
+                    else "المدينة المختارة",
                     fontSize = 16.sp,
                     color = PtGray,
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = ptName(shown, ar),
+                    text = ptName(shown),
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = PtPrimary,
@@ -748,14 +710,14 @@ private fun PtCitySetup(
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PtButton(
-                        text = if (busy) tr("جارٍ التحديد…", "Localisation…") else tr("تحديد آلي", "Automatique"),
+                        text = if (busy) "جارٍ التحديد…" else "تحديد آلي",
                         filled = true,
                         modifier = Modifier.weight(1f)
                     ) {
                         if (!busy) startAuto()
                     }
                     PtButton(
-                        text = tr("تحديد يدوي", "Manuel"),
+                        text = "تحديد يدوي",
                         filled = false,
                         modifier = Modifier.weight(1f)
                     ) { manual = !manual }
@@ -765,8 +727,8 @@ private fun PtCitySetup(
                 }
                 if (fixKind != 0) {
                     PtButton(
-                        text = if (fixKind == 1) tr("فتح إعدادات التطبيق", "Ouvrir les réglages de l'app")
-                        else tr("فتح إعدادات الموقع", "Ouvrir les réglages de localisation"),
+                        text = if (fixKind == 1) "فتح إعدادات التطبيق"
+                        else "فتح إعدادات الموقع",
                         filled = false,
                         modifier = Modifier.fillMaxWidth()
                     ) { openSettings(fixKind) }
@@ -781,22 +743,22 @@ private fun PtCitySetup(
                     singleLine = true,
                     textStyle = androidx.compose.ui.text.TextStyle(color = PtText, fontSize = 16.sp),
                     placeholder = {
-                        Text(tr("ابحث عن مدينتك…", "Rechercher votre ville…"), color = PtGray, fontSize = 15.sp)
+                        Text("ابحث عن مدينتك…", color = PtGray, fontSize = 15.sp)
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
                 val q = query.trim().lowercase()
                 val visible = PrayerCities.all.filter {
-                    q.isEmpty() || it.ar.contains(q) || it.fr.lowercase().contains(q)
+                    q.isEmpty() || it.ar.contains(q)
                 }
                 if (visible.isEmpty()) {
                     Text(
-                        tr("لا توجد مدينة بهذا الاسم.", "Aucune ville trouvée."),
+                        "لا توجد مدينة بهذا الاسم.",
                         fontSize = 14.sp, color = PtGray
                     )
                 }
                 // المدن مجمّعة حسب الجهة
-                for ((regAr, regFr) in PrayerCities.regions) {
+                for (region in PrayerCities.regions) {
                     val inRegion = visible.filter { it.regionAr == regAr }
                     if (inRegion.isEmpty()) continue
                     Column(
@@ -807,7 +769,7 @@ private fun PtCitySetup(
                             .border(2.dp, PtBorder, RoundedCornerShape(20.dp))
                     ) {
                         Text(
-                            text = if (ar) regAr else regFr,
+                            text = region,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = PtPrimary,
@@ -819,7 +781,7 @@ private fun PtCitySetup(
                         inRegion.forEachIndexed { k, c ->
                             val on = pending?.id == c.id
                             Text(
-                                text = if (ar) c.ar else c.fr,
+                                text = c.ar,
                                 fontSize = 16.sp,
                                 fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                                 color = if (on) PtPrimary else PtText,
@@ -837,7 +799,7 @@ private fun PtCitySetup(
         }
         Box(Modifier.fillMaxWidth().padding(16.dp)) {
             PtButton(
-                text = tr("حفظ", "Enregistrer"),
+                text = "حفظ",
                 filled = pending != null,
                 modifier = Modifier.fillMaxWidth()
             ) { pending?.let(onSave) }

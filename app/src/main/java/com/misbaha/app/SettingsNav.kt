@@ -56,20 +56,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** صفحات الإعدادات: الرئيسية ثم صفحة مستقلة لكل قسم. */
-enum class SettingsPage { HOME, LOCATION, METHOD, ADJUST, DATE, LANGUAGE, APPEARANCE, COUNTER, ADHAN, DATA }
+enum class SettingsPage { HOME, LOCATION, METHOD, ADJUST, DATE, APPEARANCE, COUNTER, ADHAN, DATA }
 
 @Composable
 private fun pageTitle(p: SettingsPage): String = when (p) {
-    SettingsPage.HOME -> tr("الإعدادات", "Paramètres")
-    SettingsPage.LOCATION -> tr("الموقع والمدينة", "Lieu et ville")
-    SettingsPage.METHOD -> tr("طريقة الحساب", "Méthode de calcul")
-    SettingsPage.ADJUST -> tr("تصحيح المواقيت", "Ajustement des horaires")
-    SettingsPage.DATE -> tr("التاريخ والوقت", "Date et heure")
-    SettingsPage.LANGUAGE -> tr("اللغة والأرقام", "Langue et chiffres")
-    SettingsPage.APPEARANCE -> tr("المظهر", "Apparence")
-    SettingsPage.COUNTER -> tr("العدّاد", "Compteur")
-    SettingsPage.ADHAN -> tr("الأذان", "Adhan")
-    SettingsPage.DATA -> tr("البيانات والتطبيق", "Données et application")
+    SettingsPage.HOME -> "الإعدادات"
+    SettingsPage.LOCATION -> "الموقع والمدينة"
+    SettingsPage.METHOD -> "طريقة الحساب"
+    SettingsPage.ADJUST -> "تصحيح المواقيت"
+    SettingsPage.DATE -> "التاريخ والوقت"
+    SettingsPage.APPEARANCE -> "المظهر"
+    SettingsPage.COUNTER -> "العدّاد"
+    SettingsPage.ADHAN -> "الأذان"
+    SettingsPage.DATA -> "البيانات والتطبيق"
 }
 
 /** الانتقال بين الصفحات: انزلاق أفقي يحترم اتجاه RTL/LTR تلقائياً. */
@@ -101,7 +100,7 @@ fun SettingsNavHost(
                     IconButton(onClick = { onPage(SettingsPage.HOME) }, Modifier.size(48.dp)) {
                         Icon(
                             Icons.Default.ArrowBack,
-                            contentDescription = tr("رجوع", "Retour"),
+                            contentDescription = "رجوع",
                             tint = AppTheme.colors.accentStrong,
                             modifier = Modifier.graphicsLayer(scaleX = rtlSign())
                         )
@@ -121,45 +120,43 @@ fun SettingsNavHost(
 private fun SettingsHome(state: AppState, onPage: (SettingsPage) -> Unit) {
     val s = state.settings
     val ctx = LocalContext.current
-    val ar = s.lang == AppLang.AR
     val city = rememberCurrentCity()
     // تُقرأ القيم عند كل عودة إلى الرئيسية فتعرض آخر ما حُفظ
     val adjustOn = remember { PrayerAdjustStore(ctx).load().enabled }
-    val hijri = if (s.hijriAdjust == 0) tr("أم القرى", "Umm al-Qura")
-    else Fmt.digits((if (s.hijriAdjust > 0) "+" else "") + s.hijriAdjust + tr(" يوم", " j"), s.arabicDigits)
+    val hijri = if (s.hijriAdjust == 0) "أم القرى"
+    else (if (s.hijriAdjust > 0) "+" else "") + s.hijriAdjust + " يوم"
     val theme = when (s.theme) {
-        ThemeMode.SYSTEM -> tr("حسب النظام", "Système")
-        ThemeMode.LIGHT -> tr("فاتح", "Clair")
-        ThemeMode.DARK -> tr("داكن", "Sombre")
+        ThemeMode.SYSTEM -> "حسب النظام"
+        ThemeMode.LIGHT -> "فاتح"
+        ThemeMode.DARK -> "داكن"
     }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        Text(tr("الإعدادات", "Paramètres"), style = MaterialTheme.typography.headlineMedium)
+        Text("الإعدادات", style = MaterialTheme.typography.headlineMedium)
         NavGroup {
-            NavRow(Icons.Default.LocationOn, null, tr("الموقع والمدينة", "Lieu et ville"), ptName(city, ar)) { onPage(SettingsPage.LOCATION) }
-            NavRow(Icons.Default.Build, null, tr("طريقة الحساب", "Méthode de calcul"), methodTitle(city.method, ar)) { onPage(SettingsPage.METHOD) }
-            NavRow(Icons.Default.Edit, null, tr("تصحيح المواقيت", "Ajustement des horaires"),
-                if (adjustOn) tr("مفعّل", "Activé") else tr("معطّل", "Désactivé"), last = true) { onPage(SettingsPage.ADJUST) }
+            NavRow(Icons.Default.LocationOn, null, "الموقع والمدينة", ptName(city)) { onPage(SettingsPage.LOCATION) }
+            NavRow(Icons.Default.Build, null, "طريقة الحساب", methodTitle(city.method)) { onPage(SettingsPage.METHOD) }
+            NavRow(Icons.Default.Edit, null, "تصحيح المواقيت",
+                if (adjustOn) "مفعّل" else "معطّل", last = true) { onPage(SettingsPage.ADJUST) }
         }
         NavGroup {
-            NavRow(Icons.Default.DateRange, null, tr("التاريخ والوقت", "Date et heure"), hijri) { onPage(SettingsPage.DATE) }
-            NavRow(null, "A", tr("اللغة والأرقام", "Langue et chiffres"), if (ar) "العربية" else "Français") { onPage(SettingsPage.LANGUAGE) }
-            NavRow(null, "◐", tr("المظهر", "Apparence"), theme, last = true) { onPage(SettingsPage.APPEARANCE) }
+            NavRow(Icons.Default.DateRange, null, "التاريخ والوقت", hijri) { onPage(SettingsPage.DATE) }
+            NavRow(null, "◐", "المظهر", theme, last = true) { onPage(SettingsPage.APPEARANCE) }
         }
         NavGroup {
-            NavRow(Icons.Default.Notifications, null, tr("الأذان", "Adhan"),
-                if (remember { AdhanStore(ctx).load().enabled }) tr("مفعّل", "Activé") else tr("معطّل", "Désactivé"), last = true) { onPage(SettingsPage.ADHAN) }
+            NavRow(Icons.Default.Notifications, null, "الأذان",
+                if (remember { AdhanStore(ctx).load().enabled }) "مفعّل" else "معطّل", last = true) { onPage(SettingsPage.ADHAN) }
         }
         NavGroup {
-            NavRow(Icons.Default.AddCircle, null, tr("العدّاد", "Compteur"),
-                tr("الاهتزاز والصوت والانتقال", "Vibration, son, passage"), last = true) { onPage(SettingsPage.COUNTER) }
+            NavRow(Icons.Default.AddCircle, null, "العدّاد",
+                "الاهتزاز والصوت والانتقال", last = true) { onPage(SettingsPage.COUNTER) }
         }
         NavGroup {
-            NavRow(Icons.Default.Lock, null, tr("البيانات والتطبيق", "Données et application"),
-                tr("الخصوصية والمسح وحول", "Confidentialité, effacement, à propos"), last = true) { onPage(SettingsPage.DATA) }
+            NavRow(Icons.Default.Lock, null, "البيانات والتطبيق",
+                "الخصوصية والمسح وحول", last = true) { onPage(SettingsPage.DATA) }
         }
     }
 }

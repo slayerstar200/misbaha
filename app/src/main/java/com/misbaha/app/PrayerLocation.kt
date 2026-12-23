@@ -126,12 +126,11 @@ object PrayerLocator {
     }
 
     /** مدينة مخصّصة من إحداثيات الجهاز؛ طريقة الحساب من أقرب مدينة في القائمة. */
-    fun toCity(location: Location, ar: String, fr: String): PrayerCity {
+    fun toCity(location: Location, ar: String): PrayerCity {
         val near = PrayerCities.nearest(location.latitude, location.longitude)
         return PrayerCity(
             id = "custom",
             ar = ar,
-            fr = fr,
             lat = location.latitude,
             lng = location.longitude,
             zoneId = ZoneId.systemDefault().id,

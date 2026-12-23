@@ -28,10 +28,6 @@ class AdhanStore(context: Context) {
         e.apply()
     }
 
-    /** لغة التطبيق، لتُكتب الإشعارات بها حتى والتطبيق مغلق. */
-    var arabic: Boolean
-        get() = sp.getBoolean("ar", true)
-        set(v) { sp.edit().putBoolean("ar", v).apply() }
 
     /** آخر وقت (epoch ms) شُغّل له الأذان: يمنع التكرار للصلاة نفسها. */
     var lastFired: Long
@@ -43,5 +39,4 @@ object AdhanNames {
     /** فهارس الصلوات الخمس داخل قائمة الأوقات الستة (الشروق = 1 مستبعد). */
     val timeIndex = intArrayOf(0, 2, 3, 4, 5)
     val ar = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
-    val fr = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
 }

@@ -20,7 +20,7 @@ fun QiblaTabScreen() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(tr("القبلة", "Qibla"), style = MaterialTheme.typography.headlineMedium)
+        Text("القبلة", style = MaterialTheme.typography.headlineMedium)
         QiblaScreen()
     }
 }

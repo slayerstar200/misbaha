@@ -81,19 +81,19 @@ fun QiblaScreen() {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (!available) Text(tr("هذا الجهاز لا يحتوي مستشعرات اتجاه.", "Cet appareil n'a pas de capteurs d'orientation."), color = MaterialTheme.colorScheme.error)
+        if (!available) Text("هذا الجهاز لا يحتوي مستشعرات اتجاه.", color = MaterialTheme.colorScheme.error)
         if (calibrate && available) CalibrationBanner()
         QiblaIndicatorView(heading, qibla, uiState, frozen)
         Text(
-            tr("اتجاه القبلة من موقعك: ${qibla.toInt()}° من الشمال", "Direction de la Qibla : ${qibla.toInt()}° depuis le nord"),
+            "اتجاه القبلة من موقعك: ${qibla.toInt()}° من الشمال",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        SettingsSection(tr("الاهتزاز الذكي", "Vibration intelligente")) {
+        SettingsSection("الاهتزاز الذكي") {
             SwitchRow(null, "◎", "Smart Qibla Vibration",
-                tr("نبضة قصيرة واحدة عند مواجهة القبلة", "Une courte impulsion face à la Qibla"), cfg.enabled) {
+                "نبضة قصيرة واحدة عند مواجهة القبلة", cfg.enabled) {
                 cfg = cfg.copy(enabled = it); prefs.save(cfg)
             }
-            ChoiceRow(null, "±", tr("هامش الدقة", "Tolérance"), tr("الانحراف المسموح (يُضاف 3° للخروج)", "Écart toléré (+3° pour sortir)"),
+            ChoiceRow(null, "±", "هامش الدقة", "الانحراف المسموح (يُضاف 3° للخروج)",
                 "±${cfg.toleranceDegrees.toInt()}°",
                 listOf(2f, 3f, 5f).map { t -> Opt("±${t.toInt()}°", cfg.toleranceDegrees == t) { cfg = cfg.copy(toleranceDegrees = t); prefs.save(cfg) } })
         }
