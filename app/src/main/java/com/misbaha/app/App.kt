@@ -68,7 +68,7 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
 
     Scaffold(
         // لون الخلفية يمتد خلف شريط الحالة، والمحتوى يبقى تحته بفضل inner
-        containerColor = if (tab == 1) beadTheme(state.settings.beadTheme).header else MaterialTheme.colorScheme.background,
+        containerColor = if (tab == 1) beadTheme(state.settings.beadTheme).header else if (tab == 4) androidx.compose.ui.graphics.Color(0xFF141414) else MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar(
                 containerColor = AppTheme.colors.card

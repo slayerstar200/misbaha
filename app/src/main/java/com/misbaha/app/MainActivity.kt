@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
                     SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                 }
                 // قسم المسبحة داكن دائماً: أيقونات شريط الحالة فاتحة
-                val status = if (tab == 1) SystemBarStyle.dark(AndroidColor.TRANSPARENT) else style
+                val status = if (tab == 1 || tab == 4) SystemBarStyle.dark(AndroidColor.TRANSPARENT) else style
                 enableEdgeToEdge(statusBarStyle = status, navigationBarStyle = style)
                 // خلفية النافذة تتبع الثيم المختار لتجنّب الوميض
                 val bg = (if (dark) DarkPalette else LightPalette).background
