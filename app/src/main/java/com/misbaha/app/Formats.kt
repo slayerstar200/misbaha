@@ -1,8 +1,6 @@
 package com.misbaha.app
 
 import java.time.LocalDate
-import java.time.chrono.HijrahDate
-import java.time.temporal.ChronoField
 
 /**
  * Formats d'affichage purs (sans Android) : mois, jours, heure, chiffres.
@@ -65,8 +63,7 @@ object Fmt {
 
     /** التاريخ الهجري بعد التصحيح: "12 رجب 1448 هـ". */
     fun hijriDate(date: LocalDate, adj: Int): String {
-        val h = HijrahDate.from(date.plusDays(adj.toLong()))
-        val m = hijriMonth(h.get(ChronoField.MONTH_OF_YEAR))
-        return "${h.get(ChronoField.DAY_OF_MONTH)} $m ${h.get(ChronoField.YEAR)} هـ"
+        val h = MoroccoHijri.from(date.plusDays(adj.toLong()))
+        return "${h.day} ${hijriMonth(h.month)} ${h.year} هـ"
     }
 }

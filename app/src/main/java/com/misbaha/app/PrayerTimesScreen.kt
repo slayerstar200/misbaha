@@ -75,9 +75,8 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
-import java.time.chrono.HijrahDate
-import java.time.temporal.ChronoField
 import java.util.Locale
 import java.util.TimeZone
 
@@ -193,7 +192,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
         (if (cityId == "custom") prefs.customCity() else PrayerCities.byId(cityId))
             ?: PrayerCities.guessFromTimeZone(TimeZone.getDefault().id)
     }
-    val zone = remember(city.zoneId) { ZoneId.of(city.zoneId) }
+    val zone = remember(city.zoneId) { MoroccoTime.zone(city.zoneId, LocalDate.now(ZoneOffset.UTC)) }
 
 
     val now by rememberNow(zone)
@@ -213,10 +212,10 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
     val timer = PrayerClock.hms(next.remainingSeconds)
 
     // التاريخ الهجري والميلادي كلاهما مشتق من اليوم المعروض نفسه، فيتحرّكان معاً دائماً
-    val hijri = HijrahDate.from(selected.plusDays(hijriAdjust.toLong()))
-    val hDay = hijri.get(ChronoField.DAY_OF_MONTH)
-    val hMonth = hijri.get(ChronoField.MONTH_OF_YEAR)
-    val hYear = hijri.get(ChronoField.YEAR)
+    val hijri = MoroccoHijri.from(selected.plusDays(hijriAdjust.toLong()))
+    val hDay = hijri.day
+    val hMonth = hijri.month
+    val hYear = hijri.year
     val hMonthName = Fmt.hijriMonth(hMonth)
     val dayName = Fmt.weekday(selected.dayOfWeek.value)
     val gMonthName = Fmt.gregMonth(selected.monthValue)
@@ -383,7 +382,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "حساب محلي وفق طريقة المغرب",
+                            text = if (selectedDay.official) "مواقيت وزارة الأوقاف" else "حساب محلي وفق طريقة المغرب",
                             fontSize = 12.sp,
                             color = PtGray,
                             modifier = Modifier.weight(1f, fill = false)
@@ -403,7 +402,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                     title = { Text("حول المواقيت", fontSize = 18.sp) },
                     text = {
                         Text(
-                            "الفجر 19° والعشاء 17° (طريقة وزارة الأوقاف). قد تختلف المواقيت دقيقة عن التقويم الرسمي، والتاريخ الهجري يوماً واحداً، ويمكن تصحيحه من الإعدادات.",
+                            "تُعرض مواقيت وزارة الأوقاف عند توفرها، وإلا تُحسب محلياً (الفجر 19° والعشاء 17°) وقد تختلف بدقائق قليلة. التاريخ الهجري حسب إعلانات الوزارة، وما بعد آخر شهر معلن تقديري ويمكن تصحيحه من الإعدادات.",
                             fontSize = 14.sp
                         )
                     },

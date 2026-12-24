@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
-import java.time.ZoneId
 import java.util.TimeZone
 import kotlin.math.abs
 
@@ -54,7 +53,7 @@ fun PrayerAdjustSection() {
         (if (p.cityId == "custom") p.customCity() else PrayerCities.byId(p.cityId))
             ?: PrayerCities.guessFromTimeZone(TimeZone.getDefault().id)
     }
-    val today = LocalDate.now(ZoneId.of(city.zoneId))
+    val today = MoroccoTime.today(city.zoneId)
     val original = remember(today, city) { PrayerCalc.compute(today, city) }
 
     // معاينة المسودة على اليوم، مع رفض أي ترتيب أو وقت غير صالح

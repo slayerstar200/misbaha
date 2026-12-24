@@ -4,7 +4,6 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
@@ -25,7 +24,7 @@ object AdhanScheduler {
     /** أقرب (وقت، رقم الصلاة 0..4) بعد [now] من الصلوات المفعّلة، بالأوقات النهائية بعد التصحيح. */
     fun next(context: Context, cfg: AdhanConfig, now: ZonedDateTime? = null): Pair<ZonedDateTime, Int>? {
         val city = currentCity(context)
-        val zone = ZoneId.of(city.zoneId)
+        val zone = MoroccoTime.zone(city.zoneId, java.time.LocalDate.now(java.time.ZoneOffset.UTC))
         val t0 = now?.withZoneSameInstant(zone) ?: ZonedDateTime.now(zone)
         val adjust = PrayerAdjustStore(context).load()
         var best: Pair<ZonedDateTime, Int>? = null

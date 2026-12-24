@@ -24,7 +24,10 @@ enum class PrayerMethod(
     val fajrAngle: Double,
     val ishaAngle: Double,
     val ishaMinutes: Int = 0,
-    /** تعديلات بالدقائق (وزارة الأوقاف المغربية: الشروق -3، الظهر +5، المغرب +5). */
+    /**
+     * تعديلات بالدقائق. داخل المغرب لا يُستعمل إلا تعديل الظهر؛ الشروق والمغرب يُحسبان
+     * بزاوية الأفق (انظر PrayerCalc)، ويبقى تعديلاهما للمواقع خارج المغرب فقط.
+     */
     val sunriseAdj: Int = 0,
     val dhuhrAdj: Int = 0,
     val maghribAdj: Int = 0
@@ -48,7 +51,12 @@ data class PrayerCity(
 )
 
 /** مواقيت يوم واحد (بتوقيت المدينة). الترتيب: الفجر، الشروق، الظهر، العصر، المغرب، العشاء. */
-data class PrayerDay(val date: LocalDate, val times: List<ZonedDateTime>)
+data class PrayerDay(
+    val date: LocalDate,
+    val times: List<ZonedDateTime>,
+    /** صحيح إن كانت الأوقات منقولة عن وزارة الأوقاف لا محسوبة */
+    val official: Boolean = false
+)
 
 object PrayerCities {
     private val R1 = "جهة طنجة - تطوان - الحسيمة"
@@ -239,6 +247,20 @@ object PrayerCities {
 
 object PrayerCalc {
 
+    /** انخفاض الأفق (درجات) الذي يطابق جداول وزارة الأوقاف للشروق والمغرب. */
+    private const val MOROCCO_HORIZON = 1.7
+
+    /** مدن عُويرت على بيانات رسمية خاصة بها (وجدة: جدول رجب 1448). */
+    private val CITY_HORIZON = mapOf("oujda" to 2.0)
+
+    /** المدينة التي تُستعمل بياناتها: المختارة، أو أقرب مدينة لموقع GPS إن كان داخلها. */
+    private fun dataCityId(city: PrayerCity): String? {
+        if (city.id != "custom") return city.id
+        val near = PrayerCities.nearest(city.lat, city.lng)
+        val km = PrayerPlace.distanceKm(city.lat, city.lng, near.lat, near.lng)
+        return if (km <= PrayerPlace.NEAR_KM) near.id else null
+    }
+
     private fun rad(d: Double) = Math.toRadians(d)
     private fun deg(r: Double) = Math.toDegrees(r)
     private fun fix(a: Double, m: Double): Double = a - m * floor(a / m)
@@ -267,13 +289,23 @@ object PrayerCalc {
         return decl to (q / 15.0 - ra)
     }
 
-    fun compute(date: LocalDate, city: PrayerCity): PrayerDay {
-        val zone = ZoneId.of(city.zoneId)
+    /** useOfficial = false يفرض الحساب الفلكي (للاختبار والمقارنة). */
+    fun compute(date: LocalDate, city: PrayerCity, useOfficial: Boolean = true): PrayerDay {
+        val morocco = MoroccoTime.isMoroccan(city.zoneId)
+        val zone = MoroccoTime.zone(city.zoneId, date)
+        val dataId = if (morocco) dataCityId(city) else null
+        // الأولوية للبيانات الرسمية، والحساب الفلكي احتياط
+        val official = if (useOfficial) dataId?.let { HabousData.times(it, date) } else null
+        if (official != null) {
+            return PrayerDay(date, official.map { date.atTime(it).atZone(zone) }, official = true)
+        }
         val noon = date.atTime(12, 0).atZone(zone)
         val tz = zone.rules.getOffset(noon.toInstant()).totalSeconds / 3600.0
         val lat = city.lat
         val jd = julian(date.year, date.monthValue, date.dayOfMonth) - city.lng / 360.0
         val method = city.method
+        val byHorizon = morocco && method == PrayerMethod.MOROCCO
+        val horizon = if (byHorizon) CITY_HORIZON[dataId] ?: MOROCCO_HORIZON else 0.833
 
         fun midDay(t: Double): Double = fix(12.0 - sunPosition(jd + t).second, 24.0)
 
@@ -297,10 +329,10 @@ object PrayerCalc {
         var r = DoubleArray(6)
         repeat(2) {
             val fajr = angleTime(method.fajrAngle, t[0], true)
-            val sunrise = angleTime(0.833, t[1], true)
+            val sunrise = angleTime(horizon, t[1], true)
             val dhuhr = midDay(t[2])
             val asr = asrTime(t[3])
-            val maghrib = angleTime(0.833, t[4], false)
+            val maghrib = angleTime(horizon, t[4], false)
             val isha = if (method.ishaMinutes > 0) maghrib + method.ishaMinutes / 60.0
             else angleTime(method.ishaAngle, t[5], false)
             r = doubleArrayOf(fajr, sunrise, dhuhr, asr, maghrib, isha)
@@ -312,9 +344,9 @@ object PrayerCalc {
         }
 
         // تعديلات الطريقة (دقائق)
-        r[1] += method.sunriseAdj / 60.0
+        if (!byHorizon) r[1] += method.sunriseAdj / 60.0
         r[2] += method.dhuhrAdj / 60.0
-        r[4] += method.maghribAdj / 60.0
+        if (!byHorizon) r[4] += method.maghribAdj / 60.0
         if (method.ishaMinutes > 0) r[5] += method.maghribAdj / 60.0
 
         val offset = tz - city.lng / 15.0

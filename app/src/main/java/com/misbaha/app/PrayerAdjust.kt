@@ -28,7 +28,7 @@ data class PrayerAdjust(
         for (i in 1 until out.size) {
             if (!out[i].isAfter(out[i - 1])) out[i] = out[i - 1].plusMinutes(1)
         }
-        return PrayerDay(original.date, out)
+        return original.copy(times = out)
     }
 
     companion object {

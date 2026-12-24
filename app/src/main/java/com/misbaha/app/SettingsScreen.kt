@@ -56,7 +56,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.LocalDate
 
 private val Danger: Color get() = AppTheme.colors.danger
 
@@ -565,7 +564,7 @@ private fun HijriRow(adj: Int, onChange: (Int) -> Unit) {
                 )
                 Text(
                     text = if (adj == 0) {
-                        "حسب أم القرى (بدون تعديل)"
+                        "حسب وزارة الأوقاف المغربية (بدون تعديل)"
                     } else {
                         Fmt.signedDays(adj)
                     },
@@ -589,7 +588,7 @@ private fun HijriRow(adj: Int, onChange: (Int) -> Unit) {
                     color = Premium.IvoryDim
                 )
                 Text(
-                    text = Fmt.hijriDate(LocalDate.now(), adj),
+                    text = Fmt.hijriDate(MoroccoTime.today("Africa/Casablanca"), adj),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = Premium.GoldLight,

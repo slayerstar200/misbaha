@@ -123,7 +123,7 @@ private fun SettingsHome(state: AppState, onPage: (SettingsPage) -> Unit) {
     val city = rememberCurrentCity()
     // تُقرأ القيم عند كل عودة إلى الرئيسية فتعرض آخر ما حُفظ
     val adjustOn = remember { PrayerAdjustStore(ctx).load().enabled }
-    val hijri = if (s.hijriAdjust == 0) "أم القرى"
+    val hijri = if (s.hijriAdjust == 0) "وزارة الأوقاف"
     else (if (s.hijriAdjust > 0) "+" else "") + s.hijriAdjust + " يوم"
     val theme = when (s.theme) {
         ThemeMode.SYSTEM -> "حسب النظام"
