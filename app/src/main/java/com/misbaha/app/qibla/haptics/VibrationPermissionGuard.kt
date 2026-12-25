@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Build
 import android.os.Vibrator
+import android.provider.Settings
 import android.os.VibratorManager
 import androidx.core.content.ContextCompat
 import com.misbaha.app.qibla.settings.SmartVibrationConfig
@@ -24,6 +25,10 @@ class VibrationPermissionGuard(private val context: Context) {
         if (!cfg.enabled) return false
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.VIBRATE) != PackageManager.PERMISSION_GRANTED) return false
         if (!vibrator.hasVibrator()) return false
+        // قبل Android 13 نتحقق يدوياً من إعداد "اهتزاز اللمس"
+        @Suppress("DEPRECATION")
+        if (Build.VERSION.SDK_INT < 33 && Settings.System.getInt(
+                context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return false
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         if (cfg.respectSilentMode && audio.ringerMode == AudioManager.RINGER_MODE_SILENT) return false
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

@@ -12,9 +12,10 @@ class HysteresisStateMachine {
     var frozen = false; private set
     private var enterSince = -1L
     private var exitSince = -1L
+    private var lastPulseMs: Long? = null
 
     fun update(absDelta: Float, confidence: Float, nowMs: Long, tol: Float, hyst: Float, debounceInMs: Long): Boolean {
-        if (confidence < MIN_CONFIDENCE) { frozen = true; enterSince = -1; exitSince = -1; return false }
+        if (!absDelta.isFinite() || !(confidence >= MIN_CONFIDENCE)) { frozen = true; enterSince = -1; exitSince = -1; return false }
         frozen = false
         val inMs = maxOf(80L, debounceInMs)          // ≥ 80ms دائماً
         when (state) {
@@ -27,7 +28,12 @@ class HysteresisStateMachine {
             else -> {
                 if (absDelta <= tol) {
                     if (enterSince < 0) enterSince = nowMs
-                    if (nowMs - enterSince >= inMs) { state = QiblaState.IN_RANGE; enterSince = -1; return true }
+                    if (nowMs - enterSince >= inMs) { state = QiblaState.IN_RANGE; enterSince = -1
+                        val last = lastPulseMs
+                        if (last != null && nowMs - last < COOLDOWN_MS) return false
+                        lastPulseMs = nowMs
+                        return true
+                    }
                 } else enterSince = -1
             }
         }
@@ -38,6 +44,7 @@ class HysteresisStateMachine {
 
     companion object {
         const val MIN_CONFIDENCE = 0.6f
+        const val COOLDOWN_MS = 1500L             // أقل مدة بين نبضتين
         const val EXIT_DEBOUNCE_MS = 120L          // ≥ 120ms للخروج
     }
 }

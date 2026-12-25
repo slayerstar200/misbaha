@@ -1,5 +1,7 @@
 package com.misbaha.app.qibla.sensors
 
+import com.misbaha.app.qibla.domain.SensorValidity
+import kotlin.math.sqrt
 import android.content.Context
 import android.hardware.GeomagneticField
 import android.hardware.Sensor
@@ -17,7 +19,7 @@ class OrientationProvider(
     context: Context,
     lat: Double, lng: Double,
     private val displayRotation: () -> Int,
-    private val onHeading: (Float) -> Unit,
+    private val onHeading: (heading: Float, reliable: Boolean) -> Unit,
     private val onAccuracy: (Int) -> Unit
 ) : SensorEventListener {
     private val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -28,6 +30,7 @@ class OrientationProvider(
     private val r = FloatArray(9); private val r2 = FloatArray(9); private val o = FloatArray(3)
     private val g = FloatArray(3); private val m = FloatArray(3)
     private var hasG = false; private var hasM = false
+    private var fieldUt: Float? = null
 
     val available: Boolean get() = rot != null || (acc != null && mag != null)
     val usingRotationVector: Boolean get() = rot != null
@@ -42,13 +45,17 @@ class OrientationProvider(
         }
     }
 
-    fun stop() { sm.unregisterListener(this); hasG = false; hasM = false }
+    fun stop() { sm.unregisterListener(this); hasG = false; hasM = false; fieldUt = null }
 
     override fun onSensorChanged(e: SensorEvent) {
         when (e.sensor.type) {
             Sensor.TYPE_ROTATION_VECTOR -> { SensorManager.getRotationMatrixFromVector(r, e.values); emit() }
             Sensor.TYPE_ACCELEROMETER -> if (rot == null) { System.arraycopy(e.values, 0, g, 0, 3); hasG = true; fuse() }
-            Sensor.TYPE_MAGNETIC_FIELD -> if (rot == null) { System.arraycopy(e.values, 0, m, 0, 3); hasM = true; fuse() }
+            Sensor.TYPE_MAGNETIC_FIELD -> {
+                val (x, y, z) = e.values
+                fieldUt = sqrt(x * x + y * y + z * z)
+                if (rot == null) { System.arraycopy(e.values, 0, m, 0, 3); hasM = true; fuse() }
+            }
         }
     }
 
@@ -63,7 +70,9 @@ class OrientationProvider(
         }
         SensorManager.remapCoordinateSystem(r, x, y, r2)
         SensorManager.getOrientation(r2, o)
-        onHeading(AngularMath.norm360(Math.toDegrees(o[0].toDouble()).toFloat() + declination))
+        val pitch = Math.toDegrees(o[1].toDouble()).toFloat()
+        onHeading(AngularMath.norm360(Math.toDegrees(o[0].toDouble()).toFloat() + declination),
+            SensorValidity.isReliable(fieldUt, pitch))
     }
 
     override fun onAccuracyChanged(s: Sensor, accuracy: Int) { if (s.type == Sensor.TYPE_MAGNETIC_FIELD) onAccuracy(accuracy) }

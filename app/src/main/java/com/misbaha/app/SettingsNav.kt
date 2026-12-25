@@ -1,5 +1,6 @@
 package com.misbaha.app
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.core.tween
@@ -89,7 +90,7 @@ fun SettingsNavHost(
         },
         label = "settingsPage"
     ) { p ->
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Column(Modifier.fillMaxSize().background(AppTheme.colors.backgroundBrush)) {
             if (p == SettingsPage.HOME) {
                 SettingsHome(state, onPage)
             } else {
@@ -180,7 +181,7 @@ private fun NavRow(icon: ImageVector?, glyph: String?, title: String, value: Str
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
-                Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(AppTheme.colors.accent),
+                Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(AppTheme.colors.accentStrong, AppTheme.colors.accent))),
                 contentAlignment = Alignment.Center
             ) {
                 if (icon != null) Icon(icon, null, tint = AppTheme.colors.onAccent, modifier = Modifier.size(20.dp))

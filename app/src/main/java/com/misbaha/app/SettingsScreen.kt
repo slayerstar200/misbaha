@@ -1,5 +1,6 @@
 package com.misbaha.app
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -108,30 +109,8 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
 
 @Composable
 private fun AppearancePage(s: Settings, vm: MisbahaViewModel) {
-SettingsSection("المظهر") {
-ChoiceRow(
-                glyph = null,
-                icon = SettingsIcons.Contrast,
-                title = "المظهر",
-                description = "ألوان التطبيق: فاتح أو داكن",
-                value = when (s.theme) {
-                    ThemeMode.SYSTEM -> "حسب النظام"
-                    ThemeMode.LIGHT -> "فاتح"
-                    ThemeMode.DARK -> "داكن"
-                },
-                options = listOf(
-                    Opt("حسب النظام", s.theme == ThemeMode.SYSTEM) {
-                        vm.updateSettings { it.copy(theme = ThemeMode.SYSTEM) }
-                    },
-                    Opt("فاتح", s.theme == ThemeMode.LIGHT) {
-                        vm.updateSettings { it.copy(theme = ThemeMode.LIGHT) }
-                    },
-                    Opt("داكن", s.theme == ThemeMode.DARK) {
-                        vm.updateSettings { it.copy(theme = ThemeMode.DARK) }
-                    }
-                )
-            )
- RowDivider()
+DesignEditor(s.theme, isSystemInDarkTheme()) { mode -> vm.updateSettings { it.copy(theme = mode) } }
+    SettingsSection("الشاشة") {
 SwitchRow(
                 icon = SettingsIcons.Phone,
                 glyph = null,

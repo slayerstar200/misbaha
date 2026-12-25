@@ -23,7 +23,7 @@ class SignalConfidenceEstimator(private val window: Int = 20) {
 
     fun add(rawDeg: Float): Float {
         buf[idx] = rawDeg; idx = (idx + 1) % window; if (n < window) n++
-        if (n < 6) return 0.8f * accuracyFactor            // فترة إحماء
+        if (n < 6) return 0f                               // إحماء: لا اهتزاز قبل استقرار القراءة
         fun x(i: Int) = buf[(idx - n + i + 2 * window) % window]
         var sum = 0.0
         for (i in 2 until n) {

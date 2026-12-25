@@ -74,10 +74,12 @@ fun QiblaScreen() {
         val filter = CircularLowPassFilter(); val est = SignalConfidenceEstimator()
         val machine = HysteresisStateMachine(); val haptics = SmartVibrationController(ctx)
         val provider = OrientationProvider(ctx, city.lat, city.lng, { view.display?.rotation ?: 0 },
-            onHeading = { raw ->
+            onHeading = onHeading@{ raw, reliable ->
+                if (!raw.isFinite()) return@onHeading
                 val c = cfgState.value
                 filter.alpha = c.filterAlpha
-                val conf = est.add(raw)
+                val estimate = est.add(raw)
+                val conf = if (reliable) estimate else 0f
                 val f = filter.update(raw)
                 val vib = machine.update(AngularMath.absDelta(f, qibla), conf, SystemClock.uptimeMillis(),
                     c.toleranceDegrees, c.hysteresisDegrees, c.debounceMs.toLong())
@@ -96,9 +98,9 @@ fun QiblaScreen() {
     }
 
     var showSettings by remember { mutableStateOf(false) }
-    val gray = Color(0xFFC9C9CB)
+    val gray = com.misbaha.app.AppTheme.colors.textMuted
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF141414))) {
+    Box(Modifier.fillMaxSize().background(com.misbaha.app.AppTheme.colors.backgroundBrush)) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally

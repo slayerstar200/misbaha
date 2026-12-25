@@ -1,5 +1,11 @@
 package com.misbaha.app
 
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -56,29 +62,29 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
     val tab by vm.tab.collectAsStateWithLifecycle()
     val pace by vm.pace.collectAsStateWithLifecycle()
 
-    // صفحة المواقيت (التبويب 3) لها هوية بنفسجية فاتحة، وباقي الصفحات تبقى كما هي
-    val prayer = tab == 3
-    val itemColors = if (prayer) NavigationBarItemDefaults.colors(
-        selectedIconColor = AppTheme.colors.accentStrong,
-        selectedTextColor = AppTheme.colors.accentStrong,
-        indicatorColor = AppTheme.colors.soft,
-        unselectedIconColor = AppTheme.colors.textMuted,
-        unselectedTextColor = AppTheme.colors.textMuted
-    ) else NavigationBarItemDefaults.colors()
+    val c = AppTheme.colors
+    val itemColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = c.accentStrong, selectedTextColor = c.accentStrong, indicatorColor = c.soft,
+        unselectedIconColor = c.textMuted, unselectedTextColor = c.textMuted
+    )
 
     Scaffold(
         // لون الخلفية يمتد خلف شريط الحالة، والمحتوى يبقى تحته بفضل inner
-        containerColor = if (tab == 1) beadTheme(state.settings.beadTheme).header else if (tab == 4) androidx.compose.ui.graphics.Color(0xFF141414) else MaterialTheme.colorScheme.background,
+        modifier = Modifier.background(c.backgroundBrush),
+        containerColor = if (tab == 1) beadTheme(state.settings.beadTheme).header else androidx.compose.ui.graphics.Color.Transparent,
+        contentColor = if (tab == 1) LocalContentColor.current else c.text,
         bottomBar = {
-            NavigationBar(
-                containerColor = AppTheme.colors.card
-            ) {
+            GlassSurface(AppTheme.design.glass, c, tab, tabs.size, Modifier.padding(horizontal = 8.dp)) {
+            NavigationBar(containerColor = androidx.compose.ui.graphics.Color.Transparent) {
                 tabs.forEachIndexed { index, item ->
                     NavigationBarItem(
                         selected = tab == index,
                         colors = itemColors,
                         onClick = { vm.setTab(index) },
-                        icon = { Icon(item.icon, contentDescription = null) },
+                        icon = {
+                            val filled = listOf(Icons.Filled.Home, Icons.Filled.AddCircle, Icons.Filled.Settings, null, Icons.Filled.Place)[index]
+                            Icon(if (tab == index && filled != null) filled else item.icon, contentDescription = null)
+                        },
                         label = {
                             Text(
                                 text = item.label,
@@ -88,6 +94,7 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
                         }
                     )
                 }
+            }
             }
         }
     ) { inner ->

@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
             vm.flush()
             Digits.format(vm.state.value.selected.count.toLong())
         }
+        AppTheme.design = DesignStore(this).load()
         setContent {
             val state by vm.state.collectAsStateWithLifecycle()
             val settings = state.settings
@@ -50,17 +51,17 @@ class MainActivity : ComponentActivity() {
             val tab by vm.tab.collectAsStateWithLifecycle()
 
             // barres système transparentes, icônes adaptées au thème choisi dans l'application
-            DisposableEffect(dark, tab) {
+            DisposableEffect(dark, tab, AppTheme.design) {
                 val style = if (dark) {
                     SystemBarStyle.dark(AndroidColor.TRANSPARENT)
                 } else {
                     SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                 }
                 // قسم المسبحة داكن دائماً: أيقونات شريط الحالة فاتحة
-                val status = if (tab == 1 || tab == 4) SystemBarStyle.dark(AndroidColor.TRANSPARENT) else style
+                val status = if (tab == 1) SystemBarStyle.dark(AndroidColor.TRANSPARENT) else style
                 enableEdgeToEdge(statusBarStyle = status, navigationBarStyle = style)
                 // خلفية النافذة تتبع الثيم المختار لتجنّب الوميض
-                val bg = (if (dark) DarkPalette else LightPalette).background
+                val bg = buildPalette(AppTheme.design, dark).background
                 window.setBackgroundDrawable(ColorDrawable(bg.toArgb()))
                 onDispose { }
             }

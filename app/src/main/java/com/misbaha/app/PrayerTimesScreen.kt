@@ -246,7 +246,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
         } else BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(PtBg, PtBg)))
+                .background(AppTheme.colors.backgroundBrush)
         ) {
             val compact = maxWidth < 360.dp
             val pad = if (compact) 10.dp else 16.dp
@@ -652,7 +652,7 @@ private fun PtCitySetup(
 
     val shown = pending ?: current
 
-    Column(Modifier.fillMaxSize().background(PtBg)) {
+    Column(Modifier.fillMaxSize().background(AppTheme.colors.backgroundBrush)) {
         Column(
             Modifier
                 .fillMaxWidth()
