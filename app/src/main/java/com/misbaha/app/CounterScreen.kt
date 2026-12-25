@@ -57,7 +57,7 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
 
     Column(Modifier.fillMaxSize().background(theme.panel), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().background(theme.header).padding(vertical = 14.dp), Alignment.Center) {
-            Text("المسبحة", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("المسبحة", color = AppTheme.colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
 
         Box(
@@ -95,7 +95,7 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
                 .clip(RoundedCornerShape(10.dp))
                 .background(theme.button)
                 .clickable {
-                    if (FloatingMisbaha.show(context, countText, theme.button.toArgb())) {
+                    if (FloatingMisbaha.show(context, countText, AppTheme.colors.accent.toArgb())) {
                         (context as? Activity)?.moveTaskToBack(true)
                     }
                 }
@@ -131,15 +131,15 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
     }
 
     if (showSettings) {
-        ModalBottomSheet(onDismissRequest = { showSettings = false }, containerColor = Color(0xFF383C45)) {
+        ModalBottomSheet(onDismissRequest = { showSettings = false }, containerColor = AppTheme.colors.card) {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("الإعدادات", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                Text("الإعدادات", color = AppTheme.colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
 
-                Text("اختر نوع المسبحة", color = Color.White)
+                Text("اختر نوع المسبحة", color = AppTheme.colors.text)
                 val types = listOf(
                     "مسبحة", "عدادة رقمية",
                     "عدادة بسيطة", "نقاط"
@@ -150,7 +150,7 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
                     }
                 }
 
-                Text("الثيم", color = Color.White)
+                Text("لون الحبّات", color = AppTheme.colors.text)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     BeadThemes.forEachIndexed { i, t ->
                         Column(
@@ -160,9 +160,9 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
                             Box(
                                 Modifier.size(48.dp).clip(CircleShape).background(t.beadLight)
                                     .border(if (state.settings.beadTheme == i) 4.dp else 1.dp,
-                                        if (state.settings.beadTheme == i) Color.White else t.beadDark, CircleShape)
+                                        if (state.settings.beadTheme == i) AppTheme.colors.text else t.beadDark, CircleShape)
                             )
-                            Text(t.name, color = Color.White, fontSize = 12.sp)
+                            Text(t.name, color = AppTheme.colors.text, fontSize = 12.sp)
                         }
                     }
                 }
@@ -171,16 +171,16 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
                     Switch(state.settings.vibrate100, { on -> vm.updateSettings { it.copy(vibrate100 = on) } })
                 }
                 SheetRow("كلمة التسبيح", onClick = { showSettings = false; showPicker = true }) {
-                    Text(d.text, color = Color.White, maxLines = 1, modifier = Modifier.widthIn(max = 160.dp))
+                    Text(d.text, color = AppTheme.colors.text, maxLines = 1, modifier = Modifier.widthIn(max = 160.dp))
                 }
                 SheetRow("تراجع عن آخر تسبيحة", onClick = { vm.undo() }) {
-                    Text(countText, color = Color.White)
+                    Text(countText, color = AppTheme.colors.text)
                 }
                 Text(
                     "الجولات: " + num(d.rounds) + "  •  " +
                         "اليوم: " + num(state.daily[LocalDate.now().toString()] ?: 0) + "  •  " +
                         "الإجمالي: " + num(state.total),
-                    color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp
+                    color = AppTheme.colors.text.copy(alpha = 0.7f), fontSize = 13.sp
                 )
             }
         }
@@ -227,22 +227,22 @@ private fun Chevron(pointRight: Boolean, color: Color, onClick: () -> Unit) {
 private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.clip(RoundedCornerShape(10.dp))
-            .background(if (selected) Color(0xFF1C1D21) else Color(0xFF5A5D63))
+            .background(if (selected) AppTheme.colors.accent else AppTheme.colors.soft)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp)
-    ) { Text((if (selected) "✓ " else "") + text, color = Color.White, fontWeight = FontWeight.Bold) }
+    ) { Text((if (selected) "✓ " else "") + text, color = if (selected) AppTheme.colors.onAccent else AppTheme.colors.text, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
 private fun SheetRow(title: String, onClick: (() -> Unit)? = null, end: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF1C1D21))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(AppTheme.colors.cardAlt)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, color = Color.White, modifier = Modifier.weight(1f))
+        Text(title, color = AppTheme.colors.text, modifier = Modifier.weight(1f))
         end()
     }
 }
@@ -254,8 +254,8 @@ private fun DigitalCounter(d: Dhikr, theme: BeadTheme) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFB8C9A8)).padding(12.dp), Alignment.CenterEnd) {
-            Text(d.count.toString().padStart(5, '0'), color = Color(0xFF17210F), fontSize = 40.sp, fontFamily = FontFamily.Monospace)
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AppTheme.colors.cardAlt).padding(12.dp), Alignment.CenterEnd) {
+            Text(d.count.toString().padStart(5, '0'), color = AppTheme.colors.text, fontSize = 40.sp, fontFamily = FontFamily.Monospace)
         }
         Box(Modifier.size(96.dp).clip(CircleShape).background(theme.beadDark).border(5.dp, theme.gold, CircleShape))
     }
@@ -271,7 +271,7 @@ private fun SimpleCounter(d: Dhikr, theme: BeadTheme) {
             drawArc(theme.gold, -90f, 360f * progress, false, Offset(w, w), Size(size.width - 2 * w, size.height - 2 * w),
                 style = Stroke(w, cap = StrokeCap.Round))
         }
-        Text(num(d.count), color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Bold)
+        Text(num(d.count), color = AppTheme.colors.text, fontSize = 64.sp, fontWeight = FontWeight.Bold)
     }
 }
 

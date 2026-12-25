@@ -132,7 +132,7 @@ private fun AdhkarHome(state: AppState, onOpen: (String) -> Unit) {
     val today = state.daily[LocalDate.now().toString()] ?: 0
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp + LocalBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -228,7 +228,7 @@ private fun AdhkarCategory(state: AppState, vm: MisbahaViewModel, groupId: Strin
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp + LocalBottomInset.current),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 items(items, key = { it.id }) { d ->

@@ -254,7 +254,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(scroll)
+                    .verticalScroll(scroll).padding(bottom = LocalBottomInset.current)
                     .padding(horizontal = pad, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -652,7 +652,7 @@ private fun PtCitySetup(
 
     val shown = pending ?: current
 
-    Column(Modifier.fillMaxSize().background(AppTheme.colors.backgroundBrush)) {
+    Column(Modifier.fillMaxSize().background(AppTheme.colors.backgroundBrush).padding(bottom = LocalBottomInset.current)) {
         Column(
             Modifier
                 .fillMaxWidth()

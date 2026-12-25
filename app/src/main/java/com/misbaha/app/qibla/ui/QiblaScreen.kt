@@ -102,7 +102,7 @@ fun QiblaScreen() {
 
     Box(Modifier.fillMaxSize().background(com.misbaha.app.AppTheme.colors.backgroundBrush)) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = com.misbaha.app.LocalBottomInset.current).padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("اتجاه القبلة", color = gray, fontSize = 22.sp, fontWeight = FontWeight.Bold,

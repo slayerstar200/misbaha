@@ -1,5 +1,9 @@
 package com.misbaha.app
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.filled.Home
@@ -63,18 +67,21 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
     val pace by vm.pace.collectAsStateWithLifecycle()
 
     val c = AppTheme.colors
+    val glass = AppTheme.design.glass
+    val (navOn, navOff) = navTextColors(glass, c, glass.autoReduce && isWeakDevice(LocalContext.current), realBlurActive(glass))
+    val backdrop = remember { Backdrop() }
     val itemColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = c.accentStrong, selectedTextColor = c.accentStrong, indicatorColor = c.soft,
-        unselectedIconColor = c.textMuted, unselectedTextColor = c.textMuted
+        selectedIconColor = c.accentStrong, selectedTextColor = navOn, indicatorColor = c.soft,
+        unselectedIconColor = navOff, unselectedTextColor = navOff
     )
 
     Scaffold(
         // لون الخلفية يمتد خلف شريط الحالة، والمحتوى يبقى تحته بفضل inner
         modifier = Modifier.background(c.backgroundBrush),
-        containerColor = if (tab == 1) beadTheme(state.settings.beadTheme).header else androidx.compose.ui.graphics.Color.Transparent,
-        contentColor = if (tab == 1) LocalContentColor.current else c.text,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        contentColor = c.text,
         bottomBar = {
-            GlassSurface(AppTheme.design.glass, c, tab, tabs.size, Modifier.padding(horizontal = 8.dp)) {
+            GlassSurface(glass, c, tab, tabs.size, backdrop, Modifier.padding(horizontal = 8.dp)) {
             NavigationBar(containerColor = androidx.compose.ui.graphics.Color.Transparent) {
                 tabs.forEachIndexed { index, item ->
                     NavigationBarItem(
@@ -98,7 +105,14 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
             }
         }
     ) { inner ->
-        Box(Modifier.padding(inner)) {
+        // المحتوى يمتد خلف الشريط ليظهر التمويه؛ المسبحة ثابتة (لا تُمرَّر) فتبقى فوقه
+        val below = inner.calculateBottomPadding()
+        val fixed = tab == 1
+        CompositionLocalProvider(LocalBottomInset provides if (fixed) 0.dp else below) {
+        Box(
+            Modifier.fillMaxSize().blurSource(backdrop, glass).background(c.backgroundBrush)
+                .padding(top = inner.calculateTopPadding(), bottom = if (fixed) below else 0.dp)
+        ) {
             when (tab) {
                 0 -> AdhkarScreen(state = state, vm = vm)
                 1 -> CounterScreen(state = state, vm = vm, paceMs = pace, onTap = onTap)
@@ -106,6 +120,7 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
                 4 -> QiblaTabScreen()
                 else -> PrayerTimesScreen(hijriAdjust = state.settings.hijriAdjust)
             }
+        }
         }
     }
 }

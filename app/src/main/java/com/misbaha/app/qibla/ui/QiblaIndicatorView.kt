@@ -1,5 +1,7 @@
 package com.misbaha.app.qibla.ui
 
+import com.misbaha.app.AppTheme
+import androidx.compose.ui.graphics.lerp
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
@@ -21,9 +23,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private val Green = Color(0xFF22C55E)
-private val Pink = Color(0xFFEC2A6D)
-private val Beam = Color(0xFF5B63A8)
-private val Ink = Color(0xFF7A7A7A)
+private val Pink: Color get() = AppTheme.colors.accentStrong
+private val Beam: Color get() = AppTheme.colors.accent
+private val Ink: Color get() = AppTheme.colors.textMuted
 
 /** بوصلة القبلة: القرص يدور مع الهاتف، والمؤشر يصير أخضر عند مواجهة القبلة. */
 @Composable
@@ -50,16 +52,16 @@ fun QiblaIndicatorView(heading: Float, qibla: Float, state: QiblaState, frozen: 
 
         // الإطار (ثابت)
         for (i in 6 downTo 1) drawCircle(Color.White.copy(alpha = 0.012f), r * (1f + i * 0.022f), c)
-        drawCircle(Color(0xFFDADEE1), r, c)
-        drawCircle(Color(0xFFF6F6F7), r * 0.95f, c)
-        drawCircle(Color(0xFFE1E1E3), r * 0.86f, c)
-        drawCircle(Color(0xFFFDF2F5), r * 0.83f, c)
+        drawCircle(AppTheme.colors.border, r, c)
+        drawCircle(AppTheme.colors.card, r * 0.95f, c)
+        drawCircle(AppTheme.colors.soft, r * 0.86f, c)
+        drawCircle(AppTheme.colors.card, r * 0.83f, c)
 
         // القرص الدوّار
         rotate(-heading, c) {
-            drawCircle(Color(0xFFB9A0A8), r * 0.805f, c, style = Stroke(r * 0.004f))
-            drawCircle(Color(0xFFEBDDE1), r * 0.61f, c, style = Stroke(r * 0.004f))
-            for (i in 0 until 16) drawLine(Color(0xFFF0E2E6), c, at(i * 22.5f, r * 0.805f), r * 0.004f)
+            drawCircle(AppTheme.colors.border, r * 0.805f, c, style = Stroke(r * 0.004f))
+            drawCircle(AppTheme.colors.soft, r * 0.61f, c, style = Stroke(r * 0.004f))
+            for (i in 0 until 16) drawLine(AppTheme.colors.soft, c, at(i * 22.5f, r * 0.805f), r * 0.004f)
             star(c, r, 45f, 0.44f, ::at)
             star(c, r, 0f, 0.58f, ::at)
             for (i in 0 until 8) label((i * 45).toString(), i * 45f, r * 0.905f, r * 0.072f)
@@ -108,14 +110,14 @@ private fun DrawScope.star(c: Offset, r: Float, start: Float, length: Float, at:
             lineTo(right.x, right.y)
             close()
         }
-        drawPath(path, Color(0xFFEAE4E1))
+        drawPath(path, AppTheme.colors.soft)
     }
 }
 
 /** الكعبة في المركز. */
 private fun DrawScope.kaaba(c: Offset, r: Float) {
-    drawCircle(Color(0xFFF7F7F8), r * 0.23f, c)
-    drawCircle(Color(0xFFDDDDE0), r * 0.23f, c, style = Stroke(r * 0.008f))
+    drawCircle(AppTheme.colors.card, r * 0.23f, c)
+    drawCircle(AppTheme.colors.border, r * 0.23f, c, style = Stroke(r * 0.008f))
     fun p(x: Float, y: Float) = Offset(c.x + r * x, c.y + r * y)
     fun face(color: Color, points: List<Offset>) {
         val path = Path().apply {
@@ -125,9 +127,9 @@ private fun DrawScope.kaaba(c: Offset, r: Float) {
         }
         drawPath(path, color)
     }
-    face(Color(0xFF2E1A78), listOf(p(0f, -0.19f), p(0.17f, -0.11f), p(0f, -0.03f), p(-0.17f, -0.11f)))
-    face(Color(0xFF4A2FA0), listOf(p(-0.17f, -0.11f), p(0f, -0.03f), p(0f, 0.18f), p(-0.165f, 0.11f)))
-    face(Color(0xFF5B40B0), listOf(p(0.17f, -0.11f), p(0f, -0.03f), p(0f, 0.18f), p(0.165f, 0.11f)))
+    face(lerp(AppTheme.colors.accent, Color.Black, 0.6f), listOf(p(0f, -0.19f), p(0.17f, -0.11f), p(0f, -0.03f), p(-0.17f, -0.11f)))
+    face(lerp(AppTheme.colors.accent, Color.Black, 0.4f), listOf(p(-0.17f, -0.11f), p(0f, -0.03f), p(0f, 0.18f), p(-0.165f, 0.11f)))
+    face(lerp(AppTheme.colors.accent, Color.Black, 0.2f), listOf(p(0.17f, -0.11f), p(0f, -0.03f), p(0f, 0.18f), p(0.165f, 0.11f)))
     face(Color(0xFFFFD27F), listOf(p(-0.169f, -0.06f), p(0f, 0.02f), p(0f, 0.06f), p(-0.168f, -0.02f)))
     face(Color(0xFFFFDC96), listOf(p(0.169f, -0.06f), p(0f, 0.02f), p(0f, 0.06f), p(0.168f, -0.02f)))
 }

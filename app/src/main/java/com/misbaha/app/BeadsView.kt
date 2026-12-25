@@ -122,7 +122,7 @@ private fun DrawScope.drawHead(at: Offset, bl: Float, theme: BeadTheme) {
 /** زخرفة نجوم خفيفة في الخلفية. */
 private fun DrawScope.drawPattern() {
     val cell = size.width / 6f
-    val color = Color.White.copy(alpha = 0.045f)
+    val color = AppTheme.colors.text.copy(alpha = 0.045f)
     var y = cell / 2
     while (y < size.height + cell) {
         var x = cell / 2

@@ -1,5 +1,6 @@
 package com.misbaha.app
 
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 
 /** ثيمات قسم المسبحة (كلها داكنة حتى تبرز الحبّات). */
@@ -25,4 +26,12 @@ val BeadThemes: List<BeadTheme> = listOf(
         Color(0xFF8E877C), Color(0xFFF6F0E4), Color(0xFFD4AF37), Color(0xFF6B6256), Color(0xFFF1D58E))
 )
 
-fun beadTheme(i: Int): BeadTheme = BeadThemes.getOrElse(i) { BeadThemes[0] }
+/** أسطح قسم المسبحة من ثيم التطبيق، وألوان الحبّات من اختيار المستخدم. */
+fun beadTheme(i: Int): BeadTheme {
+    val c = AppTheme.colors
+    val bead = BeadThemes.getOrElse(i) { BeadThemes[0] }
+    return bead.copy(
+        header = c.background, panel = c.background, area = c.card, button = c.soft, gold = c.accent,
+        cord = if (c.dark) bead.cord else lerp(bead.cord, c.text, 0.4f)
+    )
+}

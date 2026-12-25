@@ -1,9 +1,9 @@
 package com.misbaha.app
 
+import androidx.compose.ui.graphics.toArgb
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -40,11 +40,11 @@ object FloatingMisbaha {
             text = label
             textSize = 24f
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
+            setTextColor(AppTheme.colors.onAccent.toArgb())
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(color)
-                setStroke((3 * d).toInt(), Color.parseColor("#EFBA55"))
+                setStroke((3 * d).toInt(), AppTheme.colors.accentStrong.toArgb())
             }
         }
         val params = WindowManager.LayoutParams(

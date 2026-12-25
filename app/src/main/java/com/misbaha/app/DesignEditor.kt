@@ -1,5 +1,6 @@
 package com.misbaha.app
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,22 +28,30 @@ fun DesignEditor(mode: ThemeMode, systemDark: Boolean, onSaveMode: (ThemeMode) -
     val c = buildPalette(d, dark)
     val g = d.glass
     fun glass(x: GlassConfig) { d = d.copy(glass = x) }
+    var previewTab by remember { mutableIntStateOf(1) }
+    val weak = g.autoReduce && isWeakDevice(ctx)
+    val (navOn, navOff) = navTextColors(g, c, weak, realBlurActive(g))
+    val backdrop = remember { Backdrop() }
 
-    // المعاينة
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.backgroundBrush).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card).padding(12.dp)) {
-            Text("معاينة", color = c.text)
-            Text("سبحان الله وبحمده", color = c.textMuted)
-            Box(Modifier.padding(top = 8.dp).clip(CircleShape).background(c.accent).padding(horizontal = 18.dp, vertical = 8.dp)) {
-                Text("زر", color = c.onAccent)
+    // المعاينة: الشريط يطفو فوق المحتوى ليظهر التمويه
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))) {
+        Column(Modifier.fillMaxWidth().blurSource(backdrop, g).background(c.backgroundBrush).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card).padding(12.dp)) {
+                Text("سبحان الله وبحمده", color = c.text)
+                Text("سبحان الله العظيم", color = c.textMuted)
+                Box(Modifier.padding(top = 8.dp).clip(CircleShape).background(c.accent).padding(horizontal = 18.dp, vertical = 8.dp)) {
+                    Text("زر", color = c.onAccent)
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.SpaceEvenly) {
+                repeat(5) { Box(Modifier.size(34.dp).clip(CircleShape).background(if (it % 2 == 0) c.accent else c.text)) }
             }
         }
-        GlassSurface(g, c, 1, 3, Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().padding(14.dp), Arrangement.SpaceAround) {
-                listOf("الأذكار", "المسبحة", "القبلة").forEachIndexed { i, t -> Text(t, color = if (i == 1) c.accentStrong else c.textMuted) }
+        GlassSurface(g, c, previewTab, 3, backdrop, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 6.dp)) {
+            Row(Modifier.fillMaxWidth().padding(10.dp), Arrangement.SpaceAround) {
+                listOf("الأذكار", "المسبحة", "القبلة").forEachIndexed { i, t ->
+                    Text(t, Modifier.clickable { previewTab = i }.padding(8.dp), color = if (i == previewTab) navOn else navOff)
+                }
             }
         }
     }
@@ -81,23 +90,35 @@ fun DesignEditor(mode: ThemeMode, systemDark: Boolean, onSaveMode: (ThemeMode) -
         }
     }
     SettingsSection("اللون الرئيسي") { swatches(Accents, d.accent) { d = d.copy(accent = it) } }
-    SettingsSection("الخلفية المتدرجة") { swatches(Gradients, d.gradient) { d = d.copy(gradient = it) } }
+    SettingsSection("الخلفية المتدرجة") {
+        if (dark && d.amoled) Text("وضع AMOLED خلفيته سوداء خالصة. اختر فاتح أو داكن لاستعمال التدرجات.")
+        else swatches(Gradients, d.gradient) { d = d.copy(gradient = it) }
+    }
     SettingsSection("الزجاج السائل") {
         toggle("تفعيل الزجاج", g.enabled) { glass(g.copy(enabled = it)) }
-        Text("لون الزجاج"); chips(GlassTints, g.tint) { glass(g.copy(tint = it)) }
-        slide("العتامة", g.opacity) { glass(g.copy(opacity = it)) }
-        slide("التغبيش", g.frost) { glass(g.copy(frost = it)) }
-        slide("الإضاءة", g.light) { glass(g.copy(light = it)) }
-        slide("الانعكاس", g.reflection) { glass(g.copy(reflection = it)) }
-        slide("موضع الانعكاس", g.angle) { glass(g.copy(angle = it)) }
-        slide("سطوع الحافة", g.border) { glass(g.copy(border = it)) }
-        slide("سُمك الحافة", g.borderWidth) { glass(g.copy(borderWidth = it)) }
-        slide("عمق الظل", g.shadow) { glass(g.copy(shadow = it)) }
-        slide("توهج الظل", g.glow) { glass(g.copy(glow = it)) }
-        slide("استدارة الزوايا", g.corner) { glass(g.copy(corner = it)) }
-        toggle("حركة العدسة", g.lens) { glass(g.copy(lens = it)) }
-        slide("قوة العدسة", g.lensStrength) { glass(g.copy(lensStrength = it)) }
-        slide("سرعة العدسة", g.lensSpeed) { glass(g.copy(lensSpeed = it)) }
+        if (g.enabled) {
+            Text("لون الزجاج"); chips(GlassTints, g.tint) { glass(g.copy(tint = it)) }
+            slide("قوة التمويه", g.frost) { glass(g.copy(frost = it)) }
+            if (Build.VERSION.SDK_INT < 31) Text("التمويه الحقيقي يتطلب Android 12 فأحدث؛ على جهازك يظهر تغبيش فقط.")
+            slide("سطوع الحافة", g.border) { glass(g.copy(border = it)) }
+            slide("سُمك الحافة", g.borderWidth) { glass(g.copy(borderWidth = it)) }
+            slide("استدارة الزوايا", g.corner) { glass(g.copy(corner = it)) }
+            if (weak) Text("التخفيف التلقائي يعمل على هذا الجهاز (أو وضع توفير الطاقة). أوقفه لإظهار بقية الإعدادات.")
+            else {
+                slide("العتامة", g.opacity) { glass(g.copy(opacity = it)) }
+                slide("الإضاءة", g.light) { glass(g.copy(light = it)) }
+                slide("الانعكاس", g.reflection) { glass(g.copy(reflection = it)) }
+                slide("موضع الانعكاس", g.angle) { glass(g.copy(angle = it)) }
+                slide("عمق الظل", g.shadow) { glass(g.copy(shadow = it)) }
+                if (Build.VERSION.SDK_INT >= 28) slide("توهج الظل", g.glow) { glass(g.copy(glow = it)) }
+                toggle("حركة العدسة", g.lens) { glass(g.copy(lens = it)) }
+                if (g.lens) {
+                    slide("قوة العدسة", g.lensStrength) { glass(g.copy(lensStrength = it)) }
+                    if (animationsOff(ctx)) Text("الرسوم المتحركة معطلة في إعدادات الجهاز.")
+                    else slide("سرعة العدسة (جرّبها بلمس المعاينة)", g.lensSpeed) { glass(g.copy(lensSpeed = it)) }
+                }
+            }
+        }
         toggle("تخفيف تلقائي للأجهزة الضعيفة", g.autoReduce) { glass(g.copy(autoReduce = it)) }
     }
 }
