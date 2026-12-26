@@ -1,9 +1,11 @@
 package com.misbaha.app.qibla.ui
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.misbaha.app.R
 import com.misbaha.app.AppTheme
 import androidx.compose.ui.graphics.lerp
 import android.graphics.Paint
-import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +33,8 @@ private val Ink: Color get() = AppTheme.colors.textMuted
 @Composable
 fun QiblaIndicatorView(heading: Float, qibla: Float, state: QiblaState, frozen: Boolean, modifier: Modifier = Modifier) {
     val aligned = state == QiblaState.IN_RANGE && !frozen
+    val context = LocalContext.current
+    val bold = remember { context.resources.getFont(R.font.tajawal_bold) }
     Canvas(modifier.fillMaxWidth().aspectRatio(1f)) {
         val c = center
         val r = size.minDimension / 2f / 1.16f
@@ -43,7 +47,7 @@ fun QiblaIndicatorView(heading: Float, qibla: Float, state: QiblaState, frozen: 
                 color = Ink.toArgb()
                 this.textSize = textSize
                 textAlign = Paint.Align.CENTER
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = bold
             }
             rotate(deg, c) {
                 drawContext.canvas.nativeCanvas.drawText(text, c.x, c.y - radius + textSize * 0.35f, paint)

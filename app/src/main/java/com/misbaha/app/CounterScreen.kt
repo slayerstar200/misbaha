@@ -66,7 +66,7 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
         ) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    d.text, color = theme.gold, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+                    d.text, color = theme.gold, fontFamily = AppFont, fontWeight = FontWeight.Bold,
                     fontSize = if (d.text.length > 80) 19.sp else 32.sp,
                     lineHeight = if (d.text.length > 80) 30.sp else 48.sp,
                     textAlign = TextAlign.Center
@@ -82,7 +82,7 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
             Chevron(pointRight = rtl, color = theme.gold) { step(-1) }
             RoundButton(Icons.Default.Settings, "الإعدادات", theme) { showSettings = true }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(countText, color = theme.gold, fontSize = 60.sp, fontFamily = FontFamily.Serif, maxLines = 1)
+                Text(countText, color = theme.gold, fontSize = 60.sp, fontFamily = AppFont, maxLines = 1)
                 if (d.target > 0) Text("/ " + num(d.target), color = theme.gold.copy(alpha = 0.6f), fontSize = 14.sp)
             }
             RoundButton(Icons.Default.Refresh, "تصفير", theme) { confirmReset = true }
@@ -255,7 +255,7 @@ private fun DigitalCounter(d: Dhikr, theme: BeadTheme) {
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AppTheme.colors.cardAlt).padding(12.dp), Alignment.CenterEnd) {
-            Text(d.count.toString().padStart(5, '0'), color = AppTheme.colors.accent, fontSize = 40.sp, fontFamily = FontFamily.Monospace)
+            Text(d.count.toString().padStart(5, '0'), color = AppTheme.colors.accent, fontSize = 40.sp, fontFamily = AppFont)
         }
         Box(Modifier.size(96.dp).clip(CircleShape).background(theme.beadDark).border(5.dp, theme.gold, CircleShape))
     }

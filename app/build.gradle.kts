@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -61,3 +63,27 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
 }
+
+// ───── الخطوط (رخصة SIL OFL): تُنزَّل مرة واحدة وقت البناء وتُضمَّن في APK ─────
+val downloadFonts = tasks.register("downloadFonts") {
+    val dir = layout.projectDirectory.dir("src/main/res/font").asFile
+    doLast {
+        dir.mkdirs()
+        mapOf(
+            "tajawal_regular.ttf" to "tajawal/Tajawal-Regular.ttf",
+            "tajawal_medium.ttf" to "tajawal/Tajawal-Medium.ttf",
+            "tajawal_bold.ttf" to "tajawal/Tajawal-Bold.ttf",
+            "tajawal_extrabold.ttf" to "tajawal/Tajawal-ExtraBold.ttf",
+            "amiri_bold.ttf" to "amiri/Amiri-Bold.ttf"
+        ).forEach { (name, path) ->
+            val target = dir.resolve(name)
+            if (!target.exists()) {
+                val bytes = URI("https://raw.githubusercontent.com/google/fonts/main/ofl/$path").toURL().readBytes()
+                // ترويسة TrueType: 00 01 00 00
+                check(bytes.size > 10_000 && bytes[0] == 0.toByte() && bytes[1] == 1.toByte()) { "ملف خط غير صالح: $path" }
+                target.writeBytes(bytes)
+            }
+        }
+    }
+}
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(downloadFonts) }

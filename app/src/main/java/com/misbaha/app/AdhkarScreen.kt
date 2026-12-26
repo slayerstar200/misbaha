@@ -290,7 +290,7 @@ private fun DhikrItemCard(d: Dhikr, favorite: Boolean, onStart: () -> Unit, onFa
         Text(
             text = d.text,
             color = Premium.Text,
-            fontFamily = FontFamily.Serif,
+            fontFamily = AppFont,
             fontSize = 22.sp,
             lineHeight = 41.sp,
             textAlign = TextAlign.Center,
@@ -360,7 +360,7 @@ private fun TasbihDialog(
                 }
                 Box(Modifier.heightIn(max = 170.dp).verticalScroll(rememberScrollState())) {
                     Text(
-                        d.text, color = Premium.Text, fontFamily = FontFamily.Serif,
+                        d.text, color = Premium.Text, fontFamily = AppFont,
                         fontSize = 20.sp, lineHeight = 36.sp, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )

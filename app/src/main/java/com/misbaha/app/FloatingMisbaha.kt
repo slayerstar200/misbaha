@@ -39,6 +39,7 @@ object FloatingMisbaha {
         val view = TextView(app).apply {
             text = label
             textSize = 24f
+            typeface = app.resources.getFont(R.font.tajawal_bold)
             gravity = Gravity.CENTER
             setTextColor(AppTheme.colors.onAccent.toArgb())
             background = GradientDrawable().apply {

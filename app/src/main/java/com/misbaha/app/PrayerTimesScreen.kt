@@ -264,7 +264,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                             PtVLine()
                             Box(Modifier.weight(1f).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
                                 Text(
-                                    dayName, color = PtPrimary, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+                                    dayName, color = PtPrimary, fontFamily = DayFont, fontWeight = FontWeight.Bold,
                                     fontSize = if (compact) 38.sp else 46.sp, maxLines = 1, softWrap = false
                                 )
                             }
@@ -461,6 +461,7 @@ private fun PtFitText(
         Text(
             text = text,
             style = TextStyle(
+                fontFamily = AppFont,
                 fontSize = size.sp,
                 fontWeight = weight,
                 textDirection = if (ltr) TextDirection.Ltr else TextDirection.Content,
@@ -677,7 +678,7 @@ private fun PtCitySetup(
                 )
                 Text(
                     text = ptCoords(shown),
-                    style = TextStyle(textDirection = TextDirection.Ltr, fontSize = 13.sp),
+                    style = TextStyle(fontFamily = AppFont, textDirection = TextDirection.Ltr, fontSize = 13.sp),
                     color = PtGray
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -713,7 +714,7 @@ private fun PtCitySetup(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
-                    textStyle = androidx.compose.ui.text.TextStyle(color = PtText, fontSize = 16.sp),
+                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = AppFont, color = PtText, fontSize = 16.sp),
                     placeholder = {
                         Text("ابحث عن مدينتك…", color = PtGray, fontSize = 15.sp)
                     },

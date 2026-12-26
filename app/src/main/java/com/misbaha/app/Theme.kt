@@ -76,5 +76,5 @@ fun num(n: Int): String = num(n.toLong())
 fun MisbahaTheme(dark: Boolean, content: @Composable () -> Unit) {
     val colors = buildPalette(dark)
     AppTheme.colors = colors
-    MaterialTheme(colorScheme = colors.scheme(), shapes = AppShapes, content = content)
+    MaterialTheme(colorScheme = colors.scheme(), shapes = AppShapes, typography = AppTypography, content = content)
 }

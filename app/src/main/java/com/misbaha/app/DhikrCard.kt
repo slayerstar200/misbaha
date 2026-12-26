@@ -95,7 +95,7 @@ fun DhikrCard(
         ) {
             Text(
                 text = d.text,
-                fontFamily = FontFamily.Serif,
+                fontFamily = AppFont,
                 fontSize = size.sp,
                 lineHeight = (size * 1.7f).sp,
                 fontWeight = FontWeight.Medium,
