@@ -162,6 +162,12 @@ internal fun ptName(city: PrayerCity): String {
 /** الإحداثيات للاستخدام داخل نافذة اختيار الموقع فقط، لا في الصفحة الرئيسية. */
 private fun ptCoords(city: PrayerCity): String = Fmt.coords(city.lat, city.lng)
 
+// الأحد = 0 … السبت = 6
+private val PtDayImages = intArrayOf(
+    R.drawable.day_sun, R.drawable.day_mon, R.drawable.day_tue, R.drawable.day_wed,
+    R.drawable.day_thu, R.drawable.day_fri, R.drawable.day_sat
+)
+
 @Composable
 fun PrayerTimesScreen(hijriAdjust: Int) {
     val context = LocalContext.current
@@ -263,7 +269,14 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                             PtSideYear(hYear.toString())
                             PtVLine()
                             Box(Modifier.weight(1f).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
-                                PtFitText(dayName, 40f, PtPrimary, FontWeight.Normal, Modifier.fillMaxWidth(), font = ThuluthFont)
+                                // صورة الخط تُلوَّن بلون الواجهة: بنفسجي في الفاتح وذهبي في الداكن
+                                androidx.compose.foundation.Image(
+                                    painter = androidx.compose.ui.res.painterResource(PtDayImages[selected.dayOfWeek.value % 7]),
+                                    contentDescription = dayName,
+                                    modifier = Modifier.fillMaxWidth().height(92.dp),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(PtPrimary)
+                                )
                             }
                             PtVLine()
                             PtSideYear(selected.year.toString())

@@ -10,7 +10,7 @@ class FormatsTest {
     fun names() {
         assertEquals("يناير", Fmt.gregMonth(1))
         assertEquals("ديسمبر", Fmt.gregMonth(12))
-        assertEquals("الاثنين", Fmt.weekday(1))
+        assertEquals("الإثنين", Fmt.weekday(1))
         assertEquals("الأحد", Fmt.weekday(7))
     }
 

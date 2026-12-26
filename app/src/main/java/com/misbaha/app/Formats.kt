@@ -17,7 +17,7 @@ object Fmt {
     )
 
     // ordre : الأحد = 0 … السبت = 6
-    private val DAYS_AR = listOf("الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")
+    private val DAYS_AR = listOf("الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")
 
     /** month = 1..12 */
     fun gregMonth(month: Int): String = GREG_AR[(month - 1).coerceIn(0, 11)]
