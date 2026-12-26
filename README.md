@@ -1,4 +1,7 @@
-# مسبحة (Misbaha) — مسبحة إلكترونية دون إنترنت ودون حساب
+# الرضوان — مسبحة وأذكار ومواقيت الصلاة دون حساب
+
+الخطوط (SIL OFL 1.1) تُنزَّل وقت البناء: Tajawal من Google Fonts، وLayla Thuluth من arabicfont.net.
+إن تعذّر تنزيل الثلث: نزّله يدوياً وضع الملف في `app/src/main/res/font/thuluth.ttf` وترخيصه في `app/src/main/assets/licenses/`.
 
 تطبيق Android (Kotlin + Jetpack Compose). يعمل كاملاً على الجهاز:
 

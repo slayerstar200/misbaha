@@ -229,8 +229,14 @@ private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
         SettingsSection("حول التطبيق") {
             InfoRow(
                 icon = Icons.Default.Info,
-                title = "مسبحة",
+                title = "الرضوان",
                 body = "تطوير CHRAYAT"
+            )
+            RowDivider()
+            InfoRow(
+                icon = Icons.Default.Info,
+                title = "الخطوط",
+                body = "Layla Thuluth © Mohammed Isam، وTajawal © Boutros Fonts. برخصة SIL Open Font License 1.1."
             )
         }
 }

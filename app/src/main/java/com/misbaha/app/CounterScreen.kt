@@ -57,7 +57,7 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
 
     Column(Modifier.fillMaxSize().background(theme.panel), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().background(theme.header).padding(vertical = 14.dp), Alignment.Center) {
-            Text("المسبحة", color = AppTheme.colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("المسبحة", color = AppTheme.colors.accent, fontFamily = ThuluthFont, fontWeight = FontWeight.Normal, fontSize = 30.sp)
         }
 
         Box(

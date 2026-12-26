@@ -1,4 +1,6 @@
+import java.io.IOException
 import java.net.URI
+import java.util.zip.ZipInputStream
 
 plugins {
     id("com.android.application")
@@ -73,8 +75,7 @@ val downloadFonts = tasks.register("downloadFonts") {
             "tajawal_regular.ttf" to "tajawal/Tajawal-Regular.ttf",
             "tajawal_medium.ttf" to "tajawal/Tajawal-Medium.ttf",
             "tajawal_bold.ttf" to "tajawal/Tajawal-Bold.ttf",
-            "tajawal_extrabold.ttf" to "tajawal/Tajawal-ExtraBold.ttf",
-            "amiri_bold.ttf" to "amiri/Amiri-Bold.ttf"
+            "tajawal_extrabold.ttf" to "tajawal/Tajawal-ExtraBold.ttf"
         ).forEach { (name, path) ->
             val target = dir.resolve(name)
             if (!target.exists()) {
@@ -86,4 +87,34 @@ val downloadFonts = tasks.register("downloadFonts") {
         }
     }
 }
-tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(downloadFonts) }
+// خط الثلث (Layla Thuluth، رخصة OFL) يأتي في ملف zip مع نص الترخيص
+val downloadThuluth = tasks.register("downloadThuluth") {
+    val target = layout.projectDirectory.file("src/main/res/font/thuluth.ttf").asFile
+    val licenses = layout.projectDirectory.dir("src/main/assets/licenses").asFile
+    doLast {
+        if (target.exists()) return@doLast
+        val help = "تعذّر تنزيل خط الثلث. نزّل LaylaThuluth.ttf يدوياً وضعه في: ${target.path}"
+        try {
+            val connection = URI("https://arabicfont.net/dl/layla-thuluth/").toURL().openConnection()
+            connection.setRequestProperty("User-Agent", "Mozilla/5.0")
+            var font: ByteArray? = null
+            ZipInputStream(connection.getInputStream()).use { zip ->
+                generateSequence { zip.nextEntry }.filterNot { it.isDirectory }.forEach { entry ->
+                    val name = entry.name.substringAfterLast('/')
+                    if (name.equals("LaylaThuluth.ttf", ignoreCase = true)) font = zip.readBytes()
+                    else if (name.endsWith(".txt", ignoreCase = true)) {
+                        licenses.mkdirs()
+                        licenses.resolve("LaylaThuluth-$name").writeBytes(zip.readBytes())
+                    }
+                }
+            }
+            val bytes = checkNotNull(font) { help }
+            check(bytes.size > 10_000 && bytes[0] == 0.toByte() && bytes[1] == 1.toByte()) { help }
+            target.parentFile.mkdirs()
+            target.writeBytes(bytes)
+        } catch (e: IOException) {
+            throw GradleException(help, e)
+        }
+    }
+}
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(downloadFonts, downloadThuluth) }

@@ -137,7 +137,7 @@ private fun AdhkarHome(state: AppState, onOpen: (String) -> Unit) {
     ) {
         item {
             Column(Modifier.padding(bottom = 4.dp)) {
-                Text("الأذكار", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text("الأذكار", color = MaterialTheme.colorScheme.primary, fontFamily = ThuluthFont, fontWeight = FontWeight.Normal, fontSize = 36.sp)
                 Text(
                     "تسبيحاتك اليوم: ${num(today)}",
                     style = MaterialTheme.typography.bodyMedium,
@@ -211,7 +211,7 @@ private fun AdhkarCategory(state: AppState, vm: MisbahaViewModel, groupId: Strin
         ) {
             GlyphButton("›", onClick = onBack)
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Text(title, color = MaterialTheme.colorScheme.primary, fontFamily = ThuluthFont, fontWeight = FontWeight.Normal, fontSize = 26.sp)
                 Text(
                     "${num(items.size)} ذكراً، المكتمل منها ${num(doneOf(items))}",
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant

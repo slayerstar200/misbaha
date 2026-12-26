@@ -15,8 +15,11 @@ val AppFont = FontFamily(
     Font(R.font.tajawal_extrabold, FontWeight.ExtraBold)
 )
 
-/** اسم اليوم في الروزنامة: خط نسخي مزخرف (Amiri). */
-val DayFont = FontFamily(Font(R.font.amiri_bold, FontWeight.Bold))
+/**
+ * خط الثلث (Layla Thuluth © Mohammed Isam، رخصة SIL OFL 1.1): للعناوين الكبيرة والزخرفة فقط،
+ * لا للأرقام ولا المواقيت ولا النصوص الصغيرة. وزن واحد، فيُستعمل دائماً بـ FontWeight.Normal.
+ */
+val ThuluthFont = FontFamily(Font(R.font.thuluth, FontWeight.Normal))
 
 // تباعد الحروف صفر حتى لا يتفكك اتصال الحروف العربية
 private fun TextStyle.app() = copy(fontFamily = AppFont, letterSpacing = 0.sp)

@@ -263,10 +263,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                             PtSideYear(hYear.toString())
                             PtVLine()
                             Box(Modifier.weight(1f).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
-                                Text(
-                                    dayName, color = PtPrimary, fontFamily = DayFont, fontWeight = FontWeight.Bold,
-                                    fontSize = if (compact) 38.sp else 46.sp, maxLines = 1, softWrap = false
-                                )
+                                PtFitText(dayName, 40f, PtPrimary, FontWeight.Normal, Modifier.fillMaxWidth(), font = ThuluthFont)
                             }
                             PtVLine()
                             PtSideYear(selected.year.toString())
@@ -403,8 +400,9 @@ private fun PtRosnama(content: @Composable ColumnScope.() -> Unit) {
     val frame = RoundedCornerShape(16.dp)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         PremiumCard(Modifier.fillMaxWidth(), pattern = false, contentPadding = PaddingValues(8.dp)) {
-            Text("الروزنامة", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = PtText,
-                modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 10.dp))
+            Text("الرضوان", color = PtPrimary, fontFamily = ThuluthFont, fontWeight = FontWeight.Normal,
+                fontSize = 34.sp, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 8.dp))
             Column(Modifier.fillMaxWidth().clip(frame).border(1.5.dp, PtBorder, frame), content = content)
         }
         for ((inset, alpha) in listOf(6 to 1f, 12 to 0.6f)) {
@@ -453,7 +451,8 @@ private fun PtFitText(
     color: Color,
     weight: FontWeight,
     modifier: Modifier = Modifier,
-    ltr: Boolean = false
+    ltr: Boolean = false,
+    font: FontFamily = AppFont
 ) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val fit = maxWidth.value / (text.length.coerceAtLeast(1) * 0.6f)
@@ -461,7 +460,7 @@ private fun PtFitText(
         Text(
             text = text,
             style = TextStyle(
-                fontFamily = AppFont,
+                fontFamily = font,
                 fontSize = size.sp,
                 fontWeight = weight,
                 textDirection = if (ltr) TextDirection.Ltr else TextDirection.Content,
