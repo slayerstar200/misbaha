@@ -10,8 +10,8 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
-    <!-- الأذان: إشعارات (Android 13+)، خدمة أمامية لتشغيل الصوت، إيقاظ المعالج، وإعادة الجدولة بعد الإقلاع.
-         لا حاجة لإذن المنبّه الدقيق لأن الجدولة بـ setAlarmClock. لا إنترنت. -->
+    <!-- الأذان: إشعارات (Android 13+)، خدمة أمامية لتشغيل الصوت المحلي، إيقاظ المعالج، وإعادة الجدولة بعد الإقلاع.
+         لا حاجة لإذن المنبّه الدقيق لأن الجدولة بـ setAlarmClock. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -40,6 +40,7 @@
         </activity>
 
         <receiver android:name=".AdhanReceiver" android:exported="false" />
+        <receiver android:name=".AdhanStopReceiver" android:exported="false" />
         <receiver android:name=".AdhanBootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

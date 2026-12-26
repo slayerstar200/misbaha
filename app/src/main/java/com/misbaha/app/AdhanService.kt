@@ -44,8 +44,17 @@ class AdhanService : Service() {
         val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
         val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attrs).build()
-        am.requestAudioFocus(focus!!)
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(attrs)
+            .setAcceptsDelayedFocusGain(false)
+            .build()
+        focus = request
+        if (am.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            // لا تبدأ تشغيل الأذان فوق صوت آخر إذا رفض النظام منح التركيز الصوتي.
+            focus = null
+            stopSelf()
+            return
+        }
         val uri: Uri = if (mode == AdhanMode.FULL) Uri.parse("android.resource://$packageName/${R.raw.adhan_full}")
         else RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         try {
@@ -94,7 +103,8 @@ class AdhanService : Service() {
         }
 
         fun stop(context: Context) {
-            context.startService(Intent(context, AdhanService::class.java).setAction(ACTION_STOP))
+            // stopService مسموح من الخلفية، بخلاف startService على Android 8+.
+            context.stopService(Intent(context, AdhanService::class.java))
         }
 
         private fun notification(context: Context, slot: Int): Notification {
@@ -106,8 +116,9 @@ class AdhanService : Service() {
             val title = if (slot < 0) "تجربة الأذان"
             else "حان الآن موعد صلاة $name"
             val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-            val stopPi = PendingIntent.getService(
-                context, 1, Intent(context, AdhanService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE
+            val stopPi = PendingIntent.getBroadcast(
+                context, 1, Intent(context, AdhanStopReceiver::class.java).setAction(ACTION_STOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
             val stopAction = Notification.Action.Builder(
                 Icon.createWithResource(context, android.R.drawable.ic_media_pause), "إيقاف", stopPi

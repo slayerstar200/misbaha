@@ -18,7 +18,8 @@ class AdhanReceiver : BroadcastReceiver() {
             AdhanService.start(context, slot, cfg.mode)
         }
         AdhanScheduler.reschedule(context)
-        HespressData.refresh(context)   // يجلب الشهر الجديد تلقائياً
+        // لا ننفّذ اتصالاً شبكياً داخل مستقبل المنبّه؛ الجدولة تعتمد على
+        // البيانات المحلية/المحفوظة، والتحديث الشبكي يتم عند فتح التطبيق.
     }
 }
 
@@ -26,6 +27,14 @@ class AdhanReceiver : BroadcastReceiver() {
 class AdhanBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         AdhanScheduler.reschedule(context)
-        HespressData.refresh(context)   // يجلب الشهر الجديد تلقائياً
+    }
+}
+
+/** يستقبل طلب إيقاف الأذان من الإشعار دون تشغيل خدمة خلفية جديدة. */
+class AdhanStopReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == AdhanService.ACTION_STOP) {
+            context.stopService(Intent(context, AdhanService::class.java))
+        }
     }
 }
