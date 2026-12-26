@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+/** ترتيب القيم هو ترتيب الشريط السفلي من اليمين؛ أولها وجهة البداية. */
+enum class AppTab { TIMES, ADHKAR, COUNTER, QIBLA, SETTINGS }
+
 class MisbahaViewModel(app: Application) : AndroidViewModel(app) {
 
     private val storage = Storage(app)
@@ -20,8 +23,8 @@ class MisbahaViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(storage.load())
     val state: StateFlow<AppState> = _state.asStateFlow()
 
-    private val _tab = MutableStateFlow(0)
-    val tab: StateFlow<Int> = _tab.asStateFlow()
+    private val _tab = MutableStateFlow(AppTab.TIMES)
+    val tab: StateFlow<AppTab> = _tab.asStateFlow()
 
     /** متوسط الفاصل بين الضغطات (مللي ثانية) للذكر الحالي في هذه الجلسة؛ null إن لم يُعرف بعد. */
     private val _pace = MutableStateFlow<Double?>(null)
@@ -31,8 +34,8 @@ class MisbahaViewModel(app: Application) : AndroidViewModel(app) {
 
     private var saveJob: Job? = null
 
-    fun setTab(index: Int) {
-        _tab.value = index
+    fun setTab(tab: AppTab) {
+        _tab.value = tab
     }
 
     /** Retourne vrai si cette pression vient d'atteindre la cible. */

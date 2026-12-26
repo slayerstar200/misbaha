@@ -30,6 +30,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -39,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-private data class TabItem(val label: String, val icon: ImageVector)
+private data class TabItem(val tab: AppTab, val label: String, val icon: ImageVector, val selectedIcon: ImageVector = icon)
 
 /** أيقونة ساعة (Material "schedule") لتبويب مواقيت الصلاة */
 internal val ClockIcon: ImageVector = ImageVector.Builder(
@@ -56,11 +58,11 @@ internal val ClockIcon: ImageVector = ImageVector.Builder(
 ).build()
 
 private val tabs = listOf(
-    TabItem("الأذكار", Icons.Outlined.Home),
-    TabItem("المسبحة", Icons.Outlined.AddCircle),
-    TabItem("الإعدادات", Icons.Outlined.Settings),
-    TabItem("المواقيت", ClockIcon),
-    TabItem("القبلة", Icons.Outlined.Place)
+    TabItem(AppTab.TIMES, "المواقيت", ClockIcon),
+    TabItem(AppTab.ADHKAR, "الأذكار", Icons.Outlined.Home, Icons.Filled.Home),
+    TabItem(AppTab.COUNTER, "المسبحة", Icons.Outlined.AddCircle, Icons.Filled.AddCircle),
+    TabItem(AppTab.QIBLA, "القبلة", Icons.Outlined.Place, Icons.Filled.Place),
+    TabItem(AppTab.SETTINGS, "الإعدادات", Icons.Outlined.Settings, Icons.Filled.Settings)
 )
 
 @Composable
@@ -78,26 +80,30 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
         unselectedIconColor = navOff, unselectedTextColor = navOff
     )
 
+    // الرجوع من أي قسم يعيد إلى المواقيت؛ الصفحات الداخلية تعالج الرجوع قبل ذلك
+    BackHandler(enabled = tab != AppTab.TIMES) { vm.setTab(AppTab.TIMES) }
+    // يحفظ حالة كل قسم (الصفحة المفتوحة وموضع التمرير) عند التنقل
+    val sections = rememberSaveableStateHolder()
+
     Scaffold(
         // لون الخلفية يمتد خلف شريط الحالة، والمحتوى يبقى تحته بفضل inner
         modifier = Modifier.background(c.backgroundBrush),
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentColor = c.text,
         bottomBar = {
-            GlassSurface(glass, c, tab, tabs.size, backdrop, Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            GlassSurface(glass, c, tab.ordinal, tabs.size, backdrop, Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)) {
             NavigationBar(
                 modifier = Modifier.height(68.dp),
                 containerColor = androidx.compose.ui.graphics.Color.Transparent,
                 windowInsets = WindowInsets(0, 0, 0, 0)
             ) {
-                tabs.forEachIndexed { index, item ->
+                tabs.forEach { item ->
                     NavigationBarItem(
-                        selected = tab == index,
+                        selected = tab == item.tab,
                         colors = itemColors,
-                        onClick = { vm.setTab(index) },
+                        onClick = { vm.setTab(item.tab) },
                         icon = {
-                            val filled = listOf(Icons.Filled.Home, Icons.Filled.AddCircle, Icons.Filled.Settings, null, Icons.Filled.Place)[index]
-                            Icon(if (tab == index && filled != null) filled else item.icon, contentDescription = null)
+                            Icon(if (tab == item.tab) item.selectedIcon else item.icon, contentDescription = null)
                         },
                         label = {
                             Text(
@@ -114,18 +120,20 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
     ) { inner ->
         // المحتوى يمتد خلف الشريط ليظهر التمويه؛ المسبحة ثابتة (لا تُمرَّر) فتبقى فوقه
         val below = inner.calculateBottomPadding()
-        val fixed = tab == 1
+        val fixed = tab == AppTab.COUNTER
         CompositionLocalProvider(LocalBottomInset provides if (fixed) 0.dp else below) {
         Box(
             Modifier.fillMaxSize().blurSource(backdrop, glass).background(c.backgroundBrush)
                 .padding(top = inner.calculateTopPadding(), bottom = if (fixed) below else 0.dp)
         ) {
-            when (tab) {
-                0 -> AdhkarScreen(state = state, vm = vm)
-                1 -> CounterScreen(state = state, vm = vm, paceMs = pace, onTap = onTap)
-                2 -> SettingsScreen(state = state, vm = vm)
-                4 -> QiblaTabScreen()
-                else -> PrayerTimesScreen(hijriAdjust = state.settings.hijriAdjust)
+            sections.SaveableStateProvider(tab.name) {
+                when (tab) {
+                    AppTab.TIMES -> PrayerTimesScreen(hijriAdjust = state.settings.hijriAdjust)
+                    AppTab.ADHKAR -> AdhkarScreen(state = state, vm = vm)
+                    AppTab.COUNTER -> CounterScreen(state = state, vm = vm, paceMs = pace, onTap = onTap)
+                    AppTab.QIBLA -> QiblaTabScreen()
+                    AppTab.SETTINGS -> SettingsScreen(state = state, vm = vm)
+                }
             }
         }
         }

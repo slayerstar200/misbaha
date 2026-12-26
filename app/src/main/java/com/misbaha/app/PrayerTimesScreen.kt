@@ -175,7 +175,8 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
     // اللغة ونمط الأرقام ونظام الساعة تأتي من صفحة الإعدادات
     val use24h = LocalUse24h.current
     var cityId by remember { mutableStateOf(prefs.cityId) }
-    var showCities by remember { mutableStateOf(false) }
+    var showCities by rememberSaveable { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = showCities) { showCities = false }
     var offset by rememberSaveable { mutableIntStateOf(0) }
     var showInfo by rememberSaveable { mutableStateOf(false) }
     // غير محفوظ عمداً: الصفحة تبدأ من الأعلى عند كل فتح، فتظهر بطاقة العدّاد كاملة

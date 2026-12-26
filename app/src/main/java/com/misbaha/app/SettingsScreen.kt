@@ -253,7 +253,7 @@ private fun LocationPage(vm: MisbahaViewModel) {
             Icons.Default.Info, "المنطقة الزمنية", city.zoneId
         )
     }
-    Button(onClick = { vm.setTab(3) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+    Button(onClick = { vm.setTab(AppTab.TIMES) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
         Text("تغيير المدينة أو التحديد الآلي (GPS)")
     }
     Text(

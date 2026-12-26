@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
     private fun isCountingKey(keyCode: Int): Boolean =
         (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) &&
             vm.state.value.settings.volumeKeys &&
-            vm.tab.value == 1
+            vm.tab.value == AppTab.COUNTER
 
     private fun doTap() = count(window.decorView)
 
