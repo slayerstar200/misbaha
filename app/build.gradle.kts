@@ -66,54 +66,80 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
-// ───── الخطوط (رخصة SIL OFL): تُنزَّل مرة واحدة وقت البناء وتُضمَّن في APK ─────
-val downloadFonts = tasks.register("downloadFonts") {
-    val dir = layout.projectDirectory.dir("src/main/res/font").asFile
-    doLast {
-        dir.mkdirs()
-        mapOf(
-            "tajawal_regular.ttf" to "tajawal/Tajawal-Regular.ttf",
-            "tajawal_medium.ttf" to "tajawal/Tajawal-Medium.ttf",
-            "tajawal_bold.ttf" to "tajawal/Tajawal-Bold.ttf",
-            "tajawal_extrabold.ttf" to "tajawal/Tajawal-ExtraBold.ttf"
-        ).forEach { (name, path) ->
-            val target = dir.resolve(name)
-            if (!target.exists()) {
-                val bytes = URI("https://raw.githubusercontent.com/google/fonts/main/ofl/$path").toURL().readBytes()
-                // ترويسة TrueType: 00 01 00 00
-                check(bytes.size > 10_000 && bytes[0] == 0.toByte() && bytes[1] == 1.toByte()) { "ملف خط غير صالح: $path" }
-                target.writeBytes(bytes)
+// ───── الخطوط (رخصة SIL OFL): تُنزَّل وقت البناء وتُضمَّن في APK ─────
+val fontDir = layout.projectDirectory.dir("src/main/res/font").asFile
+val licenseDir = layout.projectDirectory.dir("src/main/assets/licenses").asFile
+
+/** يجرّب الروابط بالترتيب، ويعيد الجولة مع مهلة متزايدة (أخطاء مثل 503 مؤقتة). */
+fun fetch(vararg urls: String): ByteArray {
+    var last: IOException? = null
+    repeat(4) { attempt ->
+        for (url in urls) {
+            try {
+                val connection = URI(url).toURL().openConnection()
+                connection.setRequestProperty("User-Agent", "Mozilla/5.0")
+                connection.connectTimeout = 15_000
+                connection.readTimeout = 30_000
+                return connection.getInputStream().use { it.readBytes() }
+            } catch (e: IOException) {
+                logger.warn("تعذّر التنزيل (محاولة ${attempt + 1}): ${e.message}")
+                last = e
             }
         }
+        if (attempt < 3) Thread.sleep(5_000L * (attempt + 1))
+    }
+    throw last!!
+}
+
+/** ترويسة TrueType: 00 01 00 00 */
+fun isTtf(bytes: ByteArray) = bytes.size > 10_000 && bytes[0] == 0.toByte() && bytes[1] == 1.toByte()
+
+val downloadFonts = tasks.register("downloadFonts") {
+    doLast {
+        fontDir.mkdirs()
+        listOf("Regular" to "400Regular", "Medium" to "500Medium", "Bold" to "700Bold", "ExtraBold" to "800ExtraBold")
+            .forEach { (weight, folder) ->
+                val target = fontDir.resolve("tajawal_${weight.lowercase()}.ttf")
+                if (!target.exists()) {
+                    val bytes = fetch(
+                        "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-$weight.ttf",
+                        // مصدر احتياطي: نفس الخط من حزمة npm عبر jsDelivr
+                        "https://cdn.jsdelivr.net/npm/@expo-google-fonts/tajawal@0.4.1/$folder/Tajawal_$folder.ttf"
+                    )
+                    check(isTtf(bytes)) { "ملف خط غير صالح: ${target.name}" }
+                    target.writeBytes(bytes)
+                }
+            }
     }
 }
-// خط الثلث (Layla Thuluth، رخصة OFL) يأتي في ملف zip مع نص الترخيص
+
+// خط الثلث (Layla Thuluth) يأتي في ملف zip مع نص الترخيص
 val downloadThuluth = tasks.register("downloadThuluth") {
-    val target = layout.projectDirectory.file("src/main/res/font/thuluth.ttf").asFile
-    val licenses = layout.projectDirectory.dir("src/main/assets/licenses").asFile
+    dependsOn(downloadFonts)
     doLast {
-        if (target.exists()) return@doLast
-        val help = "تعذّر تنزيل خط الثلث. نزّل LaylaThuluth.ttf يدوياً وضعه في: ${target.path}"
+        val target = fontDir.resolve("thuluth.ttf")
+        val fallback = fontDir.resolve("tajawal_extrabold.ttf")
+        // ملف وضعته يدوياً يبقى كما هو؛ أما البديل المؤقت فنعيد محاولة استبداله
+        if (target.exists() && !target.readBytes().contentEquals(fallback.readBytes())) return@doLast
         try {
-            val connection = URI("https://arabicfont.net/dl/layla-thuluth/").toURL().openConnection()
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0")
             var font: ByteArray? = null
-            ZipInputStream(connection.getInputStream()).use { zip ->
+            ZipInputStream(fetch("https://arabicfont.net/dl/layla-thuluth/").inputStream()).use { zip ->
                 generateSequence { zip.nextEntry }.filterNot { it.isDirectory }.forEach { entry ->
                     val name = entry.name.substringAfterLast('/')
-                    if (name.equals("LaylaThuluth.ttf", ignoreCase = true)) font = zip.readBytes()
+                    if (name.endsWith(".ttf", ignoreCase = true)) font = zip.readBytes()
                     else if (name.endsWith(".txt", ignoreCase = true)) {
-                        licenses.mkdirs()
-                        licenses.resolve("LaylaThuluth-$name").writeBytes(zip.readBytes())
+                        licenseDir.mkdirs()
+                        licenseDir.resolve("LaylaThuluth-$name").writeBytes(zip.readBytes())
                     }
                 }
             }
-            val bytes = checkNotNull(font) { help }
-            check(bytes.size > 10_000 && bytes[0] == 0.toByte() && bytes[1] == 1.toByte()) { help }
-            target.parentFile.mkdirs()
+            val bytes = font
+            if (bytes == null || !isTtf(bytes)) throw IOException("الملف المنزَّل لا يحتوي خطاً صالحاً")
             target.writeBytes(bytes)
         } catch (e: IOException) {
-            throw GradleException(help, e)
+            // لا نوقف البناء بسبب خط زخرفي، لكن نُظهر تحذيراً واضحاً في صفحة GitHub Actions
+            println("::warning::خط الثلث لم يُنزَّل (${e.message}). العناوين ستظهر بخط Tajawal. ضع الملف في app/src/main/res/font/thuluth.ttf")
+            fallback.copyTo(target, overwrite = true)
         }
     }
 }

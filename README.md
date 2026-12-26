@@ -1,7 +1,7 @@
 # الرضوان — مسبحة وأذكار ومواقيت الصلاة دون حساب
 
 الخطوط (SIL OFL 1.1) تُنزَّل وقت البناء: Tajawal من Google Fonts، وLayla Thuluth من arabicfont.net.
-إن تعذّر تنزيل الثلث: نزّله يدوياً وضع الملف في `app/src/main/res/font/thuluth.ttf` وترخيصه في `app/src/main/assets/licenses/`.
+إن تعذّر تنزيل الثلث يكتمل البناء بتحذير وتظهر العناوين بخط Tajawal: نزّل الخط يدوياً وضعه في `app/src/main/res/font/thuluth.ttf`.
 
 تطبيق Android (Kotlin + Jetpack Compose). يعمل كاملاً على الجهاز:
 
