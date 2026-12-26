@@ -18,6 +18,7 @@ class AdhanReceiver : BroadcastReceiver() {
             AdhanService.start(context, slot, cfg.mode)
         }
         AdhanScheduler.reschedule(context)
+        HespressData.refresh(context)   // يجلب الشهر الجديد تلقائياً
     }
 }
 
@@ -25,5 +26,6 @@ class AdhanReceiver : BroadcastReceiver() {
 class AdhanBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         AdhanScheduler.reschedule(context)
+        HespressData.refresh(context)   // يجلب الشهر الجديد تلقائياً
     }
 }

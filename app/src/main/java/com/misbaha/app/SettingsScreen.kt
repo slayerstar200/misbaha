@@ -198,7 +198,7 @@ private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
                 icon = Icons.Default.Lock,
                 title = "الخصوصية",
                 body = "لا حساب ولا جمع بيانات، وأعدادك وتفضيلاتك محفوظة على هذا الجهاز. " +
-                        "يتصل التطبيق بالإنترنت فقط لتنزيل جدول مدينتك من hespress.com، ويمكنك إيقاف ذلك من صفحة الموقع."
+                        "يتصل التطبيق بالإنترنت فقط لتنزيل جدول مدينتك من hespress.com."
             )
             RowDivider()
             Row(
@@ -248,21 +248,6 @@ private fun LocationPage(vm: MisbahaViewModel) {
             Icons.Default.Info, "المنطقة الزمنية", city.zoneId
         )
     }
-    val ctx = LocalContext.current
-    var web by remember { mutableStateOf(HespressData.isEnabled(ctx)) }
-    var status by remember { mutableStateOf("") }
-    SettingsSection("مصدر الأوقات") {
-        SwitchRow(Icons.Default.DateRange, null, "جلب الأوقات من هسبريس", "يحتاج الإنترنت مرة في الشهر", web) { on ->
-            web = on
-            HespressData.setEnabled(ctx, on)
-            if (on) HespressData.refresh(ctx) { status = it } else { status = ""; AdhanScheduler.reschedule(ctx) }
-        }
-    }
-    if (web) OutlinedButton(
-        onClick = { status = "جارٍ الجلب…"; HespressData.refresh(ctx, force = true) { status = it } },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-    ) { Text("تحديث الآن") }
-    if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodySmall)
     Button(onClick = { vm.setTab(3) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
         Text("تغيير المدينة أو التحديد الآلي (GPS)")
     }

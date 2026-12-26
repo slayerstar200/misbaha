@@ -35,17 +35,10 @@ object HespressData {
     fun times(cityId: String, date: LocalDate): List<LocalTime>? = rows[cityId to date]
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("hespress_times", Context.MODE_PRIVATE)
-    fun isEnabled(c: Context) = prefs(c).getBoolean("enabled", true)
-
-    fun setEnabled(c: Context, on: Boolean) {
-        prefs(c).edit().putBoolean("enabled", on).apply()
-        load(c)
-    }
-
     /** يقرأ المحفوظ (يعمل دون إنترنت). */
     fun load(c: Context) {
         val out = HashMap<Pair<String, LocalDate>, List<LocalTime>>()
-        if (isEnabled(c)) for ((key, value) in prefs(c).all) {
+        for ((key, value) in prefs(c).all) {
             if ('|' !in key || value !is String) continue
             runCatching {
                 val city = key.substringBefore('|')
@@ -96,7 +89,6 @@ object HespressData {
     fun refresh(context: Context, force: Boolean = false, done: (String) -> Unit = {}) {
         val c = context.applicationContext
         load(c)
-        if (!isEnabled(c)) return done("الجلب من هسبريس متوقف")
         val id = PrayerCalc.dataCityId(currentCity(c))
         val city = PrayerCities.byId(id)
         val slug = SLUGS[id]
