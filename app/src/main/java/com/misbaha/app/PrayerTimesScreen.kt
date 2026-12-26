@@ -204,9 +204,11 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
     // المواقيت تُعاد فقط عند تغيّر اليوم أو المدينة
     // التصحيح اليدوي يُطبَّق فوق الحساب الفلكي، ومنه تُشتق البطاقات والصلاة القادمة والعدّاد
     val adjust = remember { PrayerAdjustStore(context).load() }
-    val todayDay = remember(today, city, adjust) { adjust.apply(PrayerCalc.compute(today, city)) }
-    val tomorrowFajr = remember(today, city, adjust) { adjust.apply(PrayerCalc.compute(today.plusDays(1), city)).times[0] }
-    val selectedDay = remember(selected, city, adjust) { adjust.apply(PrayerCalc.compute(selected, city)) }
+    val webContext = LocalContext.current
+    LaunchedEffect(city.id) { HespressData.refresh(webContext) }
+    val todayDay = remember(today, city, adjust, HespressData.version) { adjust.apply(PrayerCalc.compute(today, city)) }
+    val tomorrowFajr = remember(today, city, adjust, HespressData.version) { adjust.apply(PrayerCalc.compute(today.plusDays(1), city)).times[0] }
+    val selectedDay = remember(selected, city, adjust, HespressData.version) { adjust.apply(PrayerCalc.compute(selected, city)) }
 
     val next = PrayerClock.next(now, todayDay.times, tomorrowFajr)
     val timer = PrayerClock.hms(next.remainingSeconds)
@@ -382,7 +384,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (selectedDay.official) "مواقيت وزارة الأوقاف" else "حساب محلي وفق طريقة المغرب",
+                            text = if (selectedDay.official) "مواقيت وزارة الأوقاف" else if (selectedDay.web) "مواقيت من موقع هسبريس" else "حساب محلي وفق طريقة المغرب",
                             fontSize = 12.sp,
                             color = PtGray,
                             modifier = Modifier.weight(1f, fill = false)

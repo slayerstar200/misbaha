@@ -67,7 +67,7 @@ internal fun AdhanPage() {
     SettingsSection("الصلوات") {
         for (i in 0..4) {
             SwitchRow(
-                null, "${i + 1}", AdhanNames.ar[i], "",
+                null, null, AdhanNames.ar[i], "",
                 cfg.prayers[i]
             ) { on -> update(cfg.copy(prayers = cfg.prayers.toMutableList().also { it[i] = on })) }
             if (i < 4) RowDivider()

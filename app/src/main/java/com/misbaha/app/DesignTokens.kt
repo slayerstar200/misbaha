@@ -27,7 +27,7 @@ val GlassTints = listOf("الثيم", "أبيض", "ذهبي", "دخاني")
 data class GlassConfig(
     val enabled: Boolean = true, val tint: Int = 0, val opacity: Float = 0.8f, val frost: Float = 0.4f,
     val light: Float = 0.5f, val reflection: Float = 0.4f, val angle: Float = 0.3f,
-    val border: Float = 0.5f, val borderWidth: Float = 0.4f, val shadow: Float = 0.4f, val glow: Float = 0.4f,
+    val border: Float = 0.15f, val borderWidth: Float = 0.1f, val shadow: Float = 0.2f, val glow: Float = 0f,
     val corner: Float = 0.6f, val lens: Boolean = true, val lensStrength: Float = 0.5f,
     val lensSpeed: Float = 0.5f, val autoReduce: Boolean = true
 )

@@ -168,7 +168,7 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
                 }
 
                 SheetRow("تنبيه الاهتزاز كل 100 مرة") {
-                    Switch(state.settings.vibrate100, { on -> vm.updateSettings { it.copy(vibrate100 = on) } })
+                    AppSwitch(state.settings.vibrate100, { on -> vm.updateSettings { it.copy(vibrate100 = on) } })
                 }
                 SheetRow("كلمة التسبيح", onClick = { showSettings = false; showPicker = true }) {
                     Text(d.text, color = AppTheme.colors.text, maxLines = 1, modifier = Modifier.widthIn(max = 160.dp))

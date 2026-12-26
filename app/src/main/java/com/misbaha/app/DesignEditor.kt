@@ -77,7 +77,7 @@ fun DesignEditor(mode: ThemeMode, systemDark: Boolean, onSaveMode: (ThemeMode) -
     }
     @Composable
     fun toggle(title: String, value: Boolean, on: (Boolean) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f)); Switch(value, on)
+        Text(title, Modifier.weight(1f)); AppSwitch(value, on)
     }
     @Composable
     fun slide(title: String, value: Float, on: (Float) -> Unit) = Column { Text(title); Slider(value, on) }

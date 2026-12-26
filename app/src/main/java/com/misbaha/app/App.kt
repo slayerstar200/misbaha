@@ -1,5 +1,8 @@
 package com.misbaha.app
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -81,8 +84,12 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentColor = c.text,
         bottomBar = {
-            GlassSurface(glass, c, tab, tabs.size, backdrop, Modifier.padding(horizontal = 8.dp)) {
-            NavigationBar(containerColor = androidx.compose.ui.graphics.Color.Transparent) {
+            GlassSurface(glass, c, tab, tabs.size, backdrop, Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            NavigationBar(
+                modifier = Modifier.height(68.dp),
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                windowInsets = WindowInsets(0, 0, 0, 0)
+            ) {
                 tabs.forEachIndexed { index, item ->
                     NavigationBarItem(
                         selected = tab == index,

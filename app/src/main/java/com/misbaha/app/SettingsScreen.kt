@@ -1,5 +1,6 @@
 package com.misbaha.app
 
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,8 +39,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -197,8 +196,8 @@ private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
             InfoRow(
                 icon = Icons.Default.Lock,
                 title = "الخصوصية",
-                body = "التطبيق يعمل كاملاً دون إنترنت ودون حساب. لا يطلب إذن الإنترنت أصلاً، " +
-                        "ولا يجمع أي بيانات؛ كل أعدادك وتفضيلاتك محفوظة على هذا الجهاز فقط."
+                body = "لا حساب ولا جمع بيانات، وأعدادك وتفضيلاتك محفوظة على هذا الجهاز. " +
+                        "يتصل التطبيق بالإنترنت فقط لتنزيل جدول مدينتك من hespress.com، ويمكنك إيقاف ذلك من صفحة الموقع."
             )
             RowDivider()
             Row(
@@ -248,6 +247,21 @@ private fun LocationPage(vm: MisbahaViewModel) {
             Icons.Default.Info, "المنطقة الزمنية", city.zoneId
         )
     }
+    val ctx = LocalContext.current
+    var web by remember { mutableStateOf(HespressData.isEnabled(ctx)) }
+    var status by remember { mutableStateOf("") }
+    SettingsSection("مصدر الأوقات") {
+        SwitchRow(Icons.Default.DateRange, null, "جلب الأوقات من هسبريس", "يحتاج الإنترنت مرة في الشهر", web) { on ->
+            web = on
+            HespressData.setEnabled(ctx, on)
+            if (on) HespressData.refresh(ctx) { status = it } else { status = ""; AdhanScheduler.reschedule(ctx) }
+        }
+    }
+    if (web) OutlinedButton(
+        onClick = { status = "جارٍ الجلب…"; HespressData.refresh(ctx, force = true) { status = it } },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    ) { Text("تحديث الآن") }
+    if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodySmall)
     Button(onClick = { vm.setTab(3) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
         Text("تغيير المدينة أو التحديد الآلي (GPS)")
     }
@@ -304,7 +318,7 @@ internal fun SettingsSection(title: String, content: @Composable ColumnScope.() 
         )
         PremiumCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(20.dp),
             pattern = false,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)
         ) {
@@ -319,18 +333,18 @@ internal fun RowDivider() {
         Modifier
             .fillMaxWidth()
             .height(1.dp)
-            .background(Premium.Gold.copy(alpha = 0.18f))
+            .background(Premium.Ivory.copy(alpha = 0.08f))
     )
 }
 
 @Composable
-private fun SettingBadge(icon: ImageVector?, glyph: String?) {
+internal fun SettingBadge(icon: ImageVector?, glyph: String?) {
+    if (icon == null && glyph == null) return
     Box(
         modifier = Modifier
             .size(38.dp)
-            .clip(CircleShape)
-            .background(Premium.Gold.copy(alpha = 0.16f))
-            .border(1.dp, Premium.Gold.copy(alpha = 0.7f), CircleShape),
+            .clip(RoundedCornerShape(12.dp))
+            .background(Premium.Gold.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center
     ) {
         if (icon != null) {
@@ -365,7 +379,7 @@ internal fun SwitchRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Switch) { onChange(!checked) }
-            .padding(vertical = 12.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -377,30 +391,13 @@ internal fun SwitchRow(
                 fontWeight = FontWeight.SemiBold,
                 color = Premium.Ivory
             )
-            Text(
+            if (description.isNotBlank()) Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
                 color = Premium.IvoryDim
             )
-            Text(
-                text = if (checked) "مفعّل" else "معطّل",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (checked) Premium.Gold else Premium.IvoryDim
-            )
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Premium.Emerald950,
-                checkedTrackColor = Premium.Gold,
-                checkedBorderColor = Premium.Gold,
-                uncheckedThumbColor = Premium.IvoryDim,
-                uncheckedTrackColor = Premium.Emerald800,
-                uncheckedBorderColor = Premium.Gold.copy(alpha = 0.5f)
-            )
-        )
+        AppSwitch(checked, onChange)
     }
 }
 

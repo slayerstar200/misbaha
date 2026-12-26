@@ -55,7 +55,9 @@ data class PrayerDay(
     val date: LocalDate,
     val times: List<ZonedDateTime>,
     /** صحيح إن كانت الأوقات منقولة عن وزارة الأوقاف لا محسوبة */
-    val official: Boolean = false
+    val official: Boolean = false,
+    /** منقولة من جدول هسبريس */
+    val web: Boolean = false
 )
 
 object PrayerCities {
@@ -254,7 +256,7 @@ object PrayerCalc {
     private val CITY_HORIZON = mapOf("oujda" to 2.0)
 
     /** المدينة التي تُستعمل بياناتها: المختارة، أو أقرب مدينة لموقع GPS إن كان داخلها. */
-    private fun dataCityId(city: PrayerCity): String? {
+    internal fun dataCityId(city: PrayerCity): String? {
         if (city.id != "custom") return city.id
         val near = PrayerCities.nearest(city.lat, city.lng)
         val km = PrayerPlace.distanceKm(city.lat, city.lng, near.lat, near.lng)
@@ -298,6 +300,10 @@ object PrayerCalc {
         val official = if (useOfficial) dataId?.let { HabousData.times(it, date) } else null
         if (official != null) {
             return PrayerDay(date, official.map { date.atTime(it).atZone(zone) }, official = true)
+        }
+        val web = if (useOfficial) dataId?.let { HespressData.times(it, date) } else null
+        if (web != null) {
+            return PrayerDay(date, web.map { date.atTime(it).atZone(zone) }, web = true)
         }
         val noon = date.atTime(12, 0).atZone(zone)
         val tz = zone.rules.getOffset(noon.toInstant()).totalSeconds / 3600.0

@@ -134,28 +134,28 @@ private fun SettingsHome(state: AppState, onPage: (SettingsPage) -> Unit) {
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBottomInset.current).padding(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("الإعدادات", style = MaterialTheme.typography.headlineMedium)
-        NavGroup {
+        Text("الإعدادات", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        SettingsSection("الأذان") {
+            NavRow(Icons.Default.Notifications, null, "الأذان",
+                if (remember { AdhanStore(ctx).load().enabled }) "مفعّل" else "معطّل", last = true) { onPage(SettingsPage.ADHAN) }
+        }
+        SettingsSection("الموقع") {
             NavRow(Icons.Default.LocationOn, null, "الموقع والمدينة", ptName(city)) { onPage(SettingsPage.LOCATION) }
             NavRow(Icons.Default.Build, null, "طريقة الحساب", methodTitle(city.method)) { onPage(SettingsPage.METHOD) }
             NavRow(Icons.Default.Edit, null, "تصحيح المواقيت",
                 if (adjustOn) "مفعّل" else "معطّل", last = true) { onPage(SettingsPage.ADJUST) }
         }
-        NavGroup {
-            NavRow(Icons.Default.DateRange, null, "التاريخ والوقت", hijri) { onPage(SettingsPage.DATE) }
-            NavRow(null, "◐", "المظهر", theme, last = true) { onPage(SettingsPage.APPEARANCE) }
+        SettingsSection("المظهر") {
+            NavRow(null, "◐", "الثيم والزجاج", theme, last = true) { onPage(SettingsPage.APPEARANCE) }
         }
-        NavGroup {
-            NavRow(Icons.Default.Notifications, null, "الأذان",
-                if (remember { AdhanStore(ctx).load().enabled }) "مفعّل" else "معطّل", last = true) { onPage(SettingsPage.ADHAN) }
-        }
-        NavGroup {
+        SettingsSection("المسبحة") {
             NavRow(Icons.Default.AddCircle, null, "العدّاد",
                 "الاهتزاز والصوت والانتقال", last = true) { onPage(SettingsPage.COUNTER) }
         }
-        NavGroup {
+        SettingsSection("عام") {
+            NavRow(Icons.Default.DateRange, null, "التاريخ والوقت", hijri) { onPage(SettingsPage.DATE) }
             NavRow(Icons.Default.Lock, null, "البيانات والتطبيق",
                 "الخصوصية والمسح وحول", last = true) { onPage(SettingsPage.DATA) }
         }
@@ -163,37 +163,21 @@ private fun SettingsHome(state: AppState, onPage: (SettingsPage) -> Unit) {
 }
 
 @Composable
-private fun NavGroup(content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = AppTheme.colors.card,
-        border = BorderStroke(1.dp, AppTheme.colors.border),
-        modifier = Modifier.fillMaxWidth()
-    ) { Column(content = content) }
-}
-
-@Composable
 private fun NavRow(icon: ImageVector?, glyph: String?, title: String, value: String, last: Boolean = false, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(AppTheme.colors.accentStrong, AppTheme.colors.accent))),
-                contentAlignment = Alignment.Center
-            ) {
-                if (icon != null) Icon(icon, null, tint = AppTheme.colors.onAccent, modifier = Modifier.size(20.dp))
-                else Text(glyph ?: "", color = AppTheme.colors.onAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            }
+            SettingBadge(icon, glyph)
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = AppTheme.colors.text)
                 Text(value, fontSize = 13.sp, color = AppTheme.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Icon(Icons.Default.KeyboardArrowRight, null, tint = AppTheme.colors.textMuted, modifier = Modifier.graphicsLayer(scaleX = rtlSign()))
         }
-        if (!last) Box(Modifier.padding(start = 60.dp).fillMaxWidth().height(1.dp).background(AppTheme.colors.border))
+        if (!last) Box(Modifier.padding(start = 50.dp)) { RowDivider() }
     }
 }
 

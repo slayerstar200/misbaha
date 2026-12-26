@@ -91,14 +91,14 @@ fun PrayerAdjustSection() {
         Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("تشغيل التصحيح", Modifier.weight(1f))
-                Switch(checked = saved.enabled, onCheckedChange = { persist(saved.copy(enabled = it)) })
+                AppSwitch(saved.enabled) { persist(saved.copy(enabled = it)) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("تطبيق على كل الأيام")
                     Text("عند الإيقاف: اليوم فقط", fontSize = 12.sp)
                 }
-                Switch(checked = allDays, onCheckedChange = { allDays = it })
+                AppSwitch(allDays) { allDays = it }
             }
             if (expired) Text(
                 "انتهى تصحيح اليوم السابق. اضغط «حفظ» لتطبيقه اليوم.",

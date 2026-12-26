@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Vibreur (permission normale, sans demande à l'utilisateur).
-         Volontairement AUCUNE permission INTERNET : l'application ne peut pas communiquer. -->
+    <!-- INTERNET : uniquement pour télécharger les horaires depuis hespress.com (désactivable). -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- Localisation : uniquement pour le bouton « Détection automatique » de la ville
