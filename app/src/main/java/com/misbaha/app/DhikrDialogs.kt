@@ -55,9 +55,8 @@ fun DhikrPickerDialog(state: AppState, vm: MisbahaViewModel, onDismiss: () -> Un
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
-            border = BorderStroke(1.dp, Premium.Gold.copy(alpha = 0.6f))
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, AppTheme.colors.border)
         ) {
             Column(Modifier.padding(vertical = 16.dp)) {
                 Text(

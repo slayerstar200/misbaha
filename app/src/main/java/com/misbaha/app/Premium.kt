@@ -53,34 +53,34 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** الهوية البصرية : أخضر زمردي داكن، ذهبي فاخر، أبيض عاجي. */
+/** اختصارات لألوان الثيم النشط وفُرَشه المشتركة. */
 object Premium {
-    val Emerald950: Color get() = AppTheme.colors.onAccent
-    val Emerald900: Color get() = AppTheme.colors.cardAlt
-    val Emerald800: Color get() = AppTheme.colors.cardAlt
-    val Emerald700: Color get() = AppTheme.colors.card
-    val Emerald600: Color get() = AppTheme.colors.soft
+    val OnAccent: Color get() = AppTheme.colors.onAccent
+    val CardAlt: Color get() = AppTheme.colors.cardAlt
+    val Card: Color get() = AppTheme.colors.card
+    val Soft: Color get() = AppTheme.colors.soft
 
-    val Gold: Color get() = AppTheme.colors.accent
-    val GoldLight: Color get() = AppTheme.colors.accentStrong
-    val GoldDeep: Color get() = AppTheme.colors.accentDeep
+    val Accent: Color get() = AppTheme.colors.accent
+    val AccentStrong: Color get() = AppTheme.colors.accentStrong
+    val AccentDeep: Color get() = AppTheme.colors.accentDeep
 
-    val Ivory: Color get() = AppTheme.colors.text
-    val IvoryDim: Color get() = AppTheme.colors.textMuted
+    val Text: Color get() = AppTheme.colors.text
+    val TextMuted: Color get() = AppTheme.colors.textMuted
+    val Border: Color get() = AppTheme.colors.border
 
     val cardBrush: Brush
-        get() = Brush.linearGradient(listOf(Emerald700, Emerald800, Emerald900))
+        get() = Brush.linearGradient(listOf(Card, CardAlt, CardAlt))
 
     val goldBrush: Brush
-        get() = Brush.linearGradient(listOf(GoldDeep, GoldLight, Gold))
+        get() = Brush.linearGradient(listOf(AccentDeep, AccentStrong, Accent))
 
     val goldBorder: Brush
-        get() = Brush.linearGradient(listOf(Gold.copy(alpha = 0.95f), Gold.copy(alpha = 0.25f), GoldLight.copy(alpha = 0.85f)))
+        get() = Brush.linearGradient(listOf(Accent.copy(alpha = 0.95f), Accent.copy(alpha = 0.25f), AccentStrong.copy(alpha = 0.85f)))
 }
 
 /** زخرفة إسلامية هندسية خفيفة : نجوم ثمانية (مربّعان متداخلان) تتكرّر في شبكة. */
 fun Modifier.islamicPattern(
-    color: Color = Premium.Gold,
+    color: Color = Premium.Accent,
     alpha: Float = 0.07f,
     tile: Dp = 40.dp
 ): Modifier = drawBehind {
@@ -120,10 +120,12 @@ fun PremiumCard(
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val c = AppTheme.colors
     var m = modifier
+        .shadow(if (c.dark) 2.dp else 6.dp, shape, ambientColor = c.shadow.copy(alpha = 0.18f), spotColor = c.shadow.copy(alpha = 0.22f))
         .clip(shape)
-        .background(AppTheme.colors.card)
-        .border(width = 1.dp, color = Premium.Ivory.copy(alpha = 0.09f), shape = shape)
+        .background(c.card)
+        .border(width = 1.dp, color = c.border, shape = shape)
     if (onClick != null) {
         m = m.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
     }
@@ -146,12 +148,12 @@ fun OrnamentDivider(modifier: Modifier = Modifier) {
         val cx = size.width / 2f
         val gap = 10.dp.toPx()
         val fadeL = Brush.horizontalGradient(
-            listOf(Color.Transparent, Premium.Gold.copy(alpha = 0.7f)),
+            listOf(Color.Transparent, Premium.Accent.copy(alpha = 0.7f)),
             startX = 0f,
             endX = cx - gap
         )
         val fadeR = Brush.horizontalGradient(
-            listOf(Premium.Gold.copy(alpha = 0.7f), Color.Transparent),
+            listOf(Premium.Accent.copy(alpha = 0.7f), Color.Transparent),
             startX = cx + gap,
             endX = size.width
         )
@@ -160,7 +162,7 @@ fun OrnamentDivider(modifier: Modifier = Modifier) {
         val d = 3.5.dp.toPx()
         rotate(degrees = 45f, pivot = Offset(cx, cy)) {
             drawRect(
-                color = Premium.GoldLight,
+                color = Premium.AccentStrong,
                 topLeft = Offset(cx - d, cy - d),
                 size = Size(d * 2f, d * 2f)
             )
@@ -187,7 +189,7 @@ fun GoldProgressBar(progress: Float, modifier: Modifier = Modifier, barHeight: D
         val top = (size.height - h) / 2f
         val round = CornerRadius(h / 2f, h / 2f)
         drawRoundRect(
-            color = Premium.Ivory.copy(alpha = 0.12f),
+            color = Premium.Text.copy(alpha = 0.12f),
             topLeft = Offset(0f, top),
             size = Size(size.width, h),
             cornerRadius = round
@@ -198,13 +200,13 @@ fun GoldProgressBar(progress: Float, modifier: Modifier = Modifier, barHeight: D
             val pad = 3.dp.toPx()
             // توهّج
             drawRoundRect(
-                color = Premium.Gold.copy(alpha = 0.22f),
+                color = Premium.Accent.copy(alpha = 0.22f),
                 topLeft = Offset(x0 - pad, top - pad),
                 size = Size(w + pad * 2f, h + pad * 2f),
                 cornerRadius = CornerRadius((h + pad * 2f) / 2f, (h + pad * 2f) / 2f)
             )
             // التعبئة الذهبية
-            val colors = listOf(Premium.GoldDeep, Premium.Gold, Premium.GoldLight)
+            val colors = listOf(Premium.AccentDeep, Premium.Accent, Premium.AccentStrong)
             drawRoundRect(
                 brush = Brush.horizontalGradient(
                     colors = if (rtl) colors.reversed() else colors,
@@ -230,7 +232,7 @@ fun GoldProgressBar(progress: Float, modifier: Modifier = Modifier, barHeight: D
             val kc = Offset(kx, size.height / 2f)
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.9f), Premium.GoldLight.copy(alpha = 0.6f), Color.Transparent),
+                    colors = listOf(Color.White.copy(alpha = 0.9f), Premium.AccentStrong.copy(alpha = 0.6f), Color.Transparent),
                     center = kc,
                     radius = h * 1.2f
                 ),
@@ -248,14 +250,14 @@ fun GoldIconBadge(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 3
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(Premium.Gold.copy(alpha = 0.16f))
-            .border(1.dp, Premium.Gold.copy(alpha = 0.7f), CircleShape),
+            .background(Premium.Accent.copy(alpha = 0.16f))
+            .border(1.dp, Premium.Accent.copy(alpha = 0.7f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Premium.GoldLight,
+            tint = Premium.AccentStrong,
             modifier = Modifier.size(size * 0.55f)
         )
     }
@@ -280,7 +282,7 @@ fun StatCard(icon: ImageVector, label: String, value: String, modifier: Modifier
                 else -> 14.sp
             },
             fontWeight = FontWeight.Bold,
-            color = Premium.Ivory,
+            color = Premium.Text,
             maxLines = 1,
             overflow = TextOverflow.Clip,
             textAlign = TextAlign.Center
@@ -288,7 +290,7 @@ fun StatCard(icon: ImageVector, label: String, value: String, modifier: Modifier
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = Premium.IvoryDim,
+            color = Premium.TextMuted,
             maxLines = 1,
             textAlign = TextAlign.Center
         )
@@ -312,7 +314,7 @@ fun PremiumButton(
         label = "btnScale"
     )
     val shape = RoundedCornerShape(50)
-    val fg = if (filled) Premium.Emerald950 else Premium.Ivory
+    val fg = if (filled) Premium.OnAccent else Premium.Text
 
     Row(
         modifier = modifier
@@ -323,18 +325,18 @@ fun PremiumButton(
             .shadow(
                 elevation = if (pressed) 2.dp else 8.dp,
                 shape = shape,
-                ambientColor = Premium.Gold.copy(alpha = 0.3f),
-                spotColor = Premium.Gold.copy(alpha = 0.4f)
+                ambientColor = Premium.Accent.copy(alpha = 0.3f),
+                spotColor = Premium.Accent.copy(alpha = 0.4f)
             )
             .clip(shape)
             .background(
                 if (filled) Premium.goldBrush
-                else Brush.linearGradient(listOf(Premium.Emerald700, Premium.Emerald900))
+                else Brush.linearGradient(listOf(Premium.Card, Premium.CardAlt))
             )
             .background(if (pressed) Color.White.copy(alpha = 0.14f) else Color.Transparent)
             .border(
                 width = 1.dp,
-                color = if (filled) Premium.GoldLight else Premium.Gold.copy(alpha = 0.85f),
+                color = if (filled) Premium.AccentStrong else Premium.Accent.copy(alpha = 0.85f),
                 shape = shape
             )
             .clickable(

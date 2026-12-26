@@ -1,6 +1,14 @@
 package com.misbaha.app
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class ThemeMode { LIGHT, DARK }
+
+/**
+ * يقرأ الثيم المحفوظ. القيمة القديمة SYSTEM (أو الغائبة) تتحوّل مرة واحدة
+ * إلى مظهر الهاتف الحالي ثم تُحفظ كفاتح أو داكن.
+ */
+fun themeFrom(saved: String?, phoneDark: Boolean): ThemeMode =
+    ThemeMode.values().firstOrNull { it.name == saved }
+        ?: if (phoneDark) ThemeMode.DARK else ThemeMode.LIGHT
 
 /** Un ذكر avec son compteur. target = 0 signifie « sans limite ». */
 data class Dhikr(
@@ -23,7 +31,7 @@ data class Settings(
     val completionVibration: Boolean = true,
     val volumeKeys: Boolean = false,
     val keepScreenOn: Boolean = true,
-    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val theme: ThemeMode = ThemeMode.LIGHT,
     /** نقرة صوتية قصيرة عند كل ضغطة */
     val clickSound: Boolean = true,
     /** الانتقال تلقائياً إلى الذكر التالي عند إتمام العدد */

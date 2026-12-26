@@ -22,7 +22,7 @@ import com.misbaha.app.qibla.domain.QiblaState
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val Green = Color(0xFF22C55E)
+private val Green: Color get() = AppTheme.colors.success
 private val Pink: Color get() = AppTheme.colors.accentStrong
 private val Beam: Color get() = AppTheme.colors.accent
 private val Ink: Color get() = AppTheme.colors.textMuted
@@ -51,7 +51,7 @@ fun QiblaIndicatorView(heading: Float, qibla: Float, state: QiblaState, frozen: 
         }
 
         // الإطار (ثابت)
-        for (i in 6 downTo 1) drawCircle(Color.White.copy(alpha = 0.012f), r * (1f + i * 0.022f), c)
+        for (i in 6 downTo 1) drawCircle(AppTheme.colors.accent.copy(alpha = 0.012f), r * (1f + i * 0.022f), c)
         drawCircle(AppTheme.colors.border, r, c)
         drawCircle(AppTheme.colors.card, r * 0.95f, c)
         drawCircle(AppTheme.colors.soft, r * 0.86f, c)
@@ -130,6 +130,6 @@ private fun DrawScope.kaaba(c: Offset, r: Float) {
     face(lerp(AppTheme.colors.accent, Color.Black, 0.6f), listOf(p(0f, -0.19f), p(0.17f, -0.11f), p(0f, -0.03f), p(-0.17f, -0.11f)))
     face(lerp(AppTheme.colors.accent, Color.Black, 0.4f), listOf(p(-0.17f, -0.11f), p(0f, -0.03f), p(0f, 0.18f), p(-0.165f, 0.11f)))
     face(lerp(AppTheme.colors.accent, Color.Black, 0.2f), listOf(p(0.17f, -0.11f), p(0f, -0.03f), p(0f, 0.18f), p(0.165f, 0.11f)))
-    face(Color(0xFFFFD27F), listOf(p(-0.169f, -0.06f), p(0f, 0.02f), p(0f, 0.06f), p(-0.168f, -0.02f)))
-    face(Color(0xFFFFDC96), listOf(p(0.169f, -0.06f), p(0f, 0.02f), p(0f, 0.06f), p(0.168f, -0.02f)))
+    face(lerp(AppTheme.colors.accent, Color.White, 0.55f), listOf(p(-0.169f, -0.06f), p(0f, 0.02f), p(0f, 0.06f), p(-0.168f, -0.02f)))
+    face(lerp(AppTheme.colors.accent, Color.White, 0.65f), listOf(p(0.169f, -0.06f), p(0f, 0.02f), p(0f, 0.06f), p(0.168f, -0.02f)))
 }

@@ -148,15 +148,15 @@ private fun AdhkarHome(state: AppState, onOpen: (String) -> Unit) {
         item {
             PremiumCard(Modifier.fillMaxWidth(), onClick = { onOpen(FAV) }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    StarBadge { Icon(Icons.Default.Favorite, null, tint = Premium.Emerald950, modifier = Modifier.size(22.dp)) }
+                    StarBadge { Icon(Icons.Default.Favorite, null, tint = Premium.OnAccent, modifier = Modifier.size(22.dp)) }
                     Column(Modifier.weight(1f)) {
-                        Text("المفضلة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Premium.Ivory)
+                        Text("المفضلة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Premium.Text)
                         Text(
                             if (state.favorites.isEmpty()) "أضف أذكارك المحببة من أي تصنيف" else "${num(state.favorites.size)} ذكراً محفوظاً",
-                            fontSize = 12.sp, color = Premium.IvoryDim
+                            fontSize = 12.sp, color = Premium.TextMuted
                         )
                     }
-                    Text("‹", color = Premium.GoldLight, fontSize = 26.sp)
+                    Text("‹", color = Premium.AccentStrong, fontSize = 26.sp)
                 }
             }
         }
@@ -166,10 +166,10 @@ private fun AdhkarHome(state: AppState, onOpen: (String) -> Unit) {
             val done = doneOf(list)
             PremiumCard(Modifier.fillMaxWidth(), onClick = { onOpen(cat.id) }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    StarBadge { Text(num(CATS.indexOf(cat) + 1), color = Premium.Emerald950, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) }
+                    StarBadge { Text(num(CATS.indexOf(cat) + 1), color = Premium.OnAccent, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) }
                     Column(Modifier.weight(1f)) {
-                        Text(cat.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Premium.Ivory)
-                        Text(cat.subtitle, fontSize = 12.sp, color = Premium.IvoryDim)
+                        Text(cat.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Premium.Text)
+                        Text(cat.subtitle, fontSize = 12.sp, color = Premium.TextMuted)
                         Spacer(Modifier.height(8.dp))
                         GoldProgressBar(
                             progress = if (total == 0) 0f else done.toFloat() / total,
@@ -178,10 +178,10 @@ private fun AdhkarHome(state: AppState, onOpen: (String) -> Unit) {
                         )
                         Text(
                             "${num(list.size)} ذكراً، المكتمل منها ${num(done)}",
-                            fontSize = 11.sp, color = Premium.IvoryDim, modifier = Modifier.padding(top = 4.dp)
+                            fontSize = 11.sp, color = Premium.TextMuted, modifier = Modifier.padding(top = 4.dp)
                         )
                     }
-                    Text("‹", color = Premium.GoldLight, fontSize = 26.sp)
+                    Text("‹", color = Premium.AccentStrong, fontSize = 26.sp)
                 }
             }
         }
@@ -280,16 +280,16 @@ private fun DhikrItemCard(d: Dhikr, favorite: Boolean, onStart: () -> Unit, onFa
                 Icon(
                     if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                     contentDescription = if (favorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
-                    tint = if (favorite) Premium.Gold else Premium.IvoryDim
+                    tint = if (favorite) Premium.Accent else Premium.TextMuted
                 )
             }
         }
         if (d.note.isNotBlank()) {
-            Text(d.note, fontSize = 12.sp, color = Premium.GoldLight, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 6.dp))
+            Text(d.note, fontSize = 12.sp, color = Premium.AccentStrong, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 6.dp))
         }
         Text(
             text = d.text,
-            color = Premium.Ivory,
+            color = Premium.Text,
             fontFamily = FontFamily.Serif,
             fontSize = 22.sp,
             lineHeight = 41.sp,
@@ -299,7 +299,7 @@ private fun DhikrItemCard(d: Dhikr, favorite: Boolean, onStart: () -> Unit, onFa
         if (d.source.isNotBlank()) {
             Text(
                 text = "المصدر: ${d.source}",
-                fontSize = 12.sp, lineHeight = 18.sp, color = Premium.GoldLight,
+                fontSize = 12.sp, lineHeight = 18.sp, color = Premium.AccentStrong,
                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp)
             )
         }
@@ -307,14 +307,14 @@ private fun DhikrItemCard(d: Dhikr, favorite: Boolean, onStart: () -> Unit, onFa
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.width(78.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (finished) {
-                    Icon(Icons.Default.Check, null, tint = Premium.Gold, modifier = Modifier.size(26.dp))
-                    Text("تمّ", fontSize = 12.sp, color = Premium.Gold, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Default.Check, null, tint = Premium.Accent, modifier = Modifier.size(26.dp))
+                    Text("تمّ", fontSize = 12.sp, color = Premium.Accent, fontWeight = FontWeight.Bold)
                 } else {
                     Text(
                         if (d.target > 0) "${num(d.count)}/${num(d.target)}" else num(d.count),
-                        color = Premium.GoldLight, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold
+                        color = Premium.AccentStrong, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold
                     )
-                    if (d.rounds > 0) Text("جولات ${num(d.rounds)}", fontSize = 10.sp, color = Premium.IvoryDim)
+                    if (d.rounds > 0) Text("جولات ${num(d.rounds)}", fontSize = 10.sp, color = Premium.TextMuted)
                 }
             }
             PremiumButton(
@@ -325,7 +325,7 @@ private fun DhikrItemCard(d: Dhikr, favorite: Boolean, onStart: () -> Unit, onFa
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = onReset) {
-                Icon(Icons.Default.Refresh, contentDescription = "إعادة العدّاد", tint = Premium.IvoryDim)
+                Icon(Icons.Default.Refresh, contentDescription = "إعادة العدّاد", tint = Premium.TextMuted)
             }
         }
     }
@@ -351,22 +351,22 @@ private fun TasbihDialog(
     val finished = d.target > 0 && d.count >= d.target
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Premium.Emerald950.copy(alpha = 0.94f)).padding(16.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(AppTheme.colors.background.copy(alpha = 0.97f)).padding(16.dp), contentAlignment = Alignment.Center) {
             PremiumCard(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Pill("${num(index + 1)} من ${num(items.size)}")
                     Spacer(Modifier.weight(1f))
-                    IconButton(onClick = onClose) { Icon(Icons.Default.Close, "إغلاق", tint = Premium.IvoryDim) }
+                    IconButton(onClick = onClose) { Icon(Icons.Default.Close, "إغلاق", tint = Premium.TextMuted) }
                 }
                 Box(Modifier.heightIn(max = 170.dp).verticalScroll(rememberScrollState())) {
                     Text(
-                        d.text, color = Premium.Ivory, fontFamily = FontFamily.Serif,
+                        d.text, color = Premium.Text, fontFamily = FontFamily.Serif,
                         fontSize = 20.sp, lineHeight = 36.sp, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
                 if (d.source.isNotBlank()) {
-                    Text("المصدر: ${d.source}", fontSize = 11.sp, color = Premium.GoldLight, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                    Text("المصدر: ${d.source}", fontSize = 11.sp, color = Premium.AccentStrong, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
                 }
                 Spacer(Modifier.height(14.dp))
                 Box(
@@ -383,27 +383,27 @@ private fun TasbihDialog(
                         val sw = 14.dp.toPx()
                         val topLeft = Offset(sw / 2, sw / 2)
                         val arc = Size(size.width - sw, size.height - sw)
-                        drawArc(Premium.Gold.copy(alpha = 0.2f), 0f, 360f, false, topLeft, arc, style = Stroke(sw, cap = StrokeCap.Round))
+                        drawArc(Premium.Accent.copy(alpha = 0.2f), 0f, 360f, false, topLeft, arc, style = Stroke(sw, cap = StrokeCap.Round))
                         if (progress > 0f) {
                             drawArc(Premium.goldBrush, -90f, 360f * progress, false, topLeft, arc, style = Stroke(sw, cap = StrokeCap.Round))
                         }
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(num(d.count), color = Premium.GoldLight, fontSize = 58.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(num(d.count), color = Premium.AccentStrong, fontSize = 58.sp, fontWeight = FontWeight.ExtraBold)
                         Text(
                             when {
                                 finished -> "تمّ، المس لجولة جديدة"
                                 d.target > 0 -> "من ${num(d.target)}"
                                 else -> "المس للتسبيح"
                             },
-                            fontSize = 12.sp, color = Premium.IvoryDim
+                            fontSize = 12.sp, color = Premium.TextMuted
                         )
                     }
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     GlyphButton("›", enabled = index > 0) { onChange(items[index - 1].id) }
-                    IconButton(onClick = { vm.resetItem(d.id) }) { Icon(Icons.Default.Refresh, "إعادة العدّاد", tint = Premium.IvoryDim) }
+                    IconButton(onClick = { vm.resetItem(d.id) }) { Icon(Icons.Default.Refresh, "إعادة العدّاد", tint = Premium.TextMuted) }
                     GlyphButton("‹", enabled = index < items.size - 1) { onChange(items[index + 1].id) }
                 }
             }
@@ -437,11 +437,11 @@ private fun StarBadge(content: @Composable () -> Unit) {
 @Composable
 private fun Pill(text: String) {
     Text(
-        text, color = Premium.GoldLight, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+        text, color = Premium.AccentStrong, fontSize = 12.sp, fontWeight = FontWeight.Medium,
         modifier = Modifier
             .clip(CircleShape)
-            .background(Premium.Gold.copy(alpha = 0.16f))
-            .border(1.dp, Premium.Gold.copy(alpha = 0.4f), CircleShape)
+            .background(Premium.Accent.copy(alpha = 0.16f))
+            .border(1.dp, Premium.Accent.copy(alpha = 0.4f), CircleShape)
             .padding(horizontal = 12.dp, vertical = 4.dp)
     )
 }
@@ -452,11 +452,11 @@ private fun GlyphButton(glyph: String, enabled: Boolean = true, onClick: () -> U
         Modifier
             .size(44.dp)
             .clip(CircleShape)
-            .background(Premium.Gold.copy(alpha = if (enabled) 0.2f else 0.06f))
-            .border(1.dp, Premium.Gold.copy(alpha = if (enabled) 0.55f else 0.2f), CircleShape)
+            .background(Premium.Accent.copy(alpha = if (enabled) 0.2f else 0.06f))
+            .border(1.dp, Premium.Accent.copy(alpha = if (enabled) 0.55f else 0.2f), CircleShape)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(glyph, color = if (enabled) Premium.GoldLight else Premium.IvoryDim.copy(alpha = 0.4f), fontSize = 24.sp)
+        Text(glyph, color = if (enabled) Premium.AccentStrong else Premium.TextMuted.copy(alpha = 0.4f), fontSize = 24.sp)
     }
 }

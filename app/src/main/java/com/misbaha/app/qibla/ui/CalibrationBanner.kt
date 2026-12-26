@@ -9,14 +9,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import com.misbaha.app.AppTheme
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun CalibrationBanner() {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFF9800).copy(alpha = 0.18f)).padding(14.dp)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AppTheme.colors.warning.copy(alpha = 0.14f)).padding(14.dp)
     ) {
-        Text("⚠ حرّك الهاتف على شكل 8 لمعايرة البوصلة", color = Color(0xFFE65100))
+        Text("⚠ حرّك الهاتف على شكل 8 لمعايرة البوصلة", color = AppTheme.colors.warning)
     }
 }

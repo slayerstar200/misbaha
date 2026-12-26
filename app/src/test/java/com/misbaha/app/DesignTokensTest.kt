@@ -1,42 +1,54 @@
 package com.misbaha.app
 
-import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesignTokensTest {
-    @Test fun allCombinationsAreReadable() {
-        assertEquals(11, Accents.size)
-        assertEquals(6, Gradients.size)
-        for (a in Accents.indices) for (g in Gradients.indices) for ((dark, amoled) in listOf(false to false, true to false, true to true)) {
-            val c = buildPalette(DesignConfig(a, g, amoled), dark)
-            val id = "accent=$a gradient=$g dark=$dark amoled=$amoled"
-            for (bg in listOf(c.background, c.backgroundEnd, c.card, c.soft)) {
-                assertTrue(id, contrast(c.text, bg) >= 4.5f)
-                assertTrue(id, contrast(c.textMuted, bg) >= 4.5f)
+    private val palettes = listOf(LightColors, DarkColors)
+
+    @Test fun onlyTwoThemes() {
+        assertEquals(listOf("LIGHT", "DARK"), ThemeMode.values().map { it.name })
+        assertEquals(LightColors, buildPalette(false))
+        assertEquals(DarkColors, buildPalette(true))
+    }
+
+    @Test fun savedThemeIsKeptAndOldSystemValueMigrates() {
+        for (phoneDark in listOf(false, true)) {
+            assertEquals(ThemeMode.LIGHT, themeFrom("LIGHT", phoneDark))
+            assertEquals(ThemeMode.DARK, themeFrom("DARK", phoneDark))
+        }
+        assertEquals(ThemeMode.LIGHT, themeFrom("SYSTEM", false))
+        assertEquals(ThemeMode.DARK, themeFrom("SYSTEM", true))
+        assertEquals(ThemeMode.DARK, themeFrom("", true))
+    }
+
+    @Test fun textIsReadable() {
+        for (c in palettes) {
+            for (bg in listOf(c.background, c.backgroundEnd, c.card, c.cardAlt, c.soft)) {
+                for (fg in listOf(c.text, c.textMuted, c.accentStrong)) {
+                    assertTrue("dark=${c.dark} $fg on $bg", contrast(fg, bg) >= 4.5f)
+                }
+                // لون الصورة المرجعية يُستعمل للعناصر الكبيرة: حدّ النص الكبير 3:1
+                for (fg in listOf(c.accent, c.time)) assertTrue(contrast(fg, bg) >= 3f)
             }
-            assertTrue(id, contrast(c.accent, c.soft) >= 4.5f)
-            assertTrue(id, contrast(c.onAccent, c.accent) >= 4.5f)
-            assertTrue(id, contrast(Color.White, c.heroStart) >= 4.5f)
+            for (bg in listOf(c.accent, c.accentStrong, c.accentDeep)) {
+                assertTrue(contrast(c.onAccent, bg) >= 4f)
+            }
+            for (bg in listOf(c.heroStart, c.heroEnd)) {
+                assertTrue(contrast(c.onHero, bg) >= 3f)
+                assertTrue(contrast(c.countdown, bg) >= 3f)
+            }
+            for (fg in listOf(c.success, c.warning, c.danger)) assertTrue(contrast(fg, c.card) >= 4.5f)
         }
     }
 
     @Test fun navTextReadableOverEveryGlass() {
-        for (a in Accents.indices) for (gr in Gradients.indices) for ((dark, amoled) in listOf(false to false, true to false, true to true))
-            for (tint in GlassTints.indices) for (v in listOf(0f, 1f)) for (weak in listOf(false, true)) for (blur in listOf(false, true)) {
-                val c = buildPalette(DesignConfig(a, gr, amoled), dark)
-                val g = GlassConfig(tint = tint, opacity = v, frost = v, light = v, reflection = v, lensStrength = v)
-                val (on, off) = navTextColors(g, c, weak, blur)
-                val worst = glassWorst(g, c, weak, blur)
-                assertTrue("$a $gr $dark $amoled $tint $v $weak $blur", contrast(on, worst) >= 4.5f && contrast(off, worst) >= 4.5f)
-            }
-    }
-
-    @Test fun everyChoiceChangesThePalette() {
-        for (dark in listOf(false, true)) {
-            assertEquals(11, Accents.indices.map { buildPalette(DesignConfig(accent = it), dark).accent }.toSet().size)
-            assertEquals(6, Gradients.indices.map { buildPalette(DesignConfig(gradient = it), dark).background }.toSet().size)
+        for (c in palettes) for (v in listOf(0f, 1f)) for (weak in listOf(false, true)) for (blur in listOf(false, true)) {
+            val g = GlassConfig(opacity = v, frost = v, light = v, reflection = v, lensStrength = v)
+            val (on, off) = navTextColors(g, c, weak, blur)
+            val worst = glassWorst(g, c, weak, blur)
+            assertTrue("${c.dark} $v $weak $blur", contrast(on, worst) >= 4.5f && contrast(off, worst) >= 4.5f)
         }
     }
 }

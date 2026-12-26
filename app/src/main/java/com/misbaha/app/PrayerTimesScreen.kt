@@ -7,15 +7,18 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.State
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -55,15 +58,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
-import android.app.Activity
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -124,7 +122,7 @@ class PrayerPrefs(context: Context) {
     }
 }
 
-// ألوان الواجهة (أبيض / بنفسجي / رمادي) كما في الصورة المرجعية
+// اختصارات لألوان الثيم النشط
 private val PtBg: Color get() = AppTheme.colors.background
 private val PtCard: Color get() = AppTheme.colors.card
 private val PtBorder: Color get() = AppTheme.colors.border
@@ -177,16 +175,6 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
     // غير محفوظ عمداً: الصفحة تبدأ من الأعلى عند كل فتح، فتظهر بطاقة العدّاد كاملة
     val scroll = remember { ScrollState(0) }
 
-    // خلفية هذه الصفحة فاتحة دائماً: أيقونات شريط الحالة داكنة هنا فقط، ثم تُستعاد عند الخروج
-    val view = LocalView.current
-    DisposableEffect(view) {
-        val window = (view.context as? Activity)?.window
-        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
-        val wasLight = bars?.isAppearanceLightStatusBars
-        bars?.isAppearanceLightStatusBars = true
-        onDispose { if (wasLight != null) bars?.isAppearanceLightStatusBars = wasLight }
-    }
-
     // تُقرأ المدينة من التفضيلات عند تغيّرها فقط (لا كل ثانية)
     val city = remember(cityId, showCities) {
         (if (cityId == "custom") prefs.customCity() else PrayerCities.byId(cityId))
@@ -223,7 +211,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
     val gMonthName = Fmt.gregMonth(selected.monthValue)
 
     val names = PtNamesAr
-    val countdownLabel = if (next.index == 1) "الوقت المتبقي للشروق" else "الوقت المتبقي لأذان ${names[next.index]}"
+    val countdownLabel = if (next.index == 1) "باقي للشروق" else "باقي لأذان ${names[next.index]}"
     val nextLine = names[next.index] + "  ·  " +
         Fmt.time(next.time.hour, next.time.minute, use24h) +
         if (next.isTomorrow) "  ·  " + "غداً" else ""
@@ -267,104 +255,63 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                         .fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // الموقع الحالي: عنصر صغير أعلى الصفحة (أيقونة + المدينة والدولة فقط؛ الإحداثيات داخلية وتظهر في الإعدادات)
-                    PtLocationChip(
-                        name = cityName,
-                        description = "تغيير المدينة",
-                        onClick = { showCities = true }
-                    )
+                    PtCityCard(name = cityName, onClick = { showCities = true })
 
-                    // بطاقة العدّاد التنازلي للصلاة القادمة
-                    val heroShape = RoundedCornerShape(26.dp)
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .shadow(
-                                8.dp, heroShape,
-                                ambientColor = PtPrimary.copy(alpha = 0.3f),
-                                spotColor = PtPrimary.copy(alpha = 0.4f)
-                            )
-                            .clip(heroShape)
-                            .background(Brush.linearGradient(listOf(AppTheme.colors.heroStart, AppTheme.colors.heroEnd)))
-                            .padding(vertical = 12.dp, horizontal = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = countdownLabel,
-                            fontSize = if (compact) 14.sp else 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White.copy(alpha = 0.92f),
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        PtFitText(
-                            text = timer,
-                            baseSp = if (compact) 38f else 46f,
-                            color = Color.White,
-                            weight = FontWeight.Bold,
-                            ltr = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Text(
-                            text = nextLine,
-                            fontSize = if (compact) 14.sp else 16.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.White.copy(alpha = 0.92f),
-                            textAlign = TextAlign.Center
-                        )
-                    }
-
-                    // بطاقة التاريخ: أسطر أفقية، والسهمان على الجانبين
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .shadow(2.dp, RoundedCornerShape(22.dp))
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(PtCard)
-                            .padding(horizontal = 4.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        PtArrow(
-                            pointsLeft = false,
-                            description = "اليوم السابق"
-                        ) { offset -= 1 }
-                        val hijriLine = hDay.toString() + " " + hMonthName + " " +
-                            hYear.toString() + " هـ"
-                        val gregLine = selected.dayOfMonth.toString() + " " + gMonthName + " " +
-                            selected.year.toString() + " م"
-                        Crossfade(
-                            targetState = Triple(dayName, hijriLine, gregLine),
-                            modifier = Modifier.weight(1f),
-                            label = "date"
-                        ) { (day, h, g) ->
-                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                PtFitText(day, if (compact) 22f else 26f, PtPrimary, FontWeight.Bold, Modifier.fillMaxWidth())
-                                PtFitText(h, 16f, PtText, FontWeight.SemiBold, Modifier.fillMaxWidth())
-                                PtFitText(g, 13f, PtGray, FontWeight.Medium, Modifier.fillMaxWidth())
+                    PtRosnama {
+                        // السنة الهجرية، اسم اليوم، السنة الميلادية (من اليمين)
+                        PtRow(104) {
+                            PtSideYear(hYear.toString())
+                            PtVLine()
+                            Box(Modifier.weight(1f).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+                                Text(
+                                    dayName, color = PtPrimary, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+                                    fontSize = if (compact) 38.sp else 46.sp, maxLines = 1, softWrap = false
+                                )
                             }
+                            PtVLine()
+                            PtSideYear(selected.year.toString())
                         }
-                        PtArrow(
-                            pointsLeft = true,
-                            description = "اليوم التالي"
-                        ) { offset += 1 }
-                    }
-
-                    // المواقيت الستة: شبكة 3 × 2، ويبدأ الترتيب من اليمين في العربية
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (row in 0 until 2) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                for (col in 0 until 3) {
-                                    val i = row * 3 + col
-                                    val t = selectedDay.times[i]
-                                    PtTimeCell(
-                                        name = names[i],
-                                        time = Fmt.clock(t.hour, t.minute, use24h),
-                                        suffix = if (use24h) null else Fmt.meridiem(t.hour),
-                                        highlighted = isToday && !next.isTomorrow && i == next.index,
-                                        compact = compact,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
+                        PtTableLine()
+                        PtRow(48) {
+                            PtFitText(hMonthName, 20f, PtText, FontWeight.Bold, Modifier.weight(1f))
+                            PtVLine()
+                            PtFitText(gMonthName, 20f, PtText, FontWeight.Bold, Modifier.weight(1f))
+                        }
+                        PtTableLine()
+                        PtRow(76) {
+                            PtArrow(pointsLeft = false, description = "اليوم السابق") { offset -= 1 }
+                            PtFitText(hDay.toString(), 48f, PtPrimary, FontWeight.Bold, Modifier.weight(1f), ltr = true)
+                            PtVLine()
+                            PtFitText(selected.dayOfMonth.toString(), 48f, PtPrimary, FontWeight.Bold, Modifier.weight(1f), ltr = true)
+                            PtArrow(pointsLeft = true, description = "اليوم التالي") { offset += 1 }
+                        }
+                        PtTableLine()
+                        // العدّ التنازلي للصلاة القادمة
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .background(AppTheme.colors.heroStart)
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                PtFitText(countdownLabel, 18f, AppTheme.colors.onHero, FontWeight.Bold, Modifier.weight(1.8f))
+                                PtFitText(timer, 22f, AppTheme.colors.countdown, FontWeight.Bold, Modifier.weight(1f), ltr = true)
+                            }
+                            if (next.isTomorrow || !isToday) Text(nextLine, fontSize = 12.sp, color = PtGray)
+                        }
+                        PtTableLine()
+                        // المواقيت الستة في صف واحد
+                        Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            for (i in 0 until 6) {
+                                val t = selectedDay.times[i]
+                                PtTimeCell(
+                                    name = names[i],
+                                    time = Fmt.clock(t.hour, t.minute, use24h),
+                                    suffix = if (use24h) null else Fmt.meridiem(t.hour),
+                                    highlighted = isToday && !next.isTomorrow && i == next.index,
+                                    compact = compact,
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
                     }
@@ -437,36 +384,60 @@ private fun PtChip(text: String, onClick: () -> Unit, modifier: Modifier = Modif
     )
 }
 
-/** عنصر الموقع: صغير وأنيق. الاسم بخط أكبر والإحداثيات تحته بخط أصغر وباتجاه LTR ثابت. */
+/** بطاقة المدينة الحالية؛ الضغط يفتح اختيار المدينة. */
 @Composable
-private fun PtLocationChip(name: String, description: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
-    Row(
-        modifier = Modifier
-            .clip(shape)
-            .background(PtCard)
-            .border(1.5.dp, PtBorder, shape)
-            .clickable(onClickLabel = description, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Default.LocationOn,
-            contentDescription = null,
-            tint = PtPrimary,
-            modifier = Modifier.size(20.dp)
-        )
-        Column(Modifier.weight(1f, fill = false)) {
-            Text(
-                text = name,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = PtPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+private fun PtCityCard(name: String, onClick: () -> Unit) {
+    PremiumCard(Modifier.fillMaxWidth(), onClick = onClick, onClickLabel = "تغيير المدينة") {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("مدينتك الحالية", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = PtText)
+            Text(name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PtPrimary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text("⋮", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = PtPrimary)
+        }
+    }
+}
+
+/** بطاقة الروزنامة: عنوان، جدول بإطار، وطبقتان أسفلها كأوراق التقويم. */
+@Composable
+private fun PtRosnama(content: @Composable ColumnScope.() -> Unit) {
+    val frame = RoundedCornerShape(16.dp)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        PremiumCard(Modifier.fillMaxWidth(), pattern = false, contentPadding = PaddingValues(8.dp)) {
+            Text("الروزنامة", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = PtText,
+                modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 10.dp))
+            Column(Modifier.fillMaxWidth().clip(frame).border(1.5.dp, PtBorder, frame), content = content)
+        }
+        for ((inset, alpha) in listOf(6 to 1f, 12 to 0.6f)) {
+            Box(
+                Modifier.fillMaxWidth().padding(horizontal = inset.dp).height(5.dp)
+                    .clip(RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp))
+                    .background(AppTheme.colors.stack.copy(alpha = alpha))
             )
         }
+    }
+}
+
+@Composable
+private fun PtRow(height: Int, content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().height(height.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+}
+
+@Composable
+private fun PtTableLine() {
+    Box(Modifier.fillMaxWidth().height(1.5.dp).background(PtBorder))
+}
+
+@Composable
+private fun PtVLine() {
+    Box(Modifier.width(1.5.dp).fillMaxHeight().background(PtBorder))
+}
+
+/** السنة مكتوبة رأسياً على جانبي اسم اليوم. */
+@Composable
+private fun PtSideYear(year: String) {
+    Box(Modifier.width(58.dp), contentAlignment = Alignment.Center) {
+        Text(year, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = PtText,
+            maxLines = 1, softWrap = false, modifier = Modifier.rotate(90f))
     }
 }
 
@@ -513,14 +484,15 @@ private fun PtArrow(pointsLeft: Boolean, description: String, onClick: () -> Uni
             .clickable(onClickLabel = description, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
+        val arrow = if (AppTheme.colors.dark) PtText else AppTheme.colors.stack
         Canvas(Modifier.size(20.dp)) {
             val w = size.width
             val h = size.height
             val tip = if (pointsLeft) w * 0.25f else w * 0.75f
             val tail = if (pointsLeft) w * 0.75f else w * 0.25f
             val stroke = 3.dp.toPx()
-            drawLine(PtPrimary, Offset(tail, h * 0.1f), Offset(tip, h * 0.5f), strokeWidth = stroke, cap = StrokeCap.Round)
-            drawLine(PtPrimary, Offset(tail, h * 0.9f), Offset(tip, h * 0.5f), strokeWidth = stroke, cap = StrokeCap.Round)
+            drawLine(arrow, Offset(tail, h * 0.1f), Offset(tip, h * 0.5f), strokeWidth = stroke, cap = StrokeCap.Round)
+            drawLine(arrow, Offset(tail, h * 0.9f), Offset(tip, h * 0.5f), strokeWidth = stroke, cap = StrokeCap.Round)
         }
     }
 }
@@ -535,13 +507,12 @@ private fun PtTimeCell(
     compact: Boolean,
     modifier: Modifier
 ) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(12.dp)
     Column(
         modifier
-            .shadow(if (highlighted) 4.dp else 1.dp, shape)
             .clip(shape)
-            .background(if (highlighted) PtSoft else PtCard)
-            .border(1.5.dp, if (highlighted) PtPrimary else Color.Transparent, shape)
+            .background(if (highlighted) PtSoft else Color.Transparent)
+            .border(1.5.dp, if (highlighted) PtBorder else Color.Transparent, shape)
             .heightIn(min = 68.dp)
             .padding(vertical = 8.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -550,14 +521,14 @@ private fun PtTimeCell(
         PtFitText(
             text = name,
             baseSp = if (compact) 12f else 14f,
-            color = if (highlighted) PtPrimaryDark else PtGray,
+            color = if (highlighted) PtText else PtGray,
             weight = FontWeight.SemiBold,
             modifier = Modifier.fillMaxWidth()
         )
         PtFitText(
             text = time,
             baseSp = if (compact) 19f else 22f,
-            color = if (highlighted) PtPrimaryDark else PtText,
+            color = if (highlighted) AppTheme.colors.time else PtText,
             weight = FontWeight.Bold,
             ltr = true,
             modifier = Modifier.fillMaxWidth()

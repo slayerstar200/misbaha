@@ -2,7 +2,6 @@ package com.misbaha.app
 
 import android.os.Build
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -13,25 +12,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-/** محرر المظهر: مسودة تُعاين فوراً ولا تُطبّق إلا بالحفظ. */
+/** المظهر: الثيم (فاتح/داكن) يُطبَّق فوراً؛ إعدادات الزجاج مسودة تُعاين ولا تُطبَّق إلا بالحفظ. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DesignEditor(mode: ThemeMode, systemDark: Boolean, onSaveMode: (ThemeMode) -> Unit) {
+fun DesignEditor(mode: ThemeMode, onModeChange: (ThemeMode) -> Unit) {
     val ctx = LocalContext.current
     var d by remember { mutableStateOf(AppTheme.design) }
-    var m by remember { mutableStateOf(mode) }
-    val dark = m == ThemeMode.DARK || (m == ThemeMode.SYSTEM && systemDark)
-    val c = buildPalette(d, dark)
+    val c = AppTheme.colors
     val g = d.glass
     fun glass(x: GlassConfig) { d = d.copy(glass = x) }
     var previewTab by remember { mutableIntStateOf(1) }
     val weak = g.autoReduce && isWeakDevice(ctx)
     val (navOn, navOff) = navTextColors(g, c, weak, realBlurActive(g))
     val backdrop = remember { Backdrop() }
+
+    @Composable
+    fun chips(labels: List<String>, selected: Int, on: (Int) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        labels.forEachIndexed { i, t -> FilterChip(selected == i, { on(i) }, { Text(t) }) }
+    }
+
+    SettingsSection("الثيم") {
+        val modes = ThemeMode.values()
+        chips(listOf("فاتح", "داكن"), modes.indexOf(mode)) { onModeChange(modes[it]) }
+    }
 
     // المعاينة: الشريط يطفو فوق المحتوى ليظهر التمويه
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))) {
@@ -56,25 +61,10 @@ fun DesignEditor(mode: ThemeMode, systemDark: Boolean, onSaveMode: (ThemeMode) -
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button({ DesignStore(ctx).save(d); AppTheme.design = d; onSaveMode(m) }, Modifier.weight(1f)) { Text("حفظ") }
-        OutlinedButton({ d = DesignConfig(); m = ThemeMode.SYSTEM }) { Text("الافتراضي") }
+        Button({ DesignStore(ctx).save(d); AppTheme.design = d }, Modifier.weight(1f)) { Text("حفظ الزجاج") }
+        OutlinedButton({ d = DesignConfig() }) { Text("الافتراضي") }
     }
 
-    @Composable
-    fun chips(labels: List<String>, selected: Int, on: (Int) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        labels.forEachIndexed { i, t -> FilterChip(selected == i, { on(i) }, { Text(t) }) }
-    }
-    @Composable
-    fun swatches(list: List<Swatch>, selected: Int, on: (Int) -> Unit) {
-        Text(list.getOrElse(selected) { list[0] }.name)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            list.forEachIndexed { i, s ->
-                Box(Modifier.size(44.dp).clip(CircleShape).background(s.color)
-                    .border(if (selected == i) 4.dp else 0.dp, if (selected == i) MaterialTheme.colorScheme.onSurface else s.color, CircleShape)
-                    .semantics { contentDescription = s.name }.clickable { on(i) })
-            }
-        }
-    }
     @Composable
     fun toggle(title: String, value: Boolean, on: (Boolean) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f)); AppSwitch(value, on)
@@ -82,22 +72,9 @@ fun DesignEditor(mode: ThemeMode, systemDark: Boolean, onSaveMode: (ThemeMode) -
     @Composable
     fun slide(title: String, value: Float, on: (Float) -> Unit) = Column { Text(title); Slider(value, on) }
 
-    SettingsSection("الوضع") {
-        val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
-        chips(listOf("حسب النظام", "فاتح", "داكن", "AMOLED"), if (m == ThemeMode.DARK && d.amoled) 3 else modes.indexOf(m)) {
-            m = modes.getOrElse(it) { ThemeMode.DARK }
-            d = d.copy(amoled = it == 3)
-        }
-    }
-    SettingsSection("اللون الرئيسي") { swatches(Accents, d.accent) { d = d.copy(accent = it) } }
-    SettingsSection("الخلفية المتدرجة") {
-        if (dark && d.amoled) Text("وضع AMOLED خلفيته سوداء خالصة. اختر فاتح أو داكن لاستعمال التدرجات.")
-        else swatches(Gradients, d.gradient) { d = d.copy(gradient = it) }
-    }
     SettingsSection("الزجاج السائل") {
         toggle("تفعيل الزجاج", g.enabled) { glass(g.copy(enabled = it)) }
         if (g.enabled) {
-            Text("لون الزجاج"); chips(GlassTints, g.tint) { glass(g.copy(tint = it)) }
             slide("قوة التمويه", g.frost) { glass(g.copy(frost = it)) }
             if (Build.VERSION.SDK_INT < 31) Text("التمويه الحقيقي يتطلب Android 12 فأحدث؛ على جهازك يظهر تغبيش فقط.")
             slide("سطوع الحافة", g.border) { glass(g.copy(border = it)) }

@@ -2,7 +2,6 @@ package com.misbaha.app
 
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -109,7 +108,7 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
 
 @Composable
 private fun AppearancePage(s: Settings, vm: MisbahaViewModel) {
-DesignEditor(s.theme, isSystemInDarkTheme()) { mode -> vm.updateSettings { it.copy(theme = mode) } }
+    DesignEditor(s.theme) { mode -> vm.updateSettings { it.copy(theme = mode) } }
     SettingsSection("الشاشة") {
 SwitchRow(
                 icon = SettingsIcons.Phone,
@@ -220,7 +219,7 @@ private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
                     Text(
                         text = "العدّادات والإحصاءات والأذكار المضافة (تبقى الإعدادات)",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Premium.IvoryDim
+                        color = Premium.TextMuted
                     )
                 }
             }
@@ -319,7 +318,7 @@ internal fun RowDivider() {
         Modifier
             .fillMaxWidth()
             .height(1.dp)
-            .background(Premium.Ivory.copy(alpha = 0.08f))
+            .background(AppTheme.colors.border.copy(alpha = 0.6f))
     )
 }
 
@@ -330,20 +329,20 @@ internal fun SettingBadge(icon: ImageVector?, glyph: String?) {
         modifier = Modifier
             .size(38.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Premium.Gold.copy(alpha = 0.14f)),
+            .background(Premium.Accent.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center
     ) {
         if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Premium.GoldLight,
+                tint = Premium.AccentStrong,
                 modifier = Modifier.size(20.dp)
             )
         } else if (glyph != null) {
             Text(
                 text = glyph,
-                color = Premium.GoldLight,
+                color = Premium.AccentStrong,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1
@@ -375,12 +374,12 @@ internal fun SwitchRow(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = Premium.Ivory
+                color = Premium.Text
             )
             if (description.isNotBlank()) Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
-                color = Premium.IvoryDim
+                color = Premium.TextMuted
             )
         }
         AppSwitch(checked, onChange)
@@ -411,18 +410,18 @@ internal fun ChoiceRow(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = Premium.Ivory
+                    color = Premium.Text
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Premium.IvoryDim
+                    color = Premium.TextMuted
                 )
                 Text(
                     text = value,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Premium.Gold
+                    color = Premium.Accent
                 )
             }
         }
@@ -453,8 +452,8 @@ private fun OptionChip(label: String, selected: Boolean, onClick: () -> Unit, mo
         base.background(Premium.goldBrush)
     } else {
         base
-            .background(Premium.Gold.copy(alpha = 0.10f))
-            .border(1.dp, Premium.Gold.copy(alpha = 0.45f), shape)
+            .background(Premium.Accent.copy(alpha = 0.10f))
+            .border(1.dp, Premium.Accent.copy(alpha = 0.45f), shape)
     }
     Box(
         modifier = styled
@@ -466,7 +465,7 @@ private fun OptionChip(label: String, selected: Boolean, onClick: () -> Unit, mo
             text = label,
             fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) Premium.Emerald950 else Premium.Ivory,
+            color = if (selected) Premium.OnAccent else Premium.Text,
             maxLines = 1,
             textAlign = TextAlign.Center
         )
@@ -488,12 +487,12 @@ private fun InfoRow(icon: ImageVector, title: String, body: String) {
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = Premium.Ivory
+                color = Premium.Text
             )
             Text(
                 text = body,
                 style = MaterialTheme.typography.bodySmall,
-                color = Premium.IvoryDim
+                color = Premium.TextMuted
             )
         }
     }
@@ -517,12 +516,12 @@ private fun HijriRow(adj: Int, onChange: (Int) -> Unit) {
                     text = "تصحيح التاريخ الهجري",
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = Premium.Ivory
+                    color = Premium.Text
                 )
                 Text(
                     text = "إضافة أو حذف أيام في التاريخ الهجري (مواقيت الصلاة) لمطابقة رؤية الهلال في بلدك",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Premium.IvoryDim
+                    color = Premium.TextMuted
                 )
                 Text(
                     text = if (adj == 0) {
@@ -532,7 +531,7 @@ private fun HijriRow(adj: Int, onChange: (Int) -> Unit) {
                     },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Premium.Gold
+                    color = Premium.Accent
                 )
             }
         }
@@ -547,13 +546,13 @@ private fun HijriRow(adj: Int, onChange: (Int) -> Unit) {
                 Text(
                     text = "اليوم",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Premium.IvoryDim
+                    color = Premium.TextMuted
                 )
                 Text(
                     text = Fmt.hijriDate(MoroccoTime.today("Africa/Casablanca"), adj),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Premium.GoldLight,
+                    color = Premium.AccentStrong,
                     textAlign = TextAlign.Center
                 )
             }
@@ -564,7 +563,7 @@ private fun HijriRow(adj: Int, onChange: (Int) -> Unit) {
                 onClick = { onChange(0) },
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             ) {
-                Text("إعادة الضبط الافتراضي", color = Premium.GoldLight)
+                Text("إعادة الضبط الافتراضي", color = Premium.AccentStrong)
             }
         }
     }
@@ -576,14 +575,14 @@ private fun StepButton(glyph: String, enabled: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .size(44.dp)
             .clip(CircleShape)
-            .background(Premium.Gold.copy(alpha = if (enabled) 0.18f else 0.06f))
-            .border(1.dp, Premium.Gold.copy(alpha = if (enabled) 0.6f else 0.2f), CircleShape)
+            .background(Premium.Accent.copy(alpha = if (enabled) 0.18f else 0.06f))
+            .border(1.dp, Premium.Accent.copy(alpha = if (enabled) 0.6f else 0.2f), CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = glyph,
-            color = if (enabled) Premium.GoldLight else Premium.IvoryDim.copy(alpha = 0.4f),
+            color = if (enabled) Premium.AccentStrong else Premium.TextMuted.copy(alpha = 0.4f),
             fontSize = 24.sp
         )
     }

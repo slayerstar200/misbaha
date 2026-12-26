@@ -82,12 +82,12 @@ fun PrayerAdjustSection() {
     SettingsSection("التصحيح اليدوي لمواقيت الصلاة") {
         // البطاقة داكنة: نصوص عاجية وعناصر ذهبية مثل باقي أقسام الإعدادات
         val cardColors = MaterialTheme.colorScheme.copy(
-            primary = Premium.Gold, onPrimary = Premium.Emerald950,
-            onSurface = Premium.Ivory, onSurfaceVariant = Premium.IvoryDim,
-            outline = Premium.Gold, error = AppTheme.colors.danger
+            primary = Premium.Accent, onPrimary = Premium.OnAccent,
+            onSurface = Premium.Text, onSurfaceVariant = Premium.TextMuted,
+            outline = Premium.Accent, error = AppTheme.colors.danger
         )
         MaterialTheme(colorScheme = cardColors) {
-        CompositionLocalProvider(LocalContentColor provides Premium.Ivory) {
+        CompositionLocalProvider(LocalContentColor provides Premium.Text) {
         Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("تشغيل التصحيح", Modifier.weight(1f))

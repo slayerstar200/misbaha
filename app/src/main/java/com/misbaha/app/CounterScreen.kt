@@ -255,7 +255,7 @@ private fun DigitalCounter(d: Dhikr, theme: BeadTheme) {
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AppTheme.colors.cardAlt).padding(12.dp), Alignment.CenterEnd) {
-            Text(d.count.toString().padStart(5, '0'), color = AppTheme.colors.text, fontSize = 40.sp, fontFamily = FontFamily.Monospace)
+            Text(d.count.toString().padStart(5, '0'), color = AppTheme.colors.accent, fontSize = 40.sp, fontFamily = FontFamily.Monospace)
         }
         Box(Modifier.size(96.dp).clip(CircleShape).background(theme.beadDark).border(5.dp, theme.gold, CircleShape))
     }
@@ -271,7 +271,7 @@ private fun SimpleCounter(d: Dhikr, theme: BeadTheme) {
             drawArc(theme.gold, -90f, 360f * progress, false, Offset(w, w), Size(size.width - 2 * w, size.height - 2 * w),
                 style = Stroke(w, cap = StrokeCap.Round))
         }
-        Text(num(d.count), color = AppTheme.colors.text, fontSize = 64.sp, fontWeight = FontWeight.Bold)
+        Text(num(d.count), color = AppTheme.colors.accent, fontSize = 64.sp, fontWeight = FontWeight.Bold)
     }
 }
 

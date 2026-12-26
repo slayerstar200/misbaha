@@ -63,23 +63,23 @@ fun DhikrCard(
                 text = Groups.title(d.group),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = Premium.GoldLight,
+                color = Premium.AccentStrong,
                 modifier = Modifier.weight(1f)
             )
             if (Groups.isAzkar(d.group) && position > 0) {
                 Box(
                     modifier = Modifier
-                        .border(1.dp, Premium.Gold.copy(alpha = 0.6f), RoundedCornerShape(50))
+                        .border(1.dp, Premium.Accent.copy(alpha = 0.6f), RoundedCornerShape(50))
                         .padding(horizontal = 10.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = position.toString() + " / " + groupSize.toString(),
                         style = MaterialTheme.typography.labelMedium,
-                        color = Premium.Ivory
+                        color = Premium.Text
                     )
                 }
             }
-            Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = Premium.GoldLight)
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = Premium.AccentStrong)
         }
 
         OrnamentDivider(Modifier.padding(vertical = 6.dp))
@@ -100,7 +100,7 @@ fun DhikrCard(
                 lineHeight = (size * 1.7f).sp,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
-                color = Premium.Ivory
+                color = Premium.Text
             )
         }
 

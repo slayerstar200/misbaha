@@ -71,8 +71,8 @@ fun CounterRing(
             .shadow(
                 elevation = 14.dp,
                 shape = CircleShape,
-                ambientColor = Premium.Gold.copy(alpha = 0.35f),
-                spotColor = Premium.Gold.copy(alpha = 0.5f)
+                ambientColor = Premium.Accent.copy(alpha = 0.35f),
+                spotColor = Premium.Accent.copy(alpha = 0.5f)
             )
             .clip(CircleShape)
             .clickable(onClickLabel = "زيادة العدّ", role = Role.Button) { onTap() },
@@ -100,12 +100,12 @@ fun CounterRing(
                 fontSize = (ringSize.value * factor).sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
-                color = Premium.Ivory
+                color = Premium.Text
             )
             Text(
                 text = subText,
                 fontSize = (ringSize.value * 0.055f).coerceAtLeast(13f).sp,
-                color = Premium.GoldLight
+                color = Premium.AccentStrong
             )
         }
     }
@@ -117,7 +117,7 @@ private fun DrawScope.drawRing(animated: Float, hasTarget: Boolean, pulse: Float
 
     // 1) الإطار الذهبي الخارجي الرفيع
     val goldSweep = Brush.sweepGradient(
-        colors = listOf(Premium.GoldDeep, Premium.GoldLight, Premium.Gold, Premium.GoldLight, Premium.GoldDeep),
+        colors = listOf(Premium.AccentDeep, Premium.AccentStrong, Premium.Accent, Premium.AccentStrong, Premium.AccentDeep),
         center = center
     )
     drawCircle(
@@ -130,7 +130,7 @@ private fun DrawScope.drawRing(animated: Float, hasTarget: Boolean, pulse: Float
     // 2) خلفية القرص الزمردية
     drawCircle(
         brush = Brush.radialGradient(
-            colors = listOf(Premium.Emerald600, Premium.Emerald800, Premium.Emerald950),
+            colors = listOf(Premium.Soft, Premium.CardAlt, Premium.OnAccent),
             center = center,
             radius = outerR
         ),
@@ -140,13 +140,13 @@ private fun DrawScope.drawRing(animated: Float, hasTarget: Boolean, pulse: Float
 
     // 3) الإطار الثاني (زمردي فاتح) لإطار مزدوج
     drawCircle(
-        color = Premium.Emerald600.copy(alpha = 0.9f),
+        color = Premium.Soft.copy(alpha = 0.9f),
         radius = outerR - 9.dp.toPx(),
         center = center,
         style = Stroke(width = 2.dp.toPx())
     )
     drawCircle(
-        color = Premium.Gold.copy(alpha = 0.35f),
+        color = Premium.Accent.copy(alpha = 0.35f),
         radius = outerR - 13.dp.toPx(),
         center = center,
         style = Stroke(width = 1.dp.toPx())
@@ -154,7 +154,7 @@ private fun DrawScope.drawRing(animated: Float, hasTarget: Boolean, pulse: Float
 
     // 4) الزخرفة الهندسية (نجمة ثمانية) داخل القرص
     val innerR = outerR - 36.dp.toPx()
-    val star = Premium.Gold.copy(alpha = 0.10f)
+    val star = Premium.Accent.copy(alpha = 0.10f)
     val line = Stroke(width = 1.2.dp.toPx())
     for (k in 0..1) {
         val half = innerR * (if (k == 0) 0.70f else 0.46f)
@@ -173,7 +173,7 @@ private fun DrawScope.drawRing(animated: Float, hasTarget: Boolean, pulse: Float
     val arcTopLeft = Offset(center.x - arcR, center.y - arcR)
     val arcSize = Size(arcR * 2f, arcR * 2f)
     drawCircle(
-        color = Premium.Ivory.copy(alpha = 0.10f),
+        color = Premium.Text.copy(alpha = 0.10f),
         radius = arcR,
         center = center,
         style = Stroke(width = ringStroke)
@@ -182,7 +182,7 @@ private fun DrawScope.drawRing(animated: Float, hasTarget: Boolean, pulse: Float
         val sweep = 360f * animated.coerceAtMost(1f)
         rotate(degrees = -90f, pivot = center) {
             drawArc(
-                color = Premium.Gold.copy(alpha = 0.25f),
+                color = Premium.Accent.copy(alpha = 0.25f),
                 startAngle = 0f,
                 sweepAngle = sweep,
                 useCenter = false,
@@ -192,7 +192,7 @@ private fun DrawScope.drawRing(animated: Float, hasTarget: Boolean, pulse: Float
             )
             drawArc(
                 brush = Brush.sweepGradient(
-                    colors = listOf(Premium.GoldDeep, Premium.Gold, Premium.GoldLight, Premium.GoldDeep),
+                    colors = listOf(Premium.AccentDeep, Premium.Accent, Premium.AccentStrong, Premium.AccentDeep),
                     center = center
                 ),
                 startAngle = 0f,
@@ -208,7 +208,7 @@ private fun DrawScope.drawRing(animated: Float, hasTarget: Boolean, pulse: Float
     // 6) نبضة ضوئية تتّسع وتتلاشى عند كل عدّة
     if (pulse < 1f) {
         drawCircle(
-            color = Premium.GoldLight.copy(alpha = (1f - pulse) * 0.45f),
+            color = Premium.AccentStrong.copy(alpha = (1f - pulse) * 0.45f),
             radius = arcR * (0.55f + 0.5f * pulse),
             center = center,
             style = Stroke(width = 3.dp.toPx())

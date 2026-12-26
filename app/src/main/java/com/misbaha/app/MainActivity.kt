@@ -1,6 +1,8 @@
 package com.misbaha.app
 
+import android.app.UiModeManager
 import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import androidx.compose.ui.graphics.toArgb
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
@@ -12,7 +14,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -39,30 +40,16 @@ class MainActivity : ComponentActivity() {
             Digits.format(vm.state.value.selected.count.toLong())
         }
         AppTheme.design = DesignStore(this).load()
+        // قبل أول إطار: ألوان النافذة من الاختيار المحفوظ لتفادي الوميض
+        applyWindowTheme(vm.state.value.settings.theme == ThemeMode.DARK)
         setContent {
             val state by vm.state.collectAsStateWithLifecycle()
             val settings = state.settings
-            val dark = when (settings.theme) {
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
-            }
+            val dark = settings.theme == ThemeMode.DARK
 
-            val tab by vm.tab.collectAsStateWithLifecycle()
-
-            // barres système transparentes, icônes adaptées au thème choisi dans l'application
-            DisposableEffect(dark, tab, AppTheme.design) {
-                val style = if (dark) {
-                    SystemBarStyle.dark(AndroidColor.TRANSPARENT)
-                } else {
-                    SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
-                }
-                // قسم المسبحة داكن دائماً: أيقونات شريط الحالة فاتحة
-                val status = style
-                enableEdgeToEdge(statusBarStyle = status, navigationBarStyle = style)
-                // خلفية النافذة تتبع الثيم المختار لتجنّب الوميض
-                val bg = buildPalette(AppTheme.design, dark).background
-                window.setBackgroundDrawable(ColorDrawable(bg.toArgb()))
+            // أيقونات شريطي النظام وخلفية النافذة تتبع الثيم المختار
+            DisposableEffect(dark) {
+                applyWindowTheme(dark)
                 onDispose { }
             }
 
@@ -81,6 +68,21 @@ class MainActivity : ComponentActivity() {
                     MisbahaApp(vm = vm, onTap = { doTap() })
                 }
             }
+        }
+    }
+
+    private fun applyWindowTheme(dark: Boolean) {
+        val colors = buildPalette(dark)
+        AppTheme.colors = colors
+        val style = if (dark) SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        window.setBackgroundDrawable(ColorDrawable(colors.background.toArgb()))
+        // Android 12+: يحفظ النظام الاختيار فتظهر شاشة البدء بنفس الثيم عند الفتح القادم
+        if (Build.VERSION.SDK_INT >= 31) {
+            getSystemService(UiModeManager::class.java).setApplicationNightMode(
+                if (dark) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO
+            )
         }
     }
 

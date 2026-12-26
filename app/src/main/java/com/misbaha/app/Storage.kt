@@ -1,6 +1,7 @@
 package com.misbaha.app
 
 import android.content.Context
+import android.content.res.Configuration
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -13,11 +14,18 @@ class Storage(context: Context) {
     fun load(): AppState =
         try {
             val text = prefs.getString(KEY, null)
-            if (text == null) initialState() else parse(text)
+            if (text == null) freshState() else parse(text)
         } catch (e: Exception) {
             // données illisibles : on repart de zéro plutôt que de planter au démarrage
-            initialState()
+            freshState()
         }
+
+    private fun phoneDark(): Boolean =
+        appContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+
+    private fun freshState(): AppState =
+        initialState().let { it.copy(settings = it.settings.copy(theme = themeFrom(null, phoneDark()))) }
 
     fun save(state: AppState) {
         prefs.edit().putString(KEY, toJson(state)).apply()
@@ -116,7 +124,7 @@ class Storage(context: Context) {
         val so = root.optJSONObject("settings")
         val defaults = Settings()
         val settings = if (so == null) {
-            defaults
+            defaults.copy(theme = themeFrom(null, phoneDark()))
         } else {
             Settings(
                 haptics = so.optBoolean("haptics", defaults.haptics),
@@ -130,11 +138,7 @@ class Storage(context: Context) {
                 beadType = so.optInt("beadType", 0).coerceIn(0, 3),
                 beadTheme = so.optInt("beadTheme", 0),
                 vibrate100 = so.optBoolean("vibrate100", false),
-                theme = try {
-                    ThemeMode.valueOf(so.optString("theme", ThemeMode.SYSTEM.name))
-                } catch (e: IllegalArgumentException) {
-                    ThemeMode.SYSTEM
-                }
+                theme = themeFrom(so.optString("theme"), phoneDark())
             )
         }
 
