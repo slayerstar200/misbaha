@@ -55,7 +55,42 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
     val context = LocalContext.current
     val countText = num(d.count)
 
-    Column(Modifier.fillMaxSize().background(theme.panel), horizontalAlignment = Alignment.CenterHorizontally) {
+    val float: () -> Unit = {
+        if (FloatingMisbaha.show(context, countText, AppTheme.colors.accent.toArgb())) {
+            (context as? Activity)?.moveTaskToBack(true)
+        }
+    }
+
+    if (state.settings.beadType == 1) {
+        Column(
+            Modifier.fillMaxSize().background(theme.panel).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            RizwanCounter(
+                count = countText,
+                onPlus = onTap,
+                onMinus = { vm.undo() },
+                onReset = { confirmReset = true },
+                onSettings = { showSettings = true }
+            )
+            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                Chevron(pointRight = rtl, color = theme.gold) { step(-1) }
+                Text(
+                    d.text, color = theme.gold, fontFamily = AppFont, fontWeight = FontWeight.Bold,
+                    fontSize = if (d.text.length > 80) 18.sp else 26.sp,
+                    lineHeight = if (d.text.length > 80) 28.sp else 40.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).clickable { showPicker = true }
+                )
+                Chevron(pointRight = !rtl, color = theme.gold) { step(1) }
+            }
+            if (d.target > 0) Text("$countText / ${num(d.target)}", color = theme.gold, fontSize = 16.sp)
+            TextButton(onClick = float, modifier = Modifier.padding(vertical = 8.dp)) {
+                Text("المسبحة العائمة", color = theme.gold, fontWeight = FontWeight.Bold)
+            }
+        }
+    } else Column(Modifier.fillMaxSize().background(theme.panel), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().background(theme.header).padding(vertical = 14.dp), Alignment.Center) {
             Text("المسبحة", color = AppTheme.colors.accent, fontFamily = ThuluthFont, fontWeight = FontWeight.Normal, fontSize = 30.sp)
         }
@@ -94,11 +129,7 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
                 .padding(top = 6.dp, bottom = 10.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(theme.button)
-                .clickable {
-                    if (FloatingMisbaha.show(context, countText, AppTheme.colors.accent.toArgb())) {
-                        (context as? Activity)?.moveTaskToBack(true)
-                    }
-                }
+                .clickable(onClick = float)
                 .padding(horizontal = 24.dp, vertical = 10.dp)
         ) {
             Text("المسبحة العائمة", color = theme.gold, fontWeight = FontWeight.Bold)
@@ -122,7 +153,6 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
             Alignment.Center
         ) {
             when (state.settings.beadType) {
-                1 -> DigitalCounter(d, theme)
                 2 -> SimpleCounter(d, theme)
                 3 -> DotsCounter(d, theme)
                 else -> key(d.id) { BeadsView(d.count, theme, Modifier.fillMaxSize()) }
@@ -244,20 +274,6 @@ private fun SheetRow(title: String, onClick: (() -> Unit)? = null, end: @Composa
     ) {
         Text(title, color = AppTheme.colors.text, modifier = Modifier.weight(1f))
         end()
-    }
-}
-
-@Composable
-private fun DigitalCounter(d: Dhikr, theme: BeadTheme) {
-    Column(
-        Modifier.width(240.dp).clip(RoundedCornerShape(50.dp)).background(theme.button).padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp)
-    ) {
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AppTheme.colors.cardAlt).padding(12.dp), Alignment.CenterEnd) {
-            Text(d.count.toString().padStart(5, '0'), color = AppTheme.colors.accent, fontSize = 40.sp, fontFamily = AppFont)
-        }
-        Box(Modifier.size(96.dp).clip(CircleShape).background(theme.beadDark).border(5.dp, theme.gold, CircleShape))
     }
 }
 
