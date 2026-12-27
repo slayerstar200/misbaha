@@ -1,5 +1,6 @@
 import java.io.IOException
 import java.net.URI
+import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
 plugins {
@@ -154,7 +155,7 @@ val downloadQuran = tasks.register("downloadQuran") {
             "https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main/$path"
         )
         val data = get("warsh/data/warshData_v10.json")
-        val sha = java.security.MessageDigest.getInstance("SHA-256").digest(data)
+        val sha = MessageDigest.getInstance("SHA-256").digest(data)
             .joinToString("") { "%02x".format(it) }
         // لا نبني أبداً بنص قرآني مختلف أو ناقص
         check(sha == "f05d0dc652fd46b38563cacb13242f76f80db4cc64d25873da0bce157253872f") {
