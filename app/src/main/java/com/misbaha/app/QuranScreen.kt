@@ -1,0 +1,114 @@
+package com.misbaha.app
+
+import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+
+private class Sura(val no: Int, val name: String, val ayat: List<String>)
+
+/** النص من ملف مجمع الملك فهد كما هو، دون أي تعديل. */
+private fun loadQuran(ctx: Context): List<Sura> {
+    val raw = ctx.assets.open("quran/warsh.json").bufferedReader().use { it.readText() }
+    val a = JSONArray(raw.removePrefix("\uFEFF"))
+    return (0 until a.length()).map { a.getJSONObject(it) }
+        .groupBy { it.getInt("sura_no") }
+        .map { (no, list) ->
+            Sura(no, list[0].getString("sura_name_ar").trim(),
+                list.sortedBy { it.getInt("aya_no") }.map { it.getString("aya_text") })
+        }
+        .sortedBy { it.no }
+}
+
+@Composable
+fun QuranScreen() {
+    val ctx = LocalContext.current
+    val c = AppTheme.colors
+    val prefs = remember { ctx.getSharedPreferences("quran", Context.MODE_PRIVATE) }
+    val font = remember { FontFamily(Font("quran/warsh.ttf", ctx.assets)) }
+    val suras by produceState<List<Sura>?>(null) {
+        value = withContext(Dispatchers.IO) { runCatching { loadQuran(ctx) }.getOrDefault(emptyList()) }
+    }
+    var open by rememberSaveable { mutableIntStateOf(0) }
+    var startAt by rememberSaveable { mutableIntStateOf(0) }
+    var size by remember { mutableIntStateOf(prefs.getInt("size", 26)) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val all = suras ?: run { Text("جارٍ التحميل…", Modifier.padding(24.dp), color = c.textMuted); return }
+    if (all.isEmpty()) { Text("تعذّر تحميل المصحف.", Modifier.padding(24.dp), color = c.danger); return }
+    val bottom = PaddingValues(bottom = LocalBottomInset.current + 16.dp)
+    val card = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card)
+
+    val sura = all.firstOrNull { it.no == open }
+    if (sura == null) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = bottom,
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                Text("القرآن الكريم — رواية ورش", Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                    color = c.accent, fontSize = 26.sp, textAlign = TextAlign.Center, fontFamily = ThuluthFont)
+                val last = prefs.getInt("sura", 0)
+                all.firstOrNull { it.no == last }?.let { s ->
+                    TextButton(onClick = { startAt = prefs.getInt("aya", 0); open = s.no }) {
+                        Text("متابعة القراءة: سورة ${s.name}، الآية ${prefs.getInt("aya", 0) + 1}")
+                    }
+                }
+                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    placeholder = { Text("ابحث باسم السورة أو رقمها") })
+            }
+            val q = query.trim()
+            items(all.filter { q.isEmpty() || it.name.contains(q) || it.no.toString() == q }, key = { it.no }) { s ->
+                Row(card.clickable { startAt = 0; open = s.no }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${s.no}. ${s.name}", Modifier.weight(1f), color = c.text, fontSize = 19.sp)
+                    Text("${s.ayat.size} آية", color = c.textMuted, fontSize = 13.sp)
+                }
+            }
+        }
+    } else {
+        BackHandler { open = 0 }
+        // العنصر 0 هو الترويسة، ثم الآيات
+        val list = remember(sura.no) { androidx.compose.foundation.lazy.LazyListState(if (startAt == 0) 0 else startAt + 1) }
+        LaunchedEffect(list) {
+            snapshotFlow { list.firstVisibleItemIndex }.collect {
+                prefs.edit().putInt("sura", sura.no).putInt("aya", (it - 1).coerceAtLeast(0)).apply()
+            }
+        }
+        fun resize(d: Int) { size = (size + d).coerceIn(18, 44); prefs.edit().putInt("size", size).apply() }
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), state = list, contentPadding = bottom) {
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { open = 0 }) { Text("السور") }
+                    Text("سورة ${sura.name}", Modifier.weight(1f), color = c.accent, fontSize = 22.sp, textAlign = TextAlign.Center)
+                    TextButton(onClick = { resize(-2) }) { Text("أ-") }
+                    TextButton(onClick = { resize(2) }) { Text("أ+") }
+                }
+                if (sura.no != 1 && sura.no != 9) Text("بسم الله الرحمن الرحيم",
+                    Modifier.fillMaxWidth().padding(12.dp), color = c.text, fontSize = 20.sp, textAlign = TextAlign.Center)
+            }
+            items(sura.ayat.size) { i ->
+                Text(sura.ayat[i], Modifier.fillMaxWidth().padding(vertical = 6.dp), color = c.text,
+                    fontFamily = font, fontSize = size.sp, lineHeight = (size * 2).sp, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}

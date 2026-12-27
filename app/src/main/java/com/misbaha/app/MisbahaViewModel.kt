@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /** ترتيب القيم هو ترتيب الشريط السفلي من اليمين؛ أولها وجهة البداية. */
-enum class AppTab { TIMES, ADHKAR, COUNTER, QIBLA, SETTINGS }
+enum class AppTab { TIMES, ADHKAR, QURAN, COUNTER, QIBLA, SETTINGS }
 
 class MisbahaViewModel(app: Application) : AndroidViewModel(app) {
 

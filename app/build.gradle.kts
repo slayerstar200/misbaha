@@ -15,8 +15,8 @@ android {
         applicationId = "com.misbaha.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
-        versionName = "1.4.2"
+        versionCode = 9
+        versionName = "1.5.0"
     }
 
     buildTypes {
@@ -144,3 +144,27 @@ val downloadThuluth = tasks.register("downloadThuluth") {
     }
 }
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(downloadFonts, downloadThuluth) }
+
+// ───── القرآن الكريم برواية ورش (بيانات وخط مجمع الملك فهد): يُنزَّل وقت البناء ويُضمَّن في APK ─────
+val downloadQuran = tasks.register("downloadQuran") {
+    doLast {
+        val dir = layout.projectDirectory.dir("src/main/assets/quran").asFile.apply { mkdirs() }
+        fun get(path: String) = fetch(
+            "https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/$path",
+            "https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main/$path"
+        )
+        val data = get("warsh/data/warshData_v10.json")
+        val sha = java.security.MessageDigest.getInstance("SHA-256").digest(data)
+            .joinToString("") { "%02x".format(it) }
+        // لا نبني أبداً بنص قرآني مختلف أو ناقص
+        check(sha == "f05d0dc652fd46b38563cacb13242f76f80db4cc64d25873da0bce157253872f") {
+            "بصمة ملف القرآن مختلفة: $sha"
+        }
+        check(Regex("\"aya_no\"").findAll(data.decodeToString()).count() == 6214) { "عدد الآيات ليس 6214" }
+        val font = get("warsh/font/warsh.10.ttf")
+        check(isTtf(font)) { "خط ورش غير صالح" }
+        dir.resolve("warsh.json").writeBytes(data)
+        dir.resolve("warsh.ttf").writeBytes(font)
+    }
+}
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(downloadQuran) }

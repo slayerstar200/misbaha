@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Star
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private data class TabItem(val tab: AppTab, val label: String, val icon: ImageVector, val selectedIcon: ImageVector = icon)
@@ -60,6 +62,7 @@ internal val ClockIcon: ImageVector = ImageVector.Builder(
 private val tabs = listOf(
     TabItem(AppTab.TIMES, "المواقيت", ClockIcon),
     TabItem(AppTab.ADHKAR, "الأذكار", Icons.Outlined.Home, Icons.Filled.Home),
+    TabItem(AppTab.QURAN, "القرآن", Icons.Outlined.Star, Icons.Filled.Star),
     TabItem(AppTab.COUNTER, "المسبحة", Icons.Outlined.AddCircle, Icons.Filled.AddCircle),
     TabItem(AppTab.QIBLA, "القبلة", Icons.Outlined.Place, Icons.Filled.Place),
     TabItem(AppTab.SETTINGS, "الإعدادات", Icons.Outlined.Settings, Icons.Filled.Settings)
@@ -130,6 +133,7 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
                 when (tab) {
                     AppTab.TIMES -> PrayerTimesScreen(hijriAdjust = state.settings.hijriAdjust)
                     AppTab.ADHKAR -> AdhkarScreen(state = state, vm = vm)
+                    AppTab.QURAN -> QuranScreen()
                     AppTab.COUNTER -> CounterScreen(state = state, vm = vm, paceMs = pace, onTap = onTap)
                     AppTab.QIBLA -> QiblaTabScreen()
                     AppTab.SETTINGS -> SettingsScreen(state = state, vm = vm)
