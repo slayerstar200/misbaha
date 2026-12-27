@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -147,17 +148,22 @@ fun QuranScreen() {
             FollowAyah(list, timings, sura.no, recited, following)
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), state = list, contentPadding = bottom) {
             item {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { open = 0 }) { Text("السور") }
-                    Text("سورة ${sura.name}", Modifier.weight(1f), color = c.accent, fontSize = 22.sp, textAlign = TextAlign.Center)
-                    TextButton(onClick = { resize(-2) }) { Text("أ-") }
-                    TextButton(onClick = { resize(2) }) { Text("أ+") }
+                Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp)
+                    .clip(RoundedCornerShape(18.dp)).background(Color(0xFF151512))
+                    .border(1.dp, Color(0xFFB99A4A).copy(alpha = 0.8f), RoundedCornerShape(18.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { open = 0 }) { Text("‹ السور", color = Color(0xFF28A77D)) }
+                        Text("۞ سورة ${sura.name} ۞", Modifier.weight(1f), color = Color(0xFFE6C46A),
+                            fontSize = 24.sp, fontFamily = ThuluthFont, textAlign = TextAlign.Center)
+                        TextButton(onClick = { resize(-2) }) { Text("أ−", color = Color(0xFFE6C46A)) }
+                        TextButton(onClick = { resize(2) }) { Text("أ+", color = Color(0xFFE6C46A)) }
+                    }
+                    Text("${sura.ayat.size} آية  •  ترتيب ${sura.no}", color = Color.LightGray, fontSize = 12.sp)
                 }
-                TextButton(onClick = { QuranPlayer.play(ctx, sura.no, names) }, Modifier.fillMaxWidth()) {
-                    Text("▶ استماع بصوت ${QuranPlayer.reciter.title} (${QuranPlayer.reciter.riwaya})")
-                }
-                if (sura.no != 1 && sura.no != 9) Text("بسم الله الرحمن الرحيم",
-                    Modifier.fillMaxWidth().padding(12.dp), color = c.text, fontSize = 20.sp, textAlign = TextAlign.Center)
+                if (sura.no != 1 && sura.no != 9) Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+                    Modifier.fillMaxWidth().padding(vertical = 18.dp), color = Color(0xFFE6C46A), fontFamily = font,
+                    fontSize = size.sp, lineHeight = (size * 2).sp, textAlign = TextAlign.Center)
             }
             if (tracking && recited >= 0 && active && sura.no == QuranPlayer.sura) {
                 // وضع التلاوة: اعرض الآية التي ينطق بها القارئ فقط، لا بقية آيات السورة.

@@ -33,8 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-private val Emerald = Color(0xFF0E5A47)
-private val Deep = Color(0xFF062E25)
+private val Emerald = Color(0xFF18A879)
+private val Deep = Color(0xFF071C16)
 private val Gold = Color(0xFFE6C46A)
 private val Night = Brush.linearGradient(listOf(Emerald, Deep))
 
@@ -55,7 +55,7 @@ internal fun QuranHero() {
         Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("القرآن الكريم", color = Gold, fontSize = 34.sp, fontFamily = ThuluthFont)
             Text(if (QuranPlayer.reciter.riwaya == "ورش") "المصحف برواية ورش عن نافع" else "المصحف برواية حفص عن عاصم", color = Color.White, fontSize = 15.sp)
-            Text("بصوت ${QuranPlayer.reciter.title} (${QuranPlayer.reciter.riwaya})", color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp)
+            Text("بصوت ${QuranPlayer.reciter.title} (${QuranPlayer.reciter.riwaya})", color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp)
         }
     }
 }
@@ -74,8 +74,8 @@ internal fun PlayButton(playing: Boolean, side: Int, onClick: () -> Unit) {
     Canvas(Modifier.size(side.dp).clip(CircleShape).background(Gold).clickable(onClick = onClick)
         .semantics { contentDescription = if (playing) "إيقاف مؤقت" else "تشغيل" }) {
         val w = size.width
-        if (playing) for (x in listOf(0.34f, 0.55f)) drawRect(Deep, Offset(w * x, w * 0.3f), Size(w * 0.11f, w * 0.4f))
-        else drawPath(Path().apply { moveTo(w * 0.38f, w * 0.28f); lineTo(w * 0.73f, w * 0.5f); lineTo(w * 0.38f, w * 0.72f); close() }, Deep)
+        if (playing) for (x in listOf(0.34f, 0.55f)) drawRect(Color.White, Offset(w * x, w * 0.3f), Size(w * 0.11f, w * 0.4f))
+        else drawPath(Path().apply { moveTo(w * 0.38f, w * 0.28f); lineTo(w * 0.73f, w * 0.5f); lineTo(w * 0.38f, w * 0.72f); close() }, Color.White)
     }
 }
 
@@ -95,15 +95,15 @@ internal fun QuranPlayerBar(
     var drag by remember { mutableStateOf<Float?>(null) }
     LaunchedEffect(Unit) { while (true) { pos = QuranPlayer.position; delay(500) } }
     val total = QuranPlayer.duration
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Night)
-        .border(1.dp, Gold.copy(alpha = 0.6f), RoundedCornerShape(24.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF111310))
+        .border(1.dp, Gold.copy(alpha = 0.72f), RoundedCornerShape(20.dp)).padding(horizontal = 12.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             when {
                 QuranPlayer.error -> "تعذّر التشغيل، تحقق من الإنترنت"
                 QuranPlayer.loading -> "جارٍ تحميل سورة ${QuranPlayer.name}…"
                 else -> "سورة ${QuranPlayer.name}"
-            }, color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center)
+            }, color = Color.White, fontSize = 15.sp, textAlign = TextAlign.Center)
         TextButton(onClick = { onTracking(!tracking) }, enabled = trackingAvailable) {
             Text(
                 when {
@@ -115,6 +115,7 @@ internal fun QuranPlayerBar(
         }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Slider(
+                modifier = Modifier.height(30.dp),
                 value = drag ?: if (total > 0) pos.toFloat() / total else 0f,
                 onValueChange = { drag = it },
                 onValueChangeFinished = { drag?.let { QuranPlayer.seek((it * total).toInt()); pos = (it * total).toInt() }; drag = null },
