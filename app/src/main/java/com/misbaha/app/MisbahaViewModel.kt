@@ -35,6 +35,8 @@ class MisbahaViewModel(app: Application) : AndroidViewModel(app) {
     private var saveJob: Job? = null
 
     fun setTab(tab: AppTab) {
+        // مغادرة قسم القرآن توقف التلاوة
+        if (_tab.value == AppTab.QURAN && tab != AppTab.QURAN) QuranPlayer.stop(getApplication<Application>())
         _tab.value = tab
     }
 

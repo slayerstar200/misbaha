@@ -175,7 +175,7 @@ internal fun QuranPlayerBar(
     Column(modifier.fillMaxWidth().clip(shape).background(MushafPanel).border(1.dp, Gold.copy(alpha = 0.7f), shape)
         .padding(horizontal = 10.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PlayButton(mine && QuranPlayer.playing, 46) { if (mine) QuranPlayer.toggle(ctx) else onPlay() }
+            PlayButton(mine && (QuranPlayer.playing || QuranPlayer.loading && QuranPlayer.wantPlay), 46) { if (mine) QuranPlayer.toggle(ctx) else onPlay() }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Slider(
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp).height(32.dp),

@@ -1,6 +1,8 @@
 package com.misbaha.app
 
 import android.app.*
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -41,6 +43,9 @@ object QuranPlayer {
     var loading by mutableStateOf(false); private set
     var error by mutableStateOf(false); private set
     var volume by mutableStateOf(1f); private set
+    /** نية المستخدم: تبقى صحيحة أثناء التحميل، وتصير خاطئة إن أوقف مؤقتاً. */
+    var wantPlay by mutableStateOf(false); private set
+    internal var serviceRequested = false
     private var mp: MediaPlayer? = null
     private var focus: AudioFocusRequest? = null
     private var names: List<String> = emptyList()
@@ -50,13 +55,14 @@ object QuranPlayer {
     private var lastPosition = 0   // لاستئناف التلاوة من موضعها بعد انقطاع الشبكة
 
     val position: Int get() {
-        if (!ready) return 0
+        val p = mp
+        if (!ready || p == null) return 0
         // أثناء التقديم قد يعيد المشغّل الموضع القديم، فنعتمد الهدف حتى يكتمل
-        val p = if (pendingSeek >= 0) pendingSeek else mp?.currentPosition ?: 0
-        lastPosition = p
-        return p
+        val now = if (pendingSeek >= 0) pendingSeek else runCatching { p.currentPosition }.getOrDefault(lastPosition)
+        lastPosition = now
+        return now
     }
-    val duration: Int get() = if (ready) mp?.duration ?: 0 else 0
+    val duration: Int get() = if (ready) runCatching { mp?.duration ?: 0 }.getOrDefault(0).coerceAtLeast(0) else 0
 
     private val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
@@ -79,90 +85,147 @@ object QuranPlayer {
         else "https://cdn.mp3quran.net/${if (mirror) "download/audio" else "audio"}/${r.folder}/r1/" +
             no.toString().padStart(3, '0') + ".mp3"
 
-    /** تغيير القارئ أثناء التلاوة يعيد السورة من أولها، لأن لكل تسجيل أزمنته. */
+    /** تغيير القارئ أثناء التلاوة يعيد السورة من أولها، لأن لكل تسجيل أزمنته. المتوقفة لا تُشغَّل من نفسها. */
     fun select(context: Context, r: Reciter) {
         if (r == reciter) return
+        val restart = sura != 0 && (wantPlay || error)
         reciter = r
         prefs(context).edit().putString("reciter", r.name).apply()
-        if (sura != 0) play(context, sura)
+        if (restart) play(context, sura) else if (sura != 0) stop(context)
     }
 
-    fun play(context: Context, no: Int, suraNames: List<String> = names, mirror: Boolean = false, startMs: Int = 0) {
+    fun play(context: Context, no: Int, suraNames: List<String> = names, mirror: Boolean = false,
+             startMs: Int = 0, autoPlay: Boolean = true) {
         val ctx = context.applicationContext
         if (no !in 1..114) return
         names = suraNames
         releasePlayer()
         lastPosition = startMs
         sura = no; name = names.getOrElse(no - 1) { "" }; loading = true; error = false; playing = false
-        val audio = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        if (focus == null) {
-            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attrs)
-                .setOnAudioFocusChangeListener { if (it < 0) pause(ctx) }.build()
-            audio.requestAudioFocus(req)
-            focus = req
-        }
-        // الملف المحمَّل أولاً (يعمل دون إنترنت)، ثم البث
-        val saved = Downloads.audioFile(ctx, reciter, no)
-        val url = if (!mirror && saved.exists()) saved.path else audioUrl(ctx, reciter, no, mirror)
-        mp = MediaPlayer().apply {
-            setAudioAttributes(attrs)
-            setWakeMode(ctx, PowerManager.PARTIAL_WAKE_LOCK)
-            setOnPreparedListener {
-                ready = true; loading = false
-                if (startMs > 0) seek(startMs)
-                it.setVolume(volume, volume)
-                it.start(); playing = true; show(ctx)
+        wantPlay = autoPlay
+        if (autoPlay) requestFocus(ctx)
+        try {
+            // الملف المحمَّل أولاً (يعمل دون إنترنت)، ثم البث
+            val saved = Downloads.audioFile(ctx, reciter, no)
+            val url = if (!mirror && saved.length() > 0) saved.path else audioUrl(ctx, reciter, no, mirror)
+            require(url.isNotEmpty())
+            val player = MediaPlayer()
+            mp = player
+            player.setAudioAttributes(attrs)
+            player.setWakeMode(ctx, PowerManager.PARTIAL_WAKE_LOCK)
+            // كل رد نداء يتجاهل مشغّلاً قديماً استُبدل
+            player.setOnPreparedListener {
+                if (mp === it) try {
+                    ready = true; loading = false
+                    it.setVolume(volume, volume)
+                    if (startMs > 0) seek(startMs)
+                    if (wantPlay) { it.start(); playing = true }
+                    show(ctx)
+                } catch (e: Exception) { fail(ctx) }
             }
-            setOnSeekCompleteListener { pendingSeek = -1 }
+            player.setOnSeekCompleteListener { if (mp === it) pendingSeek = -1 }
             // لا تنتقل لسورة أخرى تلقائياً؛ انتهت السورة الحالية، انتظر اختيار المستخدم.
-            setOnCompletionListener { stop(ctx) }
-            setOnErrorListener { _, _, _ ->
-                if (!mirror) play(ctx, no, mirror = true, startMs = lastPosition)
-                else { releasePlayer(); loading = false; playing = false; error = true }
+            player.setOnCompletionListener { if (mp === it) stop(ctx) }
+            player.setOnErrorListener { failed, _, _ ->
+                if (mp === failed) {
+                    if (!mirror) play(ctx, no, mirror = true, startMs = lastPosition, autoPlay = wantPlay)
+                    else fail(ctx)
+                }
                 true
             }
-            try { setDataSource(url); prepareAsync() } catch (e: Exception) { loading = false; error = true }
-        }
+            player.setDataSource(url)
+            player.prepareAsync()
+        } catch (e: Exception) { fail(ctx) }
         show(ctx)
     }
 
+    private fun fail(ctx: Context) {
+        releasePlayer()
+        loading = false; playing = false; wantPlay = false; error = true
+        show(ctx)
+    }
+
+    private fun requestFocus(ctx: Context) {
+        val audio = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val req = focus ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attrs)
+            .setOnAudioFocusChangeListener { if (it < 0) pause(ctx) }.build().also { focus = it }
+        audio.requestAudioFocus(req)
+    }
+
     fun toggle(context: Context) {
+        if (sura == 0) return
         val p = mp
         if (error || p == null) play(context, sura, startMs = lastPosition)
-        else if (!ready) return
+        else if (!ready) wantPlay = !wantPlay
         else if (playing) pause(context)
-        else { p.start(); playing = true; show(context) }
+        else {
+            requestFocus(context.applicationContext)
+            try { p.start(); playing = true; wantPlay = true; show(context.applicationContext) }
+            catch (e: IllegalStateException) { play(context, sura, startMs = lastPosition) }
+        }
     }
 
     fun pause(context: Context) {
-        if (ready && playing) { mp?.pause(); playing = false; show(context) }
+        wantPlay = false
+        if (ready && playing) {
+            runCatching { mp?.pause() }
+            playing = false
+            show(context.applicationContext)
+        }
     }
 
     fun seek(ms: Int) {
         if (!ready) return
-        pendingSeek = ms.coerceIn(0, duration.coerceAtLeast(0))
-        mp?.seekTo(pendingSeek.toLong(), MediaPlayer.SEEK_CLOSEST)
+        pendingSeek = ms.coerceIn(0, duration)
+        runCatching { mp?.seekTo(pendingSeek.toLong(), MediaPlayer.SEEK_CLOSEST) }.onFailure { pendingSeek = -1 }
     }
 
     fun stop(context: Context) {
         val ctx = context.applicationContext
         releasePlayer()
-        sura = 0; playing = false; loading = false; error = false
+        sura = 0; playing = false; loading = false; error = false; wantPlay = false
         focus?.let { (ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager).abandonAudioFocusRequest(it) }
         focus = null
-        ctx.stopService(Intent(ctx, QuranService::class.java))
+        // لا نستعمل stopService: إيقاف خدمة قبل startForeground يُسقط التطبيق. الخدمة توقف نفسها.
+        if (serviceRequested) show(ctx)
     }
 
-    private fun releasePlayer() { ready = false; pendingSeek = -1; mp?.release(); mp = null }
+    private fun releasePlayer() {
+        ready = false; pendingSeek = -1
+        val old = mp
+        mp = null
+        runCatching { old?.release() }
+    }
 
     /** خدمة أمامية لإبقاء التلاوة شغالة في الخلفية. */
     private fun show(ctx: Context) {
-        try { ctx.startForegroundService(Intent(ctx, QuranService::class.java)) } catch (e: Exception) { }
+        try {
+            ctx.startForegroundService(Intent(ctx, QuranService::class.java))
+            serviceRequested = true
+        } catch (e: Exception) { }
     }
 }
 
 class QuranService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
+
+    // فصل السماعة يوقف التلاوة مؤقتاً
+    private val noisy = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = QuranPlayer.pause(context)
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        registerReceiver(noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(noisy) }
+        QuranPlayer.serviceRequested = false
+        super.onDestroy()
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) = QuranPlayer.stop(this)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val nm = getSystemService(NotificationManager::class.java)
@@ -174,17 +237,24 @@ class QuranService : Service() {
             .setContentTitle("سورة ${QuranPlayer.name}")
             .setContentText("${QuranPlayer.reciter.title} — ${QuranPlayer.reciter.riwaya}")
             .setContentIntent(PendingIntent.getActivity(this, 0,
-                Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+                packageManager.getLaunchIntentForPackage(packageName), PendingIntent.FLAG_IMMUTABLE))
             .addAction(Notification.Action.Builder(null, "تشغيل/إيقاف مؤقت", action("toggle", 1)).build())
             .addAction(Notification.Action.Builder(null, "إغلاق", action("stop", 2)).build())
             .build()
-        if (Build.VERSION.SDK_INT >= 29) startForeground(77, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-        else startForeground(77, n)
+        try {
+            if (Build.VERSION.SDK_INT >= 29) startForeground(77, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            else startForeground(77, n)
+        } catch (e: Exception) {
+            QuranPlayer.serviceRequested = false   // يمنع حلقة إعادة تشغيل الخدمة
+            QuranPlayer.stop(this)
+            stopSelf()
+            return START_NOT_STICKY
+        }
         when (intent?.action) {
             "toggle" -> QuranPlayer.toggle(this)
             "stop" -> QuranPlayer.stop(this)
         }
-        if (QuranPlayer.sura == 0) stopSelf()
+        if (QuranPlayer.sura == 0) stopSelf(startId)
         return START_NOT_STICKY
     }
 }

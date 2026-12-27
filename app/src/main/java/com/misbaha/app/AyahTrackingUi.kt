@@ -35,7 +35,7 @@ internal fun loadAyahTimings(ctx: Context, reciter: Reciter): AyahTimings? = run
  */
 @Composable
 internal fun recitedAyah(timings: AyahTimings?, sura: Int, ayahCount: Int, enabled: Boolean): Int {
-    var ayah by remember(sura) { mutableIntStateOf(-1) }
+    var ayah by remember(sura, ayahCount, timings) { mutableIntStateOf(-1) }
     val owner = LocalLifecycleOwner.current
     val active = enabled && timings != null && QuranPlayer.sura == sura
     LaunchedEffect(owner, timings, sura, ayahCount, active) {
@@ -51,7 +51,8 @@ internal fun recitedAyah(timings: AyahTimings?, sura: Int, ayahCount: Int, enabl
             }
         }
     }
-    return if (active) ayah else -1
+    // حارس: آية من مصحف أو توقيت سابق قد تتجاوز العدد الحالي فتُسقط التطبيق
+    return if (active && ayah < ayahCount) ayah else -1
 }
 
 /** يُبقي الآية المتلوّة ظاهرة. لا يتحرك إن كانت ظاهرة كلها. العنصر 0 في القائمة هو الترويسة. */

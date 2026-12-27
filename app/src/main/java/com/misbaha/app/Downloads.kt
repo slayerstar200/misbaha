@@ -120,6 +120,8 @@ object Downloads {
     }
 
     // ───── التلاوة ─────
+    private class ServerError(message: String) : IOException(message)
+
     private val sizes = ConcurrentHashMap<String, Long>()
 
     fun refresh(ctx: Context, r: Reciter, sura: Int) {
@@ -156,7 +158,7 @@ object Downloads {
             status[k] = DownloadStatus(DownloadState.RUNNING, tmp.length(), sizes[k] ?: 0)
             try {
                 audio(k, QuranPlayer.audioUrl(app, r, sura, false), tmp)
-            } catch (e: IOException) {
+            } catch (e: ServerError) {   // انقطاع الشبكة يُبقي الجزء المنزَّل للاستكمال
                 if (r.ownAudio) throw e
                 tmp.delete()   // ملف الرابط البديل قد يختلف، فلا نصله بما سبق
                 audio(k, QuranPlayer.audioUrl(app, r, sura, true), tmp)
@@ -174,11 +176,11 @@ object Downloads {
             if (have > 0) c.setRequestProperty("Range", "bytes=$have-")
             val code = c.responseCode
             if (code == 416) { tmp.delete(); throw IOException("أعد المحاولة") }
-            if (code != 200 && code != 206) throw IOException("خطأ الخادم $code")
+            if (code != 200 && code != 206) throw ServerError("خطأ الخادم $code")
             val resume = code == 206
             val length = c.contentLengthLong
             val total = if (resume) c.getHeaderField("Content-Range")?.substringAfterLast('/')?.toLongOrNull() ?: 0L else length
-            if (total <= 0) throw IOException("حجم الملف غير معروف")
+            if (total <= 0) throw ServerError("حجم الملف غير معروف")
             var done = if (resume) have else 0L
             if (tmp.parentFile!!.usableSpace < total - done + 5_000_000) throw IOException("لا توجد مساحة كافية")
             var shown = done
@@ -198,7 +200,7 @@ object Downloads {
             if (tmp.length() != total) throw IOException("انقطع التنزيل، اضغط للاستكمال")
             val head = ByteArray(3)
             RandomAccessFile(tmp, "r").use { it.readFully(head) }
-            if (!looksLikeMp3(head)) { tmp.delete(); throw IOException("الملف ليس صوتاً صالحاً") }
+            if (!looksLikeMp3(head)) { tmp.delete(); throw ServerError("الملف ليس صوتاً صالحاً") }
         } finally { c.disconnect() }
     }
 
@@ -218,6 +220,7 @@ object Downloads {
             try { work(k) }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) {
+                ensureActive()   // إيقاف المستخدم ليس فشلاً
                 val s = status[k]
                 status[k] = DownloadStatus(DownloadState.FAILED, s?.done ?: 0, s?.total ?: 0, e.message ?: "فشل التنزيل")
             }

@@ -306,9 +306,10 @@ private fun Mushaf() {
             onPlay = { play() },
             onSura = {
                 // اختيار المستخدم وحده ينقل إلى سورة أخرى
-                val wasPlaying = QuranPlayer.playing
+                val engaged = QuranPlayer.sura != 0 && QuranPlayer.wantPlay   // تشمل التحميل
                 startAt = 0; open = it
-                if (wasPlaying) { browse = false; QuranPlayer.play(ctx, it, names) }
+                if (engaged) { browse = false; QuranPlayer.play(ctx, it, names) }
+                else if (QuranPlayer.sura != it) QuranPlayer.stop(ctx)
             })
     }
 
