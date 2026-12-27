@@ -37,3 +37,10 @@ class TafsirCoreTest {
         assertEquals(0..1, baqara.first())              // ورش يجمع «الم» مع ما بعدها
     }
 }
+
+class ArabicSearchTest {
+    @Test fun ignoresDiacriticsAndHamza() {
+        assertEquals("ان الله", normalizeArabic("إِنَّ اللَّهَ"))
+        assertEquals("رحمه", normalizeArabic("رَحْمَة"))
+    }
+}

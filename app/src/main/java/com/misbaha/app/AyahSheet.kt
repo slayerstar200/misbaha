@@ -47,8 +47,8 @@ internal fun AyahSheet(
                 // المصدر يكرّر النص نفسه للآيات المفسَّرة معاً
                 var from = hafs.first
                 var to = hafs.last
-                while (from > 0 && all[from - 1].isNotBlank() && all[from - 1] == all.getOrNull(from)) from--
-                while (to + 1 < all.size && all[to + 1].isNotBlank() && all[to + 1] == all.getOrNull(to)) to++
+                while (from > 0 && !all.getOrNull(from - 1).isNullOrBlank() && all.getOrNull(from - 1) == all.getOrNull(from)) from--
+                while (!all.getOrNull(to + 1).isNullOrBlank() && all.getOrNull(to + 1) == all.getOrNull(to)) to++
                 TafsirPage(parts.flatMap { it.split('\n') }.filter { it.isNotBlank() },
                     if (from != hafs.first || to != hafs.last) from..to else null)
             }
@@ -68,16 +68,17 @@ internal fun AyahSheet(
                     MushafChip("✕", onClick = onDismiss)
                 }
                 Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (t in Tafsir.values()) MushafChip(t.title.removePrefix("تفسير "), Modifier.weight(1f), on = t == tafsir) { onTafsir(t) }
+                    for (t in Tafsir.values().filter { it.science == tafsir.science })
+                        MushafChip(t.title.removePrefix("تفسير "), Modifier.weight(1f), on = t == tafsir) { onTafsir(t) }
                 }
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = scroll) {
                     item {
                         Text(text, Modifier.fillMaxWidth().padding(vertical = 6.dp), color = MushafText, fontFamily = font,
                             fontSize = 24.sp, lineHeight = 48.sp, textAlign = TextAlign.Center)
-                        Text("${tafsir.title} — ${tafsir.author}\nالمصدر: مكتبة القرآن العالمية QUL (Tarteel) عبر spa5k/tafsir_api v1.4.0",
+                        Text("${tafsir.title} — ${tafsir.author}\n${tafsir.source}",
                             Modifier.fillMaxWidth().padding(bottom = 8.dp), color = MushafMuted, fontSize = 11.sp, textAlign = TextAlign.Center)
                         if (warsh && hafs != null) Text(
-                            "ترقيم التفسير كوفي (حفص): " + if (hafs.first == hafs.last) "الآية ${hafs.first + 1}"
+                            "الترقيم في الكتاب كوفي (حفص): " + if (hafs.first == hafs.last) "الآية ${hafs.first + 1}"
                             else "الآيات ${hafs.first + 1}–${hafs.last + 1}", color = MushafMuted, fontSize = 11.sp)
                         page?.group?.let { Text("هذا المقطع يفسّر الآيات ${it.first + 1}–${it.last + 1} معاً", color = Gold, fontSize = 12.sp) }
                     }

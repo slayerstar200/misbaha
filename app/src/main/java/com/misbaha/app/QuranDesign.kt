@@ -39,14 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-internal val MushafNight = Color(0xFF06150F)
-internal val MushafPanel = Color(0xFF0B2118)
-internal val MushafText = Color(0xFFF6F2E6)
-internal val MushafMuted = Color(0xFFAFBDB4)
-internal val Gold = Color(0xFFE6C46A)
-internal val Emerald = Color(0xFF18A879)
-private val Orange = Color(0xFFF28C28)
-
 /** ألوان المصحف ثابتة (داكنة) للقوائم المنسدلة والنوافذ أيضاً. */
 @Composable
 internal fun MushafTheme(content: @Composable () -> Unit) {
@@ -57,42 +49,38 @@ internal fun MushafTheme(content: @Composable () -> Unit) {
     ) { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, content = content) }
 }
 
-private fun DrawScope.flower(center: Offset, r: Float) {
-    drawCircle(MushafNight, r, center)
-    for (a in listOf(0f, 90f, 180f, 270f)) rotate(a, center) {
-        drawOval(Gold, Offset(center.x - r * 0.28f, center.y - r), Size(r * 0.56f, r * 0.9f))
-    }
-    for (a in listOf(45f, 135f, 225f, 315f)) rotate(a, center) {
-        drawOval(Orange, Offset(center.x - r * 0.16f, center.y - r * 0.75f), Size(r * 0.32f, r * 0.6f))
-    }
-    drawCircle(Orange, r * 0.28f, center)
-}
-
-/** إطار المصحف: خطان ذهبيان وزهرة في كل ركن. يُرسم خلف النص فلا يغطيه. */
-internal fun Modifier.mushafFrame(): Modifier = drawBehind {
-    for ((inset, width) in listOf(6.dp.toPx() to 2.dp.toPx(), 11.dp.toPx() to 1.dp.toPx()))
-        drawRect(Gold.copy(alpha = 0.6f), Offset(inset, inset), Size(size.width - 2 * inset, size.height - 2 * inset),
-            style = Stroke(width))
-    val c = 10.dp.toPx()
-    for (x in listOf(c, size.width - c)) for (y in listOf(c, size.height - c)) flower(Offset(x, y), c)
-}
-
-/** ترويسة السورة: اسمها بين دائرتي الترتيب وعدد الآيات. */
+/** ترويسة السورة: صفّا معيّنات، ولوحة بأطراف مقوّسة، ودائرتا الترتيب وعدد الآيات. */
 @Composable
 internal fun SuraBanner(name: String, no: Int, count: Int) {
-    Row(Modifier.fillMaxWidth().height(84.dp).drawBehind {
-        val gold = Gold.copy(alpha = 0.8f)
-        var x = 8.dp.toPx()
+    Row(Modifier.fillMaxWidth().height(92.dp).drawBehind {
+        var x = 6.dp.toPx()
         while (x < size.width - 4.dp.toPx()) {
-            for (y in listOf(3.dp.toPx(), size.height - 3.dp.toPx())) drawCircle(gold, 2.dp.toPx(), Offset(x, y))
-            x += 10.dp.toPx()
+            for (y in listOf(5.dp.toPx(), size.height - 5.dp.toPx())) {
+                val c = Offset(x, y)
+                rotate(45f, c) { drawRect(Gold, Offset(x - 2.dp.toPx(), y - 2.dp.toPx()), Size(4.dp.toPx(), 4.dp.toPx())) }
+                drawCircle(Gold, 1.dp.toPx(), Offset(x + 6.dp.toPx(), y))
+            }
+            x += 12.dp.toPx()
         }
-        val top = 10.dp.toPx()
-        drawRoundRect(gold, Offset(0f, top), Size(size.width, size.height - 2 * top), CornerRadius(14.dp.toPx()),
-            style = Stroke(1.5.dp.toPx()))
-    }.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        fun panel(inset: Float) = Path().apply {
+            val top = 13.dp.toPx() + inset
+            val bottom = size.height - 13.dp.toPx() - inset
+            val left = 36.dp.toPx() + inset
+            val right = size.width - left
+            val mid = size.height / 2
+            moveTo(left + 16.dp.toPx(), top); lineTo(right - 16.dp.toPx(), top)
+            quadraticBezierTo(right - 14.dp.toPx(), mid - 12.dp.toPx(), right, mid)
+            quadraticBezierTo(right - 14.dp.toPx(), mid + 12.dp.toPx(), right - 16.dp.toPx(), bottom)
+            lineTo(left + 16.dp.toPx(), bottom)
+            quadraticBezierTo(left + 14.dp.toPx(), mid + 12.dp.toPx(), left, mid)
+            quadraticBezierTo(left + 14.dp.toPx(), mid - 12.dp.toPx(), left + 16.dp.toPx(), top)
+            close()
+        }
+        drawPath(panel(0f), Gold, style = Stroke(2.dp.toPx()))
+        drawPath(panel(5.dp.toPx()), Gold.copy(alpha = 0.6f), style = Stroke(1.dp.toPx()))
+    }.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         BannerMedal("ترتيب", no)
-        Text("سورة $name", Modifier.weight(1f), color = Gold, fontSize = 24.sp, fontFamily = ThuluthFont,
+        Text("سورة $name", Modifier.weight(1f), color = GoldSoft, fontSize = 25.sp, fontFamily = ThuluthFont,
             textAlign = TextAlign.Center, maxLines = 1)
         BannerMedal("آيات", count)
     }
@@ -100,10 +88,35 @@ internal fun SuraBanner(name: String, no: Int, count: Int) {
 
 @Composable
 private fun BannerMedal(label: String, value: Int) {
-    Column(Modifier.size(56.dp).clip(CircleShape).background(MushafPanel).border(1.5.dp, Gold, CircleShape),
+    Column(Modifier.size(62.dp).clip(CircleShape).background(MushafNight).border(1.5.dp, Gold, CircleShape)
+        .drawBehind {
+            for (i in 0 until 28) rotate(i * 360f / 28) { drawCircle(Gold, 1.2.dp.toPx(), Offset(center.x, 5.dp.toPx())) }
+        },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(label, color = MushafText, fontSize = 10.sp, lineHeight = 14.sp)
+        Text(label, color = MushafText, fontSize = 11.sp, lineHeight = 15.sp)
         Text("$value", color = MushafText, fontSize = 12.sp, lineHeight = 16.sp)
+    }
+}
+
+/** بطاقة ذهبية الحواف: أيقونة وسطر أو سطران. */
+@Composable
+internal fun GoldCard(
+    modifier: Modifier = Modifier, on: Boolean = false, glyph: Glyph? = null, tint: Color = Gold,
+    title: String = "", subtitle: String = "", onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(modifier.heightIn(min = 40.dp).clip(shape).background(if (on) Color(0xFF0F4A30) else MushafPanel)
+        .border(1.dp, Gold.copy(alpha = if (on) 1f else 0.65f), shape).clickable(onClick = onClick)
+        .semantics { if (title.isEmpty()) contentDescription = glyph?.name ?: "" }
+        .padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        if (glyph != null) GlyphIcon(glyph, tint, 20)
+        if (title.isNotEmpty()) Column(Modifier.padding(start = if (glyph != null) 6.dp else 0.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, color = MushafText, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle.isNotEmpty()) Text(subtitle, color = MushafText, fontSize = 12.sp, lineHeight = 15.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -174,31 +187,15 @@ internal fun QuranPlayerBar(
                 )
                 Text("${clockText(now)} / ${clockText(total)}", color = MushafText, fontSize = 11.sp)
             }
-            Spacer(Modifier.width(6.dp))
-            MushafChip("🔊", on = showVolume) { showVolume = !showVolume }
+            Box(Modifier.clickable { showVolume = !showVolume }.padding(start = 10.dp, top = 8.dp, bottom = 8.dp)
+                .semantics { contentDescription = "مستوى الصوت" }) { GlyphIcon(Glyph.SPEAKER, Gold, 26) }
         }
         if (showVolume) Slider(value = QuranPlayer.volume, onValueChange = { QuranPlayer.setLevel(it) },
             modifier = Modifier.height(32.dp),
             colors = SliderDefaults.colors(thumbColor = Emerald, activeTrackColor = Emerald))
-        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                when {
-                    mine && QuranPlayer.error -> "تعذّر التشغيل: حمّل السورة أو تحقق من الإنترنت"
-                    mine && QuranPlayer.loading -> "جارٍ التحميل…"
-                    mine && ayah >= 0 -> "تُتلى الآن: الآية ${ayah + 1}"
-                    else -> "سورة ${names.getOrElse(sura - 1) { "" }}"
-                }, Modifier.weight(1f), color = if (mine && ayah >= 0) Gold else MushafMuted, fontSize = 12.sp, maxLines = 1)
-            Text(
-                when {
-                    !trackingAvailable -> "التتبّع غير متوفر"
-                    tracking -> "◉ تتبّع الآيات"
-                    else -> "○ تتبّع الآيات"
-                }, Modifier.clickable(enabled = trackingAvailable) { onTracking(!tracking) }.padding(6.dp),
-                color = if (tracking && trackingAvailable) Emerald else MushafMuted, fontSize = 12.sp)
-        }
-        if (!compact) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.weight(1.3f)) {
-                MushafChip("${reciter.title} (${reciter.riwaya}) ▾", Modifier.fillMaxWidth()) { reciterMenu = true }
+        if (!compact) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.weight(1f)) {
+                GoldCard(Modifier.fillMaxWidth().height(48.dp), title = "القارئ", subtitle = "${reciter.title} ▾") { reciterMenu = true }
                 DropdownMenu(reciterMenu, { reciterMenu = false }) {
                     for (r in Reciter.values()) DropdownMenuItem(
                         text = { Text("${r.title} — ${r.riwaya}" + if (r.tracked) "" else " (استماع فقط)") },
@@ -206,22 +203,45 @@ internal fun QuranPlayerBar(
                 }
             }
             Box(Modifier.weight(1f)) {
-                MushafChip("سورة ${names.getOrElse(sura - 1) { "" }} ▾", Modifier.fillMaxWidth()) { suraMenu = true }
+                GoldCard(Modifier.fillMaxWidth().height(48.dp), glyph = Glyph.DOWN,
+                    title = "سورة ${names.getOrElse(sura - 1) { "" }}") { suraMenu = true }
                 DropdownMenu(suraMenu, { suraMenu = false }, Modifier.heightIn(max = 360.dp)) {
                     names.forEachIndexed { i, n ->
                         DropdownMenuItem(text = { Text("${i + 1}. $n") }, onClick = { suraMenu = false; onSura(i + 1) })
                     }
                 }
             }
-            MushafChip(
-                when (saved?.state) {
-                    DownloadState.RUNNING -> "⏸ ${((saved?.fraction ?: 0f) * 100).toInt()}%"
-                    DownloadState.PAUSED -> "⬇ استكمال"
-                    DownloadState.DONE -> "✓ محمَّلة"
-                    DownloadState.FAILED -> "↻ فشل"
-                    else -> "⬇ تحميل"
-                }, Modifier.weight(0.8f), enabled = saved?.state != DownloadState.DONE
-            ) { if (saved?.state == DownloadState.RUNNING) Downloads.pause(key) else Downloads.download(ctx, reciter, sura) }
+            GoldCard(
+                Modifier.weight(1f).height(48.dp),
+                glyph = Glyph.DOWNLOAD,
+                title = when (saved?.state) {
+                    DownloadState.RUNNING -> "إيقاف ${((saved?.fraction ?: 0f) * 100).toInt()}%"
+                    DownloadState.PAUSED -> "استكمال"
+                    DownloadState.DONE -> "محمَّلة"
+                    DownloadState.FAILED -> "إعادة"
+                    else -> "تحميل السورة"
+                },
+                subtitle = if (saved?.state == DownloadState.FAILED) "فشل التنزيل" else "بدون إنترنت"
+            ) {
+                if (saved?.state == DownloadState.RUNNING) Downloads.pause(key)
+                else if (saved?.state != DownloadState.DONE) Downloads.download(ctx, reciter, sura)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                when {
+                    mine && QuranPlayer.error -> "تعذّر التشغيل: حمّل السورة أو تحقق من الإنترنت"
+                    mine && QuranPlayer.loading -> "جارٍ التحميل…"
+                    mine && ayah >= 0 -> "تُتلى الآن: الآية ${ayah + 1}"
+                    else -> "مصحف ${reciter.riwaya}"
+                }, Modifier.weight(1f), color = if (mine && ayah >= 0) Gold else MushafMuted, fontSize = 11.sp, maxLines = 1)
+            Text(
+                when {
+                    !trackingAvailable -> "التتبّع غير متوفر"
+                    tracking -> "◉ تتبّع الآيات"
+                    else -> "○ تتبّع الآيات"
+                }, Modifier.clickable(enabled = trackingAvailable) { onTracking(!tracking) }.padding(4.dp),
+                color = if (tracking && trackingAvailable) Emerald else MushafMuted, fontSize = 11.sp)
         }
     }
 }

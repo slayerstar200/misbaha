@@ -1,6 +1,7 @@
 package com.misbaha.app
 
 import android.content.Context
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -29,32 +30,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-
-private class Sura(val no: Int, val name: String, val ayat: List<String>, val page: String)
-
-/** السور المدنية في المصحف. */
-private val medinan = setOf(2, 3, 4, 5, 8, 9, 13, 22, 24, 33, 47, 48, 49, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 76, 98, 99, 110)
-
-/** النص من ملف مجمع الملك فهد كما هو، دون أي تعديل. */
-private fun loadQuran(ctx: Context, file: String): List<Sura> {
-    val raw = ctx.assets.open("quran/$file.json").bufferedReader().use { it.readText() }
-    val a = JSONArray(raw.removePrefix("\uFEFF"))
-    return (0 until a.length()).map { a.getJSONObject(it) }
-        .groupBy { it.getInt("sura_no") }
-        .map { (no, list) ->
-            val ayat = list.sortedBy { it.getInt("aya_no") }
-            Sura(no, list[0].getString("sura_name_ar").trim(), ayat.map { it.getString("aya_text") },
-                ayat[0].optString("page"))
-        }
-        .sortedBy { it.no }
-}
 
 /** آية واحدة: الضغط المطوّل يفتح نافذة معلوماتها. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -72,7 +54,10 @@ fun QuranScreen() {
 @Composable
 private fun Mushaf() {
     val ctx = LocalContext.current
-    remember { QuranPlayer.restore(ctx) }
+    remember {
+        QuranPlayer.restore(ctx)
+        QuranStyle.black = ctx.getSharedPreferences("quran", Context.MODE_PRIVATE).getBoolean("black", false)
+    }
     val prefs = remember { ctx.getSharedPreferences("quran", Context.MODE_PRIVATE) }
     val reciter = QuranPlayer.reciter
     val warsh = reciter.riwaya == "ورش"
@@ -97,6 +82,7 @@ private fun Mushaf() {
     var tafsir by remember { mutableStateOf(Tafsir.values().firstOrNull { it.name == prefs.getString("tafsir", "") } ?: Tafsir.KATHIR) }
     var bookmarks by remember(mushaf) { mutableStateOf(prefs.getStringSet("marks$keySuffix", emptySet())!!.toSet()) }
     var marksMenu by remember { mutableStateOf(false) }
+    var juzMenu by remember { mutableStateOf(false) }
     var jump by remember { mutableIntStateOf(-1) }              // انتقال إلى علامة
     var autoScroll by remember { mutableStateOf(false) }
     val tall = LocalConfiguration.current.screenHeightDp >= 700
@@ -123,58 +109,22 @@ private fun Mushaf() {
         return
     }
 
+    /** فتح سورة على آية: تصفّح دون أن يسحبنا التتبّع. */
+    fun openAt(no: Int, ayah: Int) {
+        startAt = ayah; open = no; jump = ayah; browse = true; following = false
+    }
+
     val sura = all.firstOrNull { it.no == open }
     if (sura == null) {
         val active = QuranPlayer.sura != 0
         Column(Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.weight(1f).padding(horizontal = 14.dp),
-                contentPadding = PaddingValues(bottom = if (active) 8.dp else inset + 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    Text("القرآن الكريم", Modifier.fillMaxWidth().padding(top = 10.dp), color = Gold, fontSize = 32.sp,
-                        fontFamily = ThuluthFont, textAlign = TextAlign.Center)
-                    Text(if (warsh) "المصحف برواية ورش عن نافع" else "المصحف برواية حفص عن عاصم",
-                        Modifier.fillMaxWidth().padding(bottom = 8.dp), color = MushafMuted, fontSize = 13.sp, textAlign = TextAlign.Center)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (riwaya in listOf("ورش", "حفص")) MushafChip("مصحف $riwaya", Modifier.weight(1f), on = riwaya == reciter.riwaya) {
-                            if (riwaya != reciter.riwaya) QuranPlayer.select(ctx, Reciter.values().first { it.riwaya == riwaya })
-                        }
-                    }
-                    for (r in Reciter.values().filter { it.riwaya == reciter.riwaya }) Text(
-                        (if (r == reciter) "◉ " else "○ ") + r.title + if (r.tracked) " (مع تتبّع الآيات)" else " (استماع فقط)",
-                        Modifier.fillMaxWidth().clickable { QuranPlayer.select(ctx, r) }.padding(10.dp),
-                        color = if (r == reciter) Gold else MushafText, fontSize = 14.sp)
-                    MushafChip("⬇ المحتوى دون إنترنت (التفاسير والتلاوة)", Modifier.fillMaxWidth()) { downloads = true }
-                    val last = prefs.getInt("sura$keySuffix", 0)
-                    all.firstOrNull { it.no == last }?.let { s ->
-                        TextButton(onClick = { startAt = prefs.getInt("aya$keySuffix", 0); open = s.no }) {
-                            Text("متابعة القراءة: سورة ${s.name}، الآية ${prefs.getInt("aya$keySuffix", 0) + 1}")
-                        }
-                    }
-                    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(top = 6.dp), singleLine = true,
-                        placeholder = { Text("ابحث باسم السورة أو رقمها") })
-                }
-                val q = query.trim()
-                items(all.filter { q.isEmpty() || it.name.contains(q) || it.no.toString() == q }, key = { it.no }) { s ->
-                    val shape = RoundedCornerShape(16.dp)
-                    Row(Modifier.fillMaxWidth().clip(shape).background(MushafPanel).border(1.dp, Gold.copy(alpha = 0.3f), shape)
-                        .clickable { startAt = 0; open = s.no }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${s.no}", color = Gold, fontSize = 14.sp)
-                        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                            Text("سورة ${s.name}", color = MushafText, fontSize = 19.sp)
-                            Text("${s.ayat.size} آية • ${if (s.no in medinan) "مدنية" else "مكية"}", color = MushafMuted, fontSize = 12.sp)
-                        }
-                        PlayButton(QuranPlayer.sura == s.no && QuranPlayer.playing, 40) {
-                            if (QuranPlayer.sura == s.no) QuranPlayer.toggle(ctx) else QuranPlayer.play(ctx, s.no, names)
-                        }
-                    }
-                }
-                item {
-                    // نسبة المصدر شرط رخصة CC BY-NC 4.0
-                    Text("توقيت الآيات: زاد المسلم (CC BY-NC 4.0)\ngithub.com/Ah-Bassiouny/zad-quran-data\n" +
-                        "Quran Ayah Timestamps — Quranically / Sandala Labs (CC BY 4.0)\ngithub.com/wsyedr/quran-ayah-timestamps",
-                        Modifier.fillMaxWidth().padding(8.dp), color = MushafMuted, fontSize = 11.sp, textAlign = TextAlign.Center)
-                }
+            Box(Modifier.weight(1f)) {
+                QuranHome(all, PaddingValues(bottom = if (active) 4.dp else inset + 6.dp),
+                    onOpen = { no, ayah ->
+                        openAt(no, ayah)
+                        if (ayah == 0) { jump = -1; browse = false; following = true }
+                    },
+                    onDownloads = { downloads = true })
             }
             if (active) QuranPlayerBar(
                 Modifier.padding(start = 10.dp, end = 10.dp, bottom = inset + 6.dp),
@@ -191,7 +141,8 @@ private fun Mushaf() {
     val list = remember(sura.no, mushaf) { LazyListState(if (startAt == 0) 0 else startAt + 1) }
     LaunchedEffect(list) {
         snapshotFlow { list.firstVisibleItemIndex }.collect {
-            prefs.edit().putInt("sura$keySuffix", sura.no).putInt("aya$keySuffix", (it - 1).coerceAtLeast(0)).apply()
+            prefs.edit().putInt("sura$keySuffix", sura.no).putInt("aya$keySuffix", (it - 1).coerceAtLeast(0))
+                .putLong("readAt", System.currentTimeMillis()).apply()
         }
     }
     val active = QuranPlayer.sura == sura.no
@@ -227,6 +178,8 @@ private fun Mushaf() {
 
     LaunchedEffect(jump, list) { if (jump >= 0) { list.scrollToItem(jump + 1); jump = -1 } }
 
+    fun soon() = Toast.makeText(ctx, "غير متوفر بعد: لم يُضف مصدر موثوق له", Toast.LENGTH_SHORT).show()
+    fun leave() { autoScroll = false; startAt = (list.firstVisibleItemIndex - 1).coerceAtLeast(0); downloads = true }
     fun resize(d: Int) { size = (size + d).coerceIn(18, 44); prefs.edit().putInt("size", size).apply() }
     fun mark(i: Int) {
         val id = "${sura.no}:$i"
@@ -239,48 +192,86 @@ private fun Mushaf() {
     fun play() { following = true; browse = false; autoScroll = false; QuranPlayer.play(ctx, sura.no, names) }
 
     Column(Modifier.fillMaxSize()) {
+        // من اليمين: رجوع، المحتوى، العنوان، إخفاء الأدوات
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            MushafChip("السور") { open = 0 }
-            Text("القرآن الكريم", Modifier.weight(1f), color = Gold, fontSize = 22.sp, fontFamily = ThuluthFont, textAlign = TextAlign.Center)
-            MushafChip(if (tools) "إخفاء الأدوات" else "الأدوات", on = tools) { tools = !tools; prefs.edit().putBoolean("tools", tools).apply() }
+            Box(Modifier.clickable { open = 0 }.padding(8.dp)) { GlyphIcon(Glyph.BACK, MushafText, 24) }
+            Box(Modifier.clickable { leave() }.padding(8.dp)) { GlyphIcon(Glyph.DOWNLOAD, Gold, 24) }
+            Text("القرآن الكريم", Modifier.weight(1f), color = MushafText, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center, maxLines = 1)
+            GoldCard(on = true, title = if (tools) "إخفاء الأدوات" else "إظهار الأدوات") {
+                tools = !tools; prefs.edit().putBoolean("tools", tools).apply()
+            }
         }
-        if (tools) Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("سورة ${sura.name} • ${if (sura.no in medinan) "مدنية" else "مكية"} • ${sura.ayat.size} آية" +
-                if (sura.page.isNotEmpty()) " • الصفحة ${sura.page}" else "",
-                Modifier.fillMaxWidth(), color = Gold, fontSize = 13.sp, textAlign = TextAlign.Center)
-            Text("اضغط مطولاً على أي آية لعرض التفسير", Modifier.fillMaxWidth(), color = MushafMuted, fontSize = 11.sp, textAlign = TextAlign.Center)
+        if (tools) Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).panelFrame()
+            .padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val page = sura.pages.getOrElse(current()) { 0 }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowerMark(26)
+                Text("سورة ${sura.name} • ${kind(sura.no)} • ${sura.ayat.size} آية" + if (page > 0) " • الصفحة $page" else "",
+                    Modifier.weight(1f), color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center, maxLines = 1)
+                FlowerMark(26)
+            }
+            Text("يمكنك الضغط مطولاً على أي آية لعرض التفسير", Modifier.fillMaxWidth(), color = MushafMuted,
+                fontSize = 11.sp, textAlign = TextAlign.Center)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (t in Tafsir.values()) MushafChip("📖 ${t.title.removePrefix("تفسير ")}", Modifier.weight(1f)) { openTafsir(t, current()) }
+                GoldCard(Modifier.weight(1f), title = "التفسير") {
+                    openTafsir(if (tafsir.science) Tafsir.KATHIR else tafsir, current())
+                }
+                GoldCard(Modifier.weight(1f), title = "الترجمة") { soon() }
+                GoldCard(Modifier.weight(1f), title = "العلوم") {
+                    openTafsir(if (tafsir.science) tafsir else Tafsir.ASBAB, current())
+                }
+                GoldCard(Modifier.weight(1f), title = "التجويد") { soon() }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                MushafChip("⬇ المحتوى", Modifier.weight(1f)) {
-                    autoScroll = false; startAt = (list.firstVisibleItemIndex - 1).coerceAtLeast(0); downloads = true
+                for (t in Tafsir.values().filter { !it.science }) GoldCard(Modifier.weight(1f).height(48.dp), on = t == tafsir,
+                    glyph = Glyph.BOOK, title = "تفسير", subtitle = t.title.removePrefix("تفسير ")) { openTafsir(t, current()) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                GoldCard(Modifier.width(38.dp), on = autoScroll, glyph = Glyph.LINES, tint = Emerald) {
+                    if (!single) { autoScroll = !autoScroll; following = false }
                 }
-                Box(Modifier.weight(1f)) {
-                    MushafChip("🔖 العلامات", Modifier.fillMaxWidth()) { marksMenu = true }
+                GoldCard(Modifier.width(38.dp), glyph = Glyph.LIST, tint = Emerald) { open = 0 }
+                Box {
+                    GoldCard(Modifier.width(38.dp), glyph = Glyph.BOOKMARK, tint = Emerald) { marksMenu = true }
                     DropdownMenu(marksMenu, { marksMenu = false }, Modifier.heightIn(max = 360.dp)) {
+                        DropdownMenuItem(text = { Text("إضافة / إزالة علامة للآية ${current() + 1}") },
+                            onClick = { marksMenu = false; mark(current()) })
                         val sorted = bookmarks.mapNotNull { m ->
                             val p = m.split(':').mapNotNull { it.toIntOrNull() }
                             if (p.size == 2) p[0] to p[1] else null
                         }.sortedWith(compareBy<Pair<Int, Int>>({ it.first }, { it.second }))
-                        if (sorted.isEmpty()) DropdownMenuItem(text = { Text("لا علامات بعد: اضغط مطولاً على آية") }, onClick = { marksMenu = false })
-                        for ((s, a) in sorted) DropdownMenuItem(
-                            text = { Text("سورة ${names.getOrElse(s - 1) { "" }}، الآية ${a + 1}") },
-                            onClick = {
-                                marksMenu = false; browse = true; following = false
-                                if (s == sura.no) { jump = a } else { startAt = a; open = s }
-                            })
+                        for ((n, a) in sorted) DropdownMenuItem(
+                            text = { Text("سورة ${names.getOrElse(n - 1) { "" }}، الآية ${a + 1}") },
+                            onClick = { marksMenu = false; openAt(n, a) })
                     }
                 }
-                MushafChip("⇅ تمرير", Modifier.weight(1f), on = autoScroll, enabled = !single) { autoScroll = !autoScroll; following = false }
-                MushafChip("أ−") { resize(-2) }
-                MushafChip("أ+") { resize(2) }
+                GoldCard(Modifier.width(38.dp), glyph = Glyph.MOON) {
+                    QuranStyle.black = !QuranStyle.black; prefs.edit().putBoolean("black", QuranStyle.black).apply()
+                }
+                Box(Modifier.weight(1f)) {
+                    GoldCard(Modifier.fillMaxWidth(), title = "التقسيم") { juzMenu = true }
+                    DropdownMenu(juzMenu, { juzMenu = false }, Modifier.heightIn(max = 360.dp)) {
+                        for (j in 1..30) DropdownMenuItem(text = { Text("الجزء $j") }, onClick = {
+                            juzMenu = false
+                            firstAyah(all) { su, i -> su.juz[i] == j }?.let { openAt(it.first, it.second) }
+                        })
+                    }
+                }
+                val shape = RoundedCornerShape(12.dp)
+                Row(Modifier.weight(1.4f).heightIn(min = 40.dp).clip(shape).background(MushafPanel)
+                    .border(1.dp, Gold.copy(alpha = 0.65f), shape), verticalAlignment = Alignment.CenterVertically) {
+                    Text("+", Modifier.clickable { resize(2) }.padding(horizontal = 10.dp, vertical = 8.dp), color = Emerald, fontSize = 18.sp)
+                    Text("الخط $size", Modifier.weight(1f), color = MushafText, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 1)
+                    Text("−", Modifier.clickable { resize(-2) }.padding(horizontal = 10.dp, vertical = 8.dp), color = Emerald, fontSize = 18.sp)
+                }
             }
         }
         if (reciting) MushafChip(if (browse) "◎ عرض الآية المتلوّة فقط" else "☰ تصفّح السورة كاملة",
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)) { browse = !browse; following = true }
 
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().mushafFrame().padding(horizontal = 20.dp, vertical = 18.dp),
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().mushafFrame().padding(horizontal = 20.dp, vertical = 26.dp),
             state = if (single) singleList else list, contentPadding = PaddingValues(bottom = 8.dp)) {
             item {
                 SuraBanner(sura.name, sura.no, sura.ayat.size)

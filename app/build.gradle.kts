@@ -189,7 +189,8 @@ val downloadQuran = tasks.register("downloadQuran") {
                 "sura_name_ar" to (it["sura_name_ar"] ?: it["sora_name_ar"]),
                 "aya_no" to it["aya_no"],
                 "aya_text" to it["aya_text"]
-            ) + listOfNotNull(it["page"]?.let { page -> "page" to page }).toMap()
+            ) + listOf("page", "jozz", "aya_text_emlaey")
+                .mapNotNull { key -> it[key]?.let { value -> key to value } }.toMap()
         }
         check(rows.all { row -> row.values.none { it?.toString().isNullOrBlank() } }) {
             "حقل ناقص في مصحف حفص. الحقول الموجودة: ${(source.first() as Map<*, *>).keys}"

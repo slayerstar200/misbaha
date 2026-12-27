@@ -85,7 +85,7 @@ object Downloads {
             list.forEachIndexed { i, (bytes, sha) ->
                 val target = File(folder, "${i + 1}.json")
                 if (target.length() == bytes) return@forEachIndexed   // نُزّل وتُحقق منه سابقاً
-                val path = "tafsir/ar-tafsir-${t.id}/${i + 1}.json"
+                val path = "tafsir/${t.slug}/${i + 1}.json"
                 val data = firstValid(
                     "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@$COMMIT/$path",
                     "https://raw.githubusercontent.com/spa5k/tafsir_api/$COMMIT/$path"
