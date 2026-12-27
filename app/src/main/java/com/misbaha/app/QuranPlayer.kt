@@ -40,6 +40,7 @@ object QuranPlayer {
     var playing by mutableStateOf(false); private set
     var loading by mutableStateOf(false); private set
     var error by mutableStateOf(false); private set
+    var volume by mutableStateOf(1f); private set
     private var mp: MediaPlayer? = null
     private var focus: AudioFocusRequest? = null
     private var names: List<String> = emptyList()
@@ -67,6 +68,17 @@ object QuranPlayer {
         reciter = Reciter.values().firstOrNull { it.name == saved } ?: Reciter.KOUCHI
     }
 
+    fun setLevel(v: Float) { volume = v.coerceIn(0f, 1f); mp?.setVolume(volume, volume) }
+
+    /** رابط ملف السورة. رابط فارغ يعني خطأ: لا نبدّل التسجيل خفيةً. */
+    fun audioUrl(context: Context, r: Reciter, no: Int, mirror: Boolean): String =
+        if (r.ownAudio) runCatching {
+            val list = context.assets.open("quran/${r.timings}_audio.json").bufferedReader().use { it.readText() }
+            org.json.JSONArray(list).getString(no - 1)
+        }.getOrDefault("")
+        else "https://cdn.mp3quran.net/${if (mirror) "download/audio" else "audio"}/${r.folder}/r1/" +
+            no.toString().padStart(3, '0') + ".mp3"
+
     /** تغيير القارئ أثناء التلاوة يعيد السورة من أولها، لأن لكل تسجيل أزمنته. */
     fun select(context: Context, r: Reciter) {
         if (r == reciter) return
@@ -89,18 +101,16 @@ object QuranPlayer {
             audio.requestAudioFocus(req)
             focus = req
         }
-        val path = if (mirror) "download/audio" else "audio"
-        val url = if (reciter.ownAudio) runCatching {
-            val list = ctx.assets.open("quran/${reciter.timings}_audio.json").bufferedReader().use { it.readText() }
-            org.json.JSONArray(list).getString(no - 1)
-        }.getOrDefault("")   // لا نبدّل التسجيل خفيةً: رابط فارغ يعني خطأ
-        else "https://cdn.mp3quran.net/$path/${reciter.folder}/r1/" + no.toString().padStart(3, '0') + ".mp3"
+        // الملف المحمَّل أولاً (يعمل دون إنترنت)، ثم البث
+        val saved = Downloads.audioFile(ctx, reciter, no)
+        val url = if (!mirror && saved.exists()) saved.path else audioUrl(ctx, reciter, no, mirror)
         mp = MediaPlayer().apply {
             setAudioAttributes(attrs)
             setWakeMode(ctx, PowerManager.PARTIAL_WAKE_LOCK)
             setOnPreparedListener {
                 ready = true; loading = false
                 if (startMs > 0) seek(startMs)
+                it.setVolume(volume, volume)
                 it.start(); playing = true; show(ctx)
             }
             setOnSeekCompleteListener { pendingSeek = -1 }
