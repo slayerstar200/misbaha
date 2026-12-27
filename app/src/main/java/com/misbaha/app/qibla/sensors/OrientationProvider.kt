@@ -19,7 +19,7 @@ class OrientationProvider(
     context: Context,
     lat: Double, lng: Double,
     private val displayRotation: () -> Int,
-    private val onHeading: (heading: Float, reliable: Boolean) -> Unit,
+    private val onHeading: (heading: Float, tilted: Boolean, interference: Boolean) -> Unit,
     private val onAccuracy: (Int) -> Unit
 ) : SensorEventListener {
     private val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -32,13 +32,15 @@ class OrientationProvider(
     private var hasG = false; private var hasM = false
     private var fieldUt: Float? = null
 
-    val available: Boolean get() = rot != null || (acc != null && mag != null)
+    // بدون مغناطيسي لا يوجد شمال حقيقي، حتى لو وُجد RotationVector افتراضي
+    val available: Boolean get() = mag != null && (rot != null || acc != null)
     val usingRotationVector: Boolean get() = rot != null
 
     fun start() {
+        if (!available) return
         if (rot != null) {
             sm.registerListener(this, rot, SensorManager.SENSOR_DELAY_UI)
-            mag?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }   // لتقرير الدقة فقط
+            sm.registerListener(this, mag, SensorManager.SENSOR_DELAY_UI)   // للدقة وكشف التشويش
         } else if (acc != null && mag != null) {
             sm.registerListener(this, acc, SensorManager.SENSOR_DELAY_UI)
             sm.registerListener(this, mag, SensorManager.SENSOR_DELAY_UI)
@@ -50,13 +52,19 @@ class OrientationProvider(
     override fun onSensorChanged(e: SensorEvent) {
         when (e.sensor.type) {
             Sensor.TYPE_ROTATION_VECTOR -> { SensorManager.getRotationMatrixFromVector(r, e.values); emit() }
-            Sensor.TYPE_ACCELEROMETER -> if (rot == null) { System.arraycopy(e.values, 0, g, 0, 3); hasG = true; fuse() }
+            Sensor.TYPE_ACCELEROMETER -> if (rot == null) { smooth(g, e.values, hasG); hasG = true; fuse() }
             Sensor.TYPE_MAGNETIC_FIELD -> {
                 val (x, y, z) = e.values
                 fieldUt = sqrt(x * x + y * y + z * z)
-                if (rot == null) { System.arraycopy(e.values, 0, m, 0, 3); hasM = true; fuse() }
+                onAccuracy(e.accuracy)   // بعض الأجهزة لا تستدعي onAccuracyChanged
+                if (rot == null) { smooth(m, e.values, hasM); hasM = true; fuse() }
             }
         }
+    }
+
+    /** مرشّح تمرير منخفض للقيم الخام في المسار الاحتياطي. */
+    private fun smooth(out: FloatArray, v: FloatArray, started: Boolean) {
+        for (i in 0 until 3) out[i] = if (started) out[i] + 0.2f * (v[i] - out[i]) else v[i]
     }
 
     private fun fuse() { if (hasG && hasM && SensorManager.getRotationMatrix(r, null, g, m)) emit() }
@@ -72,7 +80,7 @@ class OrientationProvider(
         SensorManager.getOrientation(r2, o)
         val pitch = Math.toDegrees(o[1].toDouble()).toFloat()
         onHeading(AngularMath.norm360(Math.toDegrees(o[0].toDouble()).toFloat() + declination),
-            SensorValidity.isReliable(fieldUt, pitch))
+            SensorValidity.isTilted(pitch), SensorValidity.hasInterference(fieldUt))
     }
 
     override fun onAccuracyChanged(s: Sensor, accuracy: Int) { if (s.type == Sensor.TYPE_MAGNETIC_FIELD) onAccuracy(accuracy) }

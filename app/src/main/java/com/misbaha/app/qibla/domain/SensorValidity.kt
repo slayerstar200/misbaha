@@ -10,5 +10,12 @@ object SensorValidity {
 
     /** fieldUt = null إن لم تصل قراءة من المغناطيسي. */
     fun isReliable(fieldUt: Float?, pitchDeg: Float): Boolean =
-        abs(pitchDeg) <= MAX_PITCH_DEG && (fieldUt == null || fieldUt in MIN_FIELD_UT..MAX_FIELD_UT)
+        !isTilted(pitchDeg) && !hasInterference(fieldUt)
+
+    /** قرب الوضع العمودي: السمت قد يقفز 180°. */
+    fun isTilted(pitchDeg: Float): Boolean = abs(pitchDeg) > MAX_PITCH_DEG
+
+    /** مجال خارج مدى المجال الأرضي: معدن أو مغناطيس قريب. */
+    fun hasInterference(fieldUt: Float?): Boolean =
+        fieldUt != null && fieldUt !in MIN_FIELD_UT..MAX_FIELD_UT
 }

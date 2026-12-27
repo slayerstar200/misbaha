@@ -39,7 +39,7 @@ data class Settings(
     /** تصحيح التاريخ الهجري بالأيام (-2..2) لمطابقة رؤية الهلال في بلد المستخدم */
     val hijriAdjust: Int = 0,
     /** عرض الوقت بنظام 24 ساعة (وإلا 12 ساعة) */
-    val use24h: Boolean = false,
+    val use24h: Boolean = true,
     /** قسم المسبحة: نوع العرض، الثيم، والاهتزاز كل 100 */
     val beadType: Int = 0,
     val beadTheme: Int = 0,

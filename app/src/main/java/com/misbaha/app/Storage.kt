@@ -134,7 +134,7 @@ class Storage(context: Context) {
                 clickSound = so.optBoolean("clickSound", defaults.clickSound),
                 autoAdvance = so.optBoolean("autoAdvance", defaults.autoAdvance),
                 hijriAdjust = so.optInt("hijriAdjust", defaults.hijriAdjust).coerceIn(-2, 2),
-                use24h = so.optBoolean("use24h", defaults.use24h),
+                use24h = true, // المغرب: نظام 24 ساعة حصرياً
                 beadType = so.optInt("beadType", 0).coerceIn(0, 3),
                 beadTheme = so.optInt("beadTheme", 0),
                 vibrate100 = so.optBoolean("vibrate100", false),

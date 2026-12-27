@@ -126,22 +126,6 @@ SettingsSection("التاريخ والوقت") {
             HijriRow(adj = s.hijriAdjust) { v ->
                 vm.updateSettings { it.copy(hijriAdjust = v.coerceIn(-2, 2)) }
             }
-            RowDivider()
-            ChoiceRow(
-                glyph = null,
-                icon = ClockIcon,
-                title = "طريقة عرض الوقت",
-                description = "تُطبَّق على مواقيت الصلاة",
-                value = Fmt.time(17, 5, s.use24h),
-                options = listOf(
-                    Opt("12 ساعة", !s.use24h) {
-                        vm.updateSettings { it.copy(use24h = false) }
-                    },
-                    Opt("24 ساعة", s.use24h) {
-                        vm.updateSettings { it.copy(use24h = true) }
-                    }
-                )
-            )
         }
 }
 

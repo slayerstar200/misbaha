@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
@@ -59,27 +60,34 @@ fun QiblaScreen() {
     var uiState by remember { mutableStateOf(QiblaState.SEARCHING) }
     var frozen by remember { mutableStateOf(false) }
     var available by remember { mutableStateOf(true) }
+    var hasReading by remember { mutableStateOf(false) }
+    var tilted by remember { mutableStateOf(false) }
+    var disturbed by remember { mutableStateOf(false) }
     val owner = ctx as? LifecycleOwner
 
     DisposableEffect(owner) {
         val filter = CircularLowPassFilter(); val est = SignalConfidenceEstimator()
         val machine = HysteresisStateMachine(); val haptics = SmartVibrationController(ctx)
         val provider = OrientationProvider(ctx, QiblaReferenceLocation.LATITUDE, QiblaReferenceLocation.LONGITUDE, { view.display?.rotation ?: 0 },
-            onHeading = onHeading@{ raw, reliable ->
+            onHeading = onHeading@{ raw, isTilted, interference ->
                 if (!raw.isFinite()) return@onHeading
+                tilted = isTilted
+                disturbed = interference || est.needsCalibration
+                // الهاتف شبه عمودي: نثبّت آخر اتجاه بدل عرض قفزات خاطئة
+                if (isTilted) { filter.reset(); est.reset(); machine.reset(); frozen = true; return@onHeading }
                 val c = cfgState.value
                 filter.alpha = c.filterAlpha
                 val estimate = est.add(raw)
-                val conf = if (reliable) estimate else 0f
+                val conf = if (interference) 0f else estimate
                 val f = filter.update(raw)
                 val vib = machine.update(AngularMath.absDelta(f, qibla), conf, SystemClock.uptimeMillis(),
                     c.toleranceDegrees, c.hysteresisDegrees, c.debounceMs.toLong())
                 if (vib) haptics.pulse(c)
-                heading = f; uiState = machine.state; frozen = machine.frozen
+                heading = f; uiState = machine.state; frozen = machine.frozen; hasReading = true
             },
             onAccuracy = { est.accuracy = it })
         available = provider.available
-        fun begin() { filter.reset(); est.reset(); machine.reset(); provider.start() }
+        fun begin() { hasReading = false; filter.reset(); est.reset(); machine.reset(); provider.start() }
         val obs = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_RESUME) begin() else if (e == Lifecycle.Event.ON_PAUSE) provider.stop()
         }
@@ -98,7 +106,13 @@ fun QiblaScreen() {
             Text("اتجاه القبلة", color = com.misbaha.app.AppTheme.colors.accent, fontSize = 32.sp,
                 fontFamily = com.misbaha.app.ThuluthFont, fontWeight = FontWeight.Normal,
                 modifier = Modifier.padding(vertical = 18.dp))
-            QiblaIndicatorView(heading, qibla, uiState, frozen, Modifier.padding(top = 28.dp).widthIn(max = 360.dp))
+            if (available) {
+                QiblaIndicatorView(heading, qibla, uiState, frozen,
+                    Modifier.padding(top = 28.dp).widthIn(max = 360.dp).alpha(if (hasReading && !tilted) 1f else 0.35f))
+                if (tilted) Text("ضع الهاتف بشكل أفقي", color = com.misbaha.app.AppTheme.colors.warning,
+                    fontSize = 17.sp, modifier = Modifier.padding(top = 12.dp))
+                else if (disturbed) Box(Modifier.padding(top = 12.dp)) { CalibrationBanner() }
+            }
             Text(
                 "زاوية القبلة من الشمال الحقيقي: ${"%.1f".format(java.util.Locale.US, qibla)}°",
                 color = gray, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp)
@@ -106,7 +120,7 @@ fun QiblaScreen() {
             Text(
                 if (available) "ضع جهازك على أرضية مسطحة بعيداً عن أي حقول كهرومغناطيسية أو قطع معدنية\n" +
                     "لمعايرة البوصلة ننصحك بتحريك الجهاز على شكل ∞ عدة مرات"
-                else "هذا الجهاز لا يحتوي مستشعرات اتجاه.",
+                else "هذا الجهاز لا يحتوي مستشعر بوصلة، لذلك لا يمكن تحديد اتجاه القبلة عليه.",
                 color = gray, fontSize = 17.sp, lineHeight = 34.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(vertical = 28.dp)
             )
