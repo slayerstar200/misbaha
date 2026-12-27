@@ -125,9 +125,7 @@ internal fun QuranPlayerBar(
                 Text(clockText(total), color = Color.White, fontSize = 12.sp)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { QuranPlayer.play(ctx, QuranPlayer.sura - 1) }) { Text("⏮", color = Gold, fontSize = 22.sp) }
                 PlayButton(QuranPlayer.playing, 54) { QuranPlayer.toggle(ctx) }
-                TextButton(onClick = { QuranPlayer.play(ctx, QuranPlayer.sura + 1) }) { Text("⏭", color = Gold, fontSize = 22.sp) }
                 TextButton(onClick = { QuranPlayer.stop(ctx) }) { Text("✕", color = Color.White, fontSize = 18.sp) }
             }
         }

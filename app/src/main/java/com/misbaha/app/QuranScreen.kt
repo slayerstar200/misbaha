@@ -73,7 +73,6 @@ fun QuranScreen() {
     // لا نستعمل أبداً توقيت القارئ السابق ريثما يُحمَّل الجديد
     val timingsReady = loadedTimings?.first == reciter
     val timings = loadedTimings?.takeIf { timingsReady }?.second
-    var showPlayer by rememberSaveable(open) { mutableStateOf(false) }   // مخفي داخل المصحف
     // عند انتقال التلاوة إلى سورة أخرى ننتقل معها، إلا إن كان المستخدم يقرأ موضعاً آخر
     LaunchedEffect(QuranPlayer.sura) {
         val now = QuranPlayer.sura
@@ -88,7 +87,8 @@ fun QuranScreen() {
     val card = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card)
 
     val sura = all.firstOrNull { it.no == open }
-    val barVisible = active && (sura == null || showPlayer || QuranPlayer.error)
+    // مشغّل ثابت ومنفصل أسفل الشاشة، لا يُدرج داخل نص السورة.
+    val barVisible = active
     val showReturn = active && tracking && timings != null && (sura?.no != QuranPlayer.sura || !following)
     val bottom = PaddingValues(bottom = if (barVisible || showReturn) 12.dp else inset + 16.dp)
     Column(Modifier.fillMaxSize()) {
@@ -143,9 +143,9 @@ fun QuranScreen() {
         LaunchedEffect(list) {
             list.interactionSource.interactions.collect { if (it is DragInteraction.Start) following = false }
         }
-        FollowAyah(list, timings, sura.no, recited, following)
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)
-            .pointerInput(sura.no) { detectTapGestures { showPlayer = !showPlayer } }, state = list, contentPadding = bottom) {
+        if (!(tracking && recited >= 0 && active && sura.no == QuranPlayer.sura))
+            FollowAyah(list, timings, sura.no, recited, following)
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), state = list, contentPadding = bottom) {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { open = 0 }) { Text("السور") }
@@ -156,14 +156,22 @@ fun QuranScreen() {
                 TextButton(onClick = { QuranPlayer.play(ctx, sura.no, names) }, Modifier.fillMaxWidth()) {
                     Text("▶ استماع بصوت ${QuranPlayer.reciter.title} (${QuranPlayer.reciter.riwaya})")
                 }
-                if (active) Text("المس الصفحة لإظهار المشغّل أو إخفائه",
-                    Modifier.fillMaxWidth(), color = c.textMuted, fontSize = 11.sp, textAlign = TextAlign.Center)
                 if (sura.no != 1 && sura.no != 9) Text("بسم الله الرحمن الرحيم",
                     Modifier.fillMaxWidth().padding(12.dp), color = c.text, fontSize = 20.sp, textAlign = TextAlign.Center)
             }
-            items(sura.ayat.size) { i ->
-                Text(sura.ayat[i], Modifier.ayahHighlight(i == recited), color = c.text,
-                    fontFamily = font, fontSize = size.sp, lineHeight = (size * 2).sp, textAlign = TextAlign.Center)
+            if (tracking && recited >= 0 && active && sura.no == QuranPlayer.sura) {
+                // وضع التلاوة: اعرض الآية التي ينطق بها القارئ فقط، لا بقية آيات السورة.
+                item(key = "recited-ayah-${sura.no}-$recited") {
+                    Text(sura.ayat[recited], Modifier.ayahHighlight(true), color = c.text,
+                        fontFamily = font, fontSize = size.sp, lineHeight = (size * 2).sp, textAlign = TextAlign.Center)
+                    Text("الآية ${recited + 1} من ${sura.ayat.size}", Modifier.fillMaxWidth().padding(top = 8.dp),
+                        color = c.textMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
+                }
+            } else {
+                items(sura.ayat.size) { i ->
+                    Text(sura.ayat[i], Modifier.ayahHighlight(i == recited), color = c.text,
+                        fontFamily = font, fontSize = size.sp, lineHeight = (size * 2).sp, textAlign = TextAlign.Center)
+                }
             }
         }
     }

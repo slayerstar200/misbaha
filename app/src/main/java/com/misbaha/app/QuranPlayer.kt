@@ -104,7 +104,8 @@ object QuranPlayer {
                 it.start(); playing = true; show(ctx)
             }
             setOnSeekCompleteListener { pendingSeek = -1 }
-            setOnCompletionListener { if (no < 114) play(ctx, no + 1) else stop(ctx) }
+            // لا تنتقل لسورة أخرى تلقائياً؛ انتهت السورة الحالية، انتظر اختيار المستخدم.
+            setOnCompletionListener { stop(ctx) }
             setOnErrorListener { _, _, _ ->
                 if (!mirror) play(ctx, no, mirror = true, startMs = lastPosition)
                 else { releasePlayer(); loading = false; playing = false; error = true }
