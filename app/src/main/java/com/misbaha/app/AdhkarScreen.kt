@@ -1,5 +1,6 @@
 package com.misbaha.app
 
+import androidx.compose.material.icons.filled.DateRange
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -71,6 +72,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private const val FAV = "__favorites"
+private const val FASTING = "__fasting"
 
 private data class Cat(val id: String, val title: String, val subtitle: String)
 
@@ -121,6 +123,8 @@ fun AdhkarScreen(state: AppState, vm: MisbahaViewModel) {
     ) { group ->
         if (group == null) {
             AdhkarHome(state) { open = it }
+        } else if (group == FASTING) {
+            FastingGuide(state.settings.hijriAdjust) { open = null }
         } else {
             AdhkarCategory(state, vm, group) { open = null }
         }
@@ -131,66 +135,42 @@ fun AdhkarScreen(state: AppState, vm: MisbahaViewModel) {
 private fun AdhkarHome(state: AppState, onOpen: (String) -> Unit) {
     val today = state.daily[LocalDate.now().toString()] ?: 0
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp + LocalBottomInset.current),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        modifier = Modifier.fillMaxSize().background(HomeNight),
+        contentPadding = PaddingValues(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            Column(Modifier.padding(bottom = 4.dp)) {
-                Text("الأذكار", color = MaterialTheme.colorScheme.primary, fontFamily = ThuluthFont, fontWeight = FontWeight.Normal, fontSize = 36.sp)
-                Text(
-                    "تسبيحاتك اليوم: ${num(today)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("الأذكار", color = Gold, fontFamily = ThuluthFont, fontSize = 34.sp)
+                Text("تسبيحاتك اليوم: ${num(today)}", color = MushafMuted, fontSize = 12.sp)
             }
         }
+        item { NightRow(Icons.Default.DateRange, "دليل الصيام", "الأركان والأحكام وأدوات الصيام") { onOpen(FASTING) } }
         item {
-            PremiumCard(Modifier.fillMaxWidth(), onClick = { onOpen(FAV) }) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    StarBadge { Icon(Icons.Default.Favorite, null, tint = Premium.OnAccent, modifier = Modifier.size(22.dp)) }
-                    Column(Modifier.weight(1f)) {
-                        Text("المفضلة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Premium.Text)
-                        Text(
-                            if (state.favorites.isEmpty()) "أضف أذكارك المحببة من أي تصنيف" else "${num(state.favorites.size)} ذكراً محفوظاً",
-                            fontSize = 12.sp, color = Premium.TextMuted
-                        )
-                    }
-                    Text("‹", color = Premium.AccentStrong, fontSize = 26.sp)
-                }
-            }
+            NightRow(Icons.Default.Favorite, "المفضلة",
+                if (state.favorites.isEmpty()) "أضف أذكارك المحببة من أي تصنيف" else "${num(state.favorites.size)} ذكراً محفوظاً") { onOpen(FAV) }
         }
         items(CATS, key = { it.id }) { cat ->
             val list = state.dhikrs.filter { it.group == cat.id }
             val total = countable(list).size
             val done = doneOf(list)
-            PremiumCard(Modifier.fillMaxWidth(), onClick = { onOpen(cat.id) }) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    StarBadge { Text(num(CATS.indexOf(cat) + 1), color = Premium.OnAccent, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) }
-                    Column(Modifier.weight(1f)) {
-                        Text(cat.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Premium.Text)
-                        Text(cat.subtitle, fontSize = 12.sp, color = Premium.TextMuted)
-                        Spacer(Modifier.height(8.dp))
-                        GoldProgressBar(
-                            progress = if (total == 0) 0f else done.toFloat() / total,
-                            modifier = Modifier.fillMaxWidth(),
-                            barHeight = 6.dp
-                        )
-                        Text(
-                            "${num(list.size)} ذكراً، المكتمل منها ${num(done)}",
-                            fontSize = 11.sp, color = Premium.TextMuted, modifier = Modifier.padding(top = 4.dp)
-                        )
+            NightCard(Modifier.fillMaxWidth(), onClick = { onOpen(cat.id) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SuraStar(CATS.indexOf(cat) + 1)
+                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                        Text(cat.title, color = MushafText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("${cat.subtitle} • ${num(done)}/${num(list.size)}", color = MushafMuted, fontSize = 12.sp)
+                        Spacer(Modifier.height(6.dp))
+                        GoldProgressBar(progress = if (total == 0) 0f else done.toFloat() / total,
+                            modifier = Modifier.fillMaxWidth(), barHeight = 4.dp)
                     }
-                    Text("‹", color = Premium.AccentStrong, fontSize = 26.sp)
+                    GlyphIcon(Glyph.NEXT, MushafText, 16)
                 }
             }
         }
         item {
-            Text(
-                "النصوص والمصادر من حصن المسلم وكتب الأذكار المعتمدة.",
-                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-            )
+            Text("النصوص والمصادر من حصن المسلم وكتب الأذكار المعتمدة.", fontSize = 11.sp, color = MushafMuted,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
         }
     }
 }

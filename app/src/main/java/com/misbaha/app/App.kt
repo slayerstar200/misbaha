@@ -121,13 +121,12 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
             }
         }
     ) { inner ->
-        // المحتوى يمتد خلف الشريط ليظهر التمويه؛ المسبحة ثابتة (لا تُمرَّر) فتبقى فوقه
+        // المحتوى ينتهي فوق الشريط، فلا يظهر أي نص تحته
         val below = inner.calculateBottomPadding()
-        val fixed = tab == AppTab.COUNTER
-        CompositionLocalProvider(LocalBottomInset provides if (fixed) 0.dp else below) {
+                CompositionLocalProvider(LocalBottomInset provides 0.dp) {
         Box(
             Modifier.fillMaxSize().blurSource(backdrop, glass).background(c.backgroundBrush)
-                .padding(top = inner.calculateTopPadding(), bottom = if (fixed) below else 0.dp)
+                .padding(top = inner.calculateTopPadding(), bottom = below)
         ) {
             sections.SaveableStateProvider(tab.name) {
                 when (tab) {
