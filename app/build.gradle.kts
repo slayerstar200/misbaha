@@ -172,19 +172,34 @@ val downloadQuran = tasks.register("downloadQuran") {
         // حفص عن عاصم: من المصدر نفسه (مجمع الملك فهد)
         val hafs = get("hafs/data/hafsData_v18.json")
         val hafsSha = MessageDigest.getInstance("SHA-256").digest(hafs).joinToString("") { "%02x".format(it) }
-        println("SHA-256 hafsData_v18.json = $hafsSha")
+        // لا نبني أبداً بنص قرآني مختلف عمّا ثُبّت
+        check(hafsSha == "5d8bb91726e482839d0057633cb1973031e4d706fa9604eea5e08892f20ba140") {
+            "بصمة ملف حفص مختلفة: $hafsSha"
+        }
         // عدد آيات كل سورة بالعدّ الكوفي: لا نبني بمصحف ناقص
         val expected = ("7 286 200 176 120 165 206 75 129 109 123 111 43 52 99 128 111 110 98 135 112 78 118 64 77 227 93 88 " +
             "69 60 34 30 73 54 45 83 182 88 75 85 54 53 89 59 37 35 38 29 18 45 60 49 62 55 78 96 29 22 24 13 14 11 11 18 12 12 " +
             "30 52 52 44 28 28 20 56 40 31 50 40 46 42 29 19 36 25 22 17 19 26 30 20 15 21 11 8 8 19 5 8 8 11 11 8 3 9 5 4 7 3 " +
             "6 3 5 4 5 6").split(" ").map { it.toInt() }
-        val rows = groovy.json.JsonSlurper().parseText(hafs.decodeToString().removePrefix("\uFEFF")) as List<*>
-        val counts = rows.groupingBy { (it as Map<*, *>)["sura_no"].toString().toInt() }.eachCount()
+        // ملف حفص يسمّي السورة sora، وملف ورش sura_no: نوحّد أسماء الحقول فقط، ونص الآيات كما هو
+        val source = groovy.json.JsonSlurper().parseText(hafs.decodeToString().removePrefix("\uFEFF")) as List<*>
+        val rows = source.map { it as Map<*, *> }.map {
+            mapOf(
+                "sura_no" to (it["sura_no"] ?: it["sora"]),
+                "sura_name_ar" to (it["sura_name_ar"] ?: it["sora_name_ar"]),
+                "aya_no" to it["aya_no"],
+                "aya_text" to it["aya_text"]
+            )
+        }
+        check(rows.all { row -> row.values.none { it?.toString().isNullOrBlank() } }) {
+            "حقل ناقص في مصحف حفص. الحقول الموجودة: ${(source.first() as Map<*, *>).keys}"
+        }
+        val counts = rows.groupingBy { it["sura_no"].toString().toInt() }.eachCount()
         check(rows.size == 6236 && (1..114).all { counts[it] == expected[it - 1] }) { "مصحف حفص ناقص أو مختلف" }
-        check(rows.all { !(it as Map<*, *>)["aya_text"]?.toString().isNullOrBlank() }) { "آية فارغة في مصحف حفص" }
         val hafsFont = get("hafs/font/hafs.18.ttf")
         check(isTtf(hafsFont)) { "خط حفص غير صالح" }
-        dir.resolve("hafs.json").writeBytes(hafs)
+        dir.resolve("hafs.json").writeText(
+            groovy.json.JsonGenerator.Options().disableUnicodeEscaping().build().toJson(rows))
         dir.resolve("hafs.ttf").writeBytes(hafsFont)
     }
 }
