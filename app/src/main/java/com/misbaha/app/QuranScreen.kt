@@ -57,16 +57,20 @@ fun QuranScreen() {
     var query by rememberSaveable { mutableStateOf("") }
     val all = suras ?: run { Text("جارٍ التحميل…", Modifier.padding(24.dp), color = c.textMuted); return }
     if (all.isEmpty()) { Text("تعذّر تحميل المصحف.", Modifier.padding(24.dp), color = c.danger); return }
-    val bottom = PaddingValues(bottom = LocalBottomInset.current + 16.dp)
+    val inset = LocalBottomInset.current
+    val active = QuranPlayer.sura != 0
+    val bottom = PaddingValues(bottom = if (active) 12.dp else inset + 16.dp)
+    val names = remember(all) { all.map { it.name } }
     val card = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card)
 
     val sura = all.firstOrNull { it.no == open }
+    Column(Modifier.fillMaxSize()) {
+    Box(Modifier.weight(1f)) {
     if (sura == null) {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = bottom,
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                Text("القرآن الكريم — رواية ورش", Modifier.fillMaxWidth().padding(vertical = 14.dp),
-                    color = c.accent, fontSize = 26.sp, textAlign = TextAlign.Center, fontFamily = ThuluthFont)
+                QuranHero()
                 val last = prefs.getInt("sura", 0)
                 all.firstOrNull { it.no == last }?.let { s ->
                     TextButton(onClick = { startAt = prefs.getInt("aya", 0); open = s.no }) {
@@ -78,9 +82,15 @@ fun QuranScreen() {
             }
             val q = query.trim()
             items(all.filter { q.isEmpty() || it.name.contains(q) || it.no.toString() == q }, key = { it.no }) { s ->
-                Row(card.clickable { startAt = 0; open = s.no }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${s.no}. ${s.name}", Modifier.weight(1f), color = c.text, fontSize = 19.sp)
-                    Text("${s.ayat.size} آية", color = c.textMuted, fontSize = 13.sp)
+                Row(card.clickable { startAt = 0; open = s.no }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    StarBadge(s.no)
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text("سورة ${s.name}", color = c.text, fontSize = 19.sp)
+                        Text("${s.ayat.size} آية", color = c.textMuted, fontSize = 12.sp)
+                    }
+                    PlayButton(QuranPlayer.sura == s.no && QuranPlayer.playing, 42) {
+                        if (QuranPlayer.sura == s.no) QuranPlayer.toggle(ctx) else QuranPlayer.play(ctx, s.no, names)
+                    }
                 }
             }
         }
@@ -102,6 +112,9 @@ fun QuranScreen() {
                     TextButton(onClick = { resize(-2) }) { Text("أ-") }
                     TextButton(onClick = { resize(2) }) { Text("أ+") }
                 }
+                TextButton(onClick = { QuranPlayer.play(ctx, sura.no, names) }, Modifier.fillMaxWidth()) {
+                    Text("▶ استماع بصوت العيون الكوشي")
+                }
                 if (sura.no != 1 && sura.no != 9) Text("بسم الله الرحمن الرحيم",
                     Modifier.fillMaxWidth().padding(12.dp), color = c.text, fontSize = 20.sp, textAlign = TextAlign.Center)
             }
@@ -110,5 +123,8 @@ fun QuranScreen() {
                     fontFamily = font, fontSize = size.sp, lineHeight = (size * 2).sp, textAlign = TextAlign.Center)
             }
         }
+    }
+    }
+    if (active) QuranPlayerBar(Modifier.padding(start = 12.dp, end = 12.dp, bottom = inset + 8.dp))
     }
 }

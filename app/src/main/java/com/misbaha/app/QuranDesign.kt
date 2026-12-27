@@ -1,0 +1,124 @@
+package com.misbaha.app
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+
+private val Emerald = Color(0xFF0E5A47)
+private val Deep = Color(0xFF062E25)
+private val Gold = Color(0xFFE6C46A)
+private val Night = Brush.linearGradient(listOf(Emerald, Deep))
+
+/** نجمة ثمانية: مربعان متقاطعان. */
+private fun DrawScope.star(center: Offset, side: Float, color: Color, width: Float) {
+    for (a in listOf(0f, 45f)) rotate(a, center) {
+        drawRect(color, Offset(center.x - side / 2, center.y - side / 2), Size(side, side), style = Stroke(width))
+    }
+}
+
+@Composable
+internal fun QuranHero() {
+    Box(Modifier.fillMaxWidth().padding(vertical = 10.dp).clip(RoundedCornerShape(26.dp)).background(Night)
+        .border(1.5.dp, Gold, RoundedCornerShape(26.dp))) {
+        Canvas(Modifier.matchParentSize()) {
+            for (x in listOf(0f, size.width)) star(Offset(x, size.height / 2), size.height * 0.8f, Gold.copy(alpha = 0.22f), 3f)
+        }
+        Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("القرآن الكريم", color = Gold, fontSize = 34.sp, fontFamily = ThuluthFont)
+            Text("رواية ورش عن نافع", color = Color.White, fontSize = 15.sp)
+            Text("بصوت الشيخ العيون الكوشي", color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp)
+        }
+    }
+}
+
+@Composable
+internal fun StarBadge(no: Int) {
+    Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+        val accent = AppTheme.colors.accent
+        Canvas(Modifier.matchParentSize()) { star(center, size.width * 0.68f, accent, 2.5f) }
+        Text("$no", color = AppTheme.colors.text, fontSize = 13.sp)
+    }
+}
+
+@Composable
+internal fun PlayButton(playing: Boolean, side: Int, onClick: () -> Unit) {
+    Canvas(Modifier.size(side.dp).clip(CircleShape).background(Gold).clickable(onClick = onClick)
+        .semantics { contentDescription = if (playing) "إيقاف مؤقت" else "تشغيل" }) {
+        val w = size.width
+        if (playing) for (x in listOf(0.34f, 0.55f)) drawRect(Deep, Offset(w * x, w * 0.3f), Size(w * 0.11f, w * 0.4f))
+        else drawPath(Path().apply { moveTo(w * 0.38f, w * 0.28f); lineTo(w * 0.73f, w * 0.5f); lineTo(w * 0.38f, w * 0.72f); close() }, Deep)
+    }
+}
+
+private fun clockText(ms: Int): String {
+    val s = ms / 1000
+    val h = s / 3600
+    val ms2 = (s / 60 % 60).toString().padStart(2, '0') + ":" + (s % 60).toString().padStart(2, '0')
+    return if (h > 0) "$h:$ms2" else ms2
+}
+
+@Composable
+internal fun QuranPlayerBar(modifier: Modifier) {
+    val ctx = LocalContext.current
+    var pos by remember { mutableIntStateOf(0) }
+    var drag by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(Unit) { while (true) { pos = QuranPlayer.position; delay(500) } }
+    val total = QuranPlayer.duration
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Night)
+        .border(1.dp, Gold.copy(alpha = 0.6f), RoundedCornerShape(24.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            when {
+                QuranPlayer.error -> "تعذّر التشغيل، تحقق من الإنترنت"
+                QuranPlayer.loading -> "جارٍ تحميل سورة ${QuranPlayer.name}…"
+                else -> "سورة ${QuranPlayer.name}"
+            }, color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Slider(
+                value = drag ?: if (total > 0) pos.toFloat() / total else 0f,
+                onValueChange = { drag = it },
+                onValueChangeFinished = { drag?.let { QuranPlayer.seek((it * total).toInt()); pos = (it * total).toInt() }; drag = null },
+                colors = SliderDefaults.colors(thumbColor = Gold, activeTrackColor = Gold, inactiveTrackColor = Color.White.copy(alpha = 0.25f))
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(clockText(pos), color = Color.White, fontSize = 12.sp)
+                Text(clockText(total), color = Color.White, fontSize = 12.sp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { QuranPlayer.play(ctx, QuranPlayer.sura - 1) }) { Text("⏮", color = Gold, fontSize = 22.sp) }
+                PlayButton(QuranPlayer.playing, 54) { QuranPlayer.toggle(ctx) }
+                TextButton(onClick = { QuranPlayer.play(ctx, QuranPlayer.sura + 1) }) { Text("⏭", color = Gold, fontSize = 22.sp) }
+                TextButton(onClick = { QuranPlayer.stop(ctx) }) { Text("✕", color = Color.White, fontSize = 18.sp) }
+            }
+        }
+    }
+}
