@@ -25,8 +25,8 @@ import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 
 /** يُقرأ من ملفات التطبيق، فلا يحتاج إلى الإنترنت. */
-internal fun loadAyahTimings(ctx: Context): AyahTimings? = runCatching {
-    AyahTimings.parse(ctx.assets.open("quran/kouchi_timings.json").bufferedReader().use { it.readText() })
+internal fun loadAyahTimings(ctx: Context, reciter: Reciter): AyahTimings? = runCatching {
+    AyahTimings.parse(ctx.assets.open("quran/${reciter.timings!!}_timings.json").bufferedReader().use { it.readText() })
 }.getOrNull()
 
 /**

@@ -40,21 +40,36 @@ class AyahTimingsTest {
         AyahTimings.parse("[[[5000],[4000]]" + ",[[0]]".repeat(113) + "]")
     }
 
-    /** الملفات الحقيقية التي ينزّلها البناء: قصيرة وطويلة، وكل آية يُعثر عليها. */
+    @Test fun ayahOnlyProgressAndMissingSura() {
+        val t = AyahTimings.parse("[[[1000],[3000]]" + ",[]".repeat(113) + "]")
+        assertEquals(0.5f, t.progressAt(1, 0, 2000), 0.001f)
+        assertFalse(t.matches(2, 286, 0))
+        assertEquals(-1, t.indexAt(2, 5000))
+    }
+
+    /** الملفات الحقيقية التي ينزّلها البناء: كل آية يُعثر عليها عند بدايتها. */
     @Test fun bundledDataMatchesMushaf() {
         val dir = File("src/main/assets/quran")
-        val timings = AyahTimings.parse(File(dir, "kouchi_timings.json").readText())
-        val raw = JSONArray(File(dir, "warsh.json").readText().removePrefix("\uFEFF"))
-        val counts = (0 until raw.length()).groupingBy { raw.getJSONObject(it).getInt("sura_no") }.eachCount()
-        val root = JSONArray(File(dir, "kouchi_timings.json").readText().removePrefix("\uFEFF"))
-        for (s in 1..114) {
-            assertTrue("سورة $s", timings.matches(s, counts.getValue(s), 0))
-            val sura = root.getJSONArray(s - 1)
-            for (a in 0 until sura.length()) {
-                val first = sura.getJSONArray(a).get(0)
-                val ms = if (first is JSONArray) first.getInt(1) else first as Int
-                assertEquals("سورة $s آية ${a + 1}", a, timings.indexAt(s, ms))
+        for (reciter in Reciter.values().filter { it.tracked }) {
+            val mushaf = if (reciter.riwaya == "ورش") "warsh" else "hafs"
+            val raw = JSONArray(File(dir, "$mushaf.json").readText().removePrefix("\uFEFF"))
+            val counts = (0 until raw.length()).groupingBy { raw.getJSONObject(it).getInt("sura_no") }.eachCount()
+            val text = File(dir, "${reciter.timings}_timings.json").readText().removePrefix("\uFEFF")
+            val timings = AyahTimings.parse(text)
+            val root = JSONArray(text)
+            var complete = 0
+            for (s in 1..114) {
+                val sura = root.getJSONArray(s - 1)
+                if (sura.length() == 0) continue
+                complete++
+                assertTrue("$reciter سورة $s", timings.matches(s, counts.getValue(s), 0))
+                for (a in 0 until sura.length()) {
+                    val first = sura.getJSONArray(a).get(0)
+                    val ms = if (first is JSONArray) first.getInt(1) else first as Int
+                    assertEquals("$reciter سورة $s آية ${a + 1}", a, timings.indexAt(s, ms))
+                }
             }
+            assertTrue("$reciter", complete >= 112)
         }
     }
 }

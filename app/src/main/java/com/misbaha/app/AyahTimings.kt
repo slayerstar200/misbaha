@@ -28,6 +28,10 @@ class AyahTimings private constructor(private val suras: List<List<Ayah>>) {
     /** نسبة ما بلغه القارئ من كلمات الآية، لتمرير الآيات الأطول من الشاشة. */
     fun progressAt(sura: Int, aya: Int, positionMs: Int): Float {
         val a = suras.getOrNull(sura - 1)?.getOrNull(aya) ?: return 0f
+        if (a.ms.size == 1) {   // توقيت على مستوى الآية فقط: نقدّر داخلها لأجل التمرير وحده
+            val next = suras[sura - 1].getOrNull(aya + 1)?.ms?.get(0) ?: return 0f
+            return ((positionMs - a.ms[0]).toFloat() / (next - a.ms[0])).coerceIn(0f, 1f)
+        }
         val i = a.ms.indexOfLast { it <= positionMs }
         return if (i < 0) 0f else (a.word[i] - 1).toFloat() / a.words
     }
@@ -58,7 +62,7 @@ class AyahTimings private constructor(private val suras: List<List<Ayah>>) {
                     }
                     previous = ms.last()
                     Ayah(ms, word)
-                }.also { require(it.isNotEmpty()) }
+                }   // سورة فارغة = لا توقيت لها، فيرفضها matches
             })
         }
     }

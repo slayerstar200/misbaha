@@ -15,11 +15,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** [tracked]: يوجد توقيت آيات موثوق لهذا التسجيل ويطابق نص المصحف (ورش). */
-enum class Reciter(val title: String, val folder: String, val riwaya: String, val tracked: Boolean) {
-    KOUCHI("العيون الكوشي", "laayoun-kouchi", "ورش", true),
-    FAQIH("محمد الفقيه", "muhammad-faqih", "حفص", false),
-    DOSARI("ياسر الدوسري", "yasser-dosari", "حفص", false)
+/**
+ * [timings]: اسم ملف توقيت الآيات المضمَّن، أو null إن لم يوجد توقيت موثوق.
+ * [ownAudio]: التوقيت محسوب على ملفات صوت أخرى للقارئ نفسه، فنشغّلها هي من <timings>_audio.json.
+ */
+enum class Reciter(
+    val title: String, val folder: String, val riwaya: String,
+    val timings: String?, val ownAudio: Boolean = false
+) {
+    KOUCHI("العيون الكوشي", "laayoun-kouchi", "ورش", "kouchi"),
+    KAZABRI("عمر القزابري", "omar-kazabri", "ورش", "kazabri"),
+    LHARRAZ("هشام الهراز", "hicham-lharraz", "ورش", null),
+    FAQIH("محمد الفقيه", "muhammad-faqih", "حفص", "faqih", ownAudio = true),
+    DOSARI("ياسر الدوسري", "yasser-dosari", "حفص", "dosari", ownAudio = true);
+
+    val tracked: Boolean get() = timings != null
 }
 
 /** مشغّل التلاوة من mp3quran. */
@@ -80,7 +90,11 @@ object QuranPlayer {
             focus = req
         }
         val path = if (mirror) "download/audio" else "audio"
-        val url = "https://cdn.mp3quran.net/$path/${reciter.folder}/r1/" + no.toString().padStart(3, '0') + ".mp3"
+        val url = if (reciter.ownAudio) runCatching {
+            val list = ctx.assets.open("quran/${reciter.timings}_audio.json").bufferedReader().use { it.readText() }
+            org.json.JSONArray(list).getString(no - 1)
+        }.getOrDefault("")   // لا نبدّل التسجيل خفيةً: رابط فارغ يعني خطأ
+        else "https://cdn.mp3quran.net/$path/${reciter.folder}/r1/" + no.toString().padStart(3, '0') + ".mp3"
         mp = MediaPlayer().apply {
             setAudioAttributes(attrs)
             setWakeMode(ctx, PowerManager.PARTIAL_WAKE_LOCK)

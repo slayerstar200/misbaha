@@ -4,13 +4,13 @@ import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -32,8 +33,8 @@ import org.json.JSONArray
 private class Sura(val no: Int, val name: String, val ayat: List<String>)
 
 /** النص من ملف مجمع الملك فهد كما هو، دون أي تعديل. */
-private fun loadQuran(ctx: Context): List<Sura> {
-    val raw = ctx.assets.open("quran/warsh.json").bufferedReader().use { it.readText() }
+private fun loadQuran(ctx: Context, file: String): List<Sura> {
+    val raw = ctx.assets.open("quran/$file.json").bufferedReader().use { it.readText() }
     val a = JSONArray(raw.removePrefix("\uFEFF"))
     return (0 until a.length()).map { a.getJSONObject(it) }
         .groupBy { it.getInt("sura_no") }
@@ -50,10 +51,15 @@ fun QuranScreen() {
     val c = AppTheme.colors
     remember { QuranPlayer.restore(ctx) }
     val prefs = remember { ctx.getSharedPreferences("quran", Context.MODE_PRIVATE) }
-    val font = remember { FontFamily(Font("quran/warsh.ttf", ctx.assets)) }
-    val suras by produceState<List<Sura>?>(null) {
-        value = withContext(Dispatchers.IO) { runCatching { loadQuran(ctx) }.getOrDefault(emptyList()) }
+    val reciter = QuranPlayer.reciter
+    val mushaf = if (reciter.riwaya == "ورش") "warsh" else "hafs"
+    val font = remember(mushaf) { FontFamily(Font("quran/$mushaf.ttf", ctx.assets)) }
+    // لكل مصحف موضع قراءة خاص، لأن ترقيم الآيات يختلف
+    val keySuffix = if (mushaf == "warsh") "" else "_hafs"
+    val loaded by produceState<Pair<String, List<Sura>>?>(null, mushaf) {
+        value = mushaf to withContext(Dispatchers.IO) { runCatching { loadQuran(ctx, mushaf) }.getOrDefault(emptyList()) }
     }
+    val suras = loaded?.takeIf { it.first == mushaf }?.second
     var open by rememberSaveable { mutableIntStateOf(0) }
     var startAt by rememberSaveable { mutableIntStateOf(0) }
     var size by remember { mutableIntStateOf(prefs.getInt("size", 26)) }
@@ -61,9 +67,13 @@ fun QuranScreen() {
     var tracking by remember { mutableStateOf(prefs.getBoolean("tracking", true)) }
     var following by rememberSaveable { mutableStateOf(true) }   // false بعد التمرير اليدوي
     var heard by rememberSaveable { mutableIntStateOf(QuranPlayer.sura) }
-    val timings by produceState<Pair<Boolean, AyahTimings?>>(false to null) {
-        value = true to withContext(Dispatchers.IO) { loadAyahTimings(ctx) }
+    val loadedTimings by produceState<Pair<Reciter, AyahTimings?>?>(null, reciter) {
+        value = reciter to withContext(Dispatchers.IO) { loadAyahTimings(ctx, reciter) }
     }
+    // لا نستعمل أبداً توقيت القارئ السابق ريثما يُحمَّل الجديد
+    val timingsReady = loadedTimings?.first == reciter
+    val timings = loadedTimings?.takeIf { timingsReady }?.second
+    var showPlayer by rememberSaveable(open) { mutableStateOf(false) }   // مخفي داخل المصحف
     // عند انتقال التلاوة إلى سورة أخرى ننتقل معها، إلا إن كان المستخدم يقرأ موضعاً آخر
     LaunchedEffect(QuranPlayer.sura) {
         val now = QuranPlayer.sura
@@ -74,11 +84,13 @@ fun QuranScreen() {
     if (all.isEmpty()) { Text("تعذّر تحميل المصحف.", Modifier.padding(24.dp), color = c.danger); return }
     val inset = LocalBottomInset.current
     val active = QuranPlayer.sura != 0
-    val bottom = PaddingValues(bottom = if (active) 12.dp else inset + 16.dp)
     val names = remember(all) { all.map { it.name } }
     val card = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card)
 
     val sura = all.firstOrNull { it.no == open }
+    val barVisible = active && (sura == null || showPlayer || QuranPlayer.error)
+    val showReturn = active && tracking && timings != null && (sura?.no != QuranPlayer.sura || !following)
+    val bottom = PaddingValues(bottom = if (barVisible || showReturn) 12.dp else inset + 16.dp)
     Column(Modifier.fillMaxSize()) {
     Box(Modifier.weight(1f)) {
     if (sura == null) {
@@ -87,10 +99,10 @@ fun QuranScreen() {
             item {
                 QuranHero()
                 ReciterPicker()
-                val last = prefs.getInt("sura", 0)
+                val last = prefs.getInt("sura$keySuffix", 0)
                 all.firstOrNull { it.no == last }?.let { s ->
-                    TextButton(onClick = { startAt = prefs.getInt("aya", 0); open = s.no }) {
-                        Text("متابعة القراءة: سورة ${s.name}، الآية ${prefs.getInt("aya", 0) + 1}")
+                    TextButton(onClick = { startAt = prefs.getInt("aya$keySuffix", 0); open = s.no }) {
+                        Text("متابعة القراءة: سورة ${s.name}، الآية ${prefs.getInt("aya$keySuffix", 0) + 1}")
                     }
                 }
                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
@@ -111,7 +123,8 @@ fun QuranScreen() {
             }
             item {
                 // نسبة المصدر شرط رخصة CC BY-NC 4.0
-                Text("توقيت الآيات: زاد المسلم (CC BY-NC 4.0)\ngithub.com/Ah-Bassiouny/zad-quran-data",
+                Text("توقيت الآيات: زاد المسلم (CC BY-NC 4.0)\ngithub.com/Ah-Bassiouny/zad-quran-data\n" +
+                    "Quran Ayah Timestamps — Quranically / Sandala Labs (CC BY 4.0)\ngithub.com/wsyedr/quran-ayah-timestamps",
                     Modifier.fillMaxWidth().padding(8.dp), color = c.textMuted, fontSize = 11.sp, textAlign = TextAlign.Center)
             }
         }
@@ -121,17 +134,18 @@ fun QuranScreen() {
         val list = remember(sura.no) { androidx.compose.foundation.lazy.LazyListState(if (startAt == 0) 0 else startAt + 1) }
         LaunchedEffect(list) {
             snapshotFlow { list.firstVisibleItemIndex }.collect {
-                prefs.edit().putInt("sura", sura.no).putInt("aya", (it - 1).coerceAtLeast(0)).apply()
+                prefs.edit().putInt("sura$keySuffix", sura.no).putInt("aya$keySuffix", (it - 1).coerceAtLeast(0)).apply()
             }
         }
         fun resize(d: Int) { size = (size + d).coerceIn(18, 44); prefs.edit().putInt("size", size).apply() }
-        val recited = recitedAyah(timings.second, sura.no, sura.ayat.size, tracking && QuranPlayer.reciter.tracked)
+        val recited = recitedAyah(timings, sura.no, sura.ayat.size, tracking)
         LaunchedEffect(sura.no, tracking) { following = true }
         LaunchedEffect(list) {
             list.interactionSource.interactions.collect { if (it is DragInteraction.Start) following = false }
         }
-        FollowAyah(list, timings.second, sura.no, recited, following)
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), state = list, contentPadding = bottom) {
+        FollowAyah(list, timings, sura.no, recited, following)
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)
+            .pointerInput(sura.no) { detectTapGestures { showPlayer = !showPlayer } }, state = list, contentPadding = bottom) {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { open = 0 }) { Text("السور") }
@@ -142,6 +156,8 @@ fun QuranScreen() {
                 TextButton(onClick = { QuranPlayer.play(ctx, sura.no, names) }, Modifier.fillMaxWidth()) {
                     Text("▶ استماع بصوت ${QuranPlayer.reciter.title} (${QuranPlayer.reciter.riwaya})")
                 }
+                if (active) Text("المس الصفحة لإظهار المشغّل أو إخفائه",
+                    Modifier.fillMaxWidth(), color = c.textMuted, fontSize = 11.sp, textAlign = TextAlign.Center)
                 if (sura.no != 1 && sura.no != 9) Text("بسم الله الرحمن الرحيم",
                     Modifier.fillMaxWidth().padding(12.dp), color = c.text, fontSize = 20.sp, textAlign = TextAlign.Center)
             }
@@ -151,16 +167,15 @@ fun QuranScreen() {
             }
         }
     }
-    if (active && tracking && QuranPlayer.reciter.tracked && timings.second != null && (sura?.no != QuranPlayer.sura || !following)) {
-        Button(onClick = { following = true; if (open != QuranPlayer.sura) { startAt = 0; open = QuranPlayer.sura } },
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) {
-            Text("↩ العودة إلى الآية التي تُتلى")
-        }
     }
-    }
-    if (active) QuranPlayerBar(
+    // صف مستقل أسفل المصحف، حتى لا يحجب أي آية
+    if (showReturn) TextButton(
+        onClick = { following = true; if (open != QuranPlayer.sura) { startAt = 0; open = QuranPlayer.sura } },
+        Modifier.fillMaxWidth().padding(bottom = if (barVisible) 0.dp else inset)
+    ) { Text("↩ العودة إلى الآية التي تُتلى") }
+    if (barVisible) QuranPlayerBar(
         Modifier.padding(start = 12.dp, end = 12.dp, bottom = inset + 8.dp),
-        tracking = tracking, trackingAvailable = QuranPlayer.reciter.tracked && (!timings.first || timings.second != null),
+        tracking = tracking, trackingAvailable = reciter.tracked && (!timingsReady || timings != null),
         onTracking = { tracking = it; prefs.edit().putBoolean("tracking", it).apply() })
     }
 }

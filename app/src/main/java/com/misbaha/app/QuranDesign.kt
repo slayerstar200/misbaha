@@ -54,7 +54,7 @@ internal fun QuranHero() {
         }
         Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("القرآن الكريم", color = Gold, fontSize = 34.sp, fontFamily = ThuluthFont)
-            Text("المصحف برواية ورش عن نافع", color = Color.White, fontSize = 15.sp)
+            Text(if (QuranPlayer.reciter.riwaya == "ورش") "المصحف برواية ورش عن نافع" else "المصحف برواية حفص عن عاصم", color = Color.White, fontSize = 15.sp)
             Text("بصوت ${QuranPlayer.reciter.title} (${QuranPlayer.reciter.riwaya})", color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp)
         }
     }
@@ -107,7 +107,7 @@ internal fun QuranPlayerBar(
         TextButton(onClick = { onTracking(!tracking) }, enabled = trackingAvailable) {
             Text(
                 when {
-                    !QuranPlayer.reciter.tracked -> "التتبّع غير متوفر لرواية ${QuranPlayer.reciter.riwaya}"
+                    !QuranPlayer.reciter.tracked -> "التتبّع غير متوفر لهذا القارئ"
                     !trackingAvailable -> "تتبّع الآيات غير متوفر"
                     tracking -> "◉ تتبّع الآيات: مفعّل"
                     else -> "○ تتبّع الآيات: متوقف"
@@ -138,11 +138,21 @@ internal fun QuranPlayerBar(
 internal fun ReciterPicker() {
     val ctx = LocalContext.current
     val c = AppTheme.colors
+    val riwaya = QuranPlayer.reciter.riwaya
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        for (r in Reciter.values()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (name in listOf("ورش", "حفص")) {
+                val on = name == riwaya
+                Text("مصحف $name",
+                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) c.accent.copy(alpha = 0.18f) else c.card)
+                        .clickable { if (!on) QuranPlayer.select(ctx, Reciter.values().first { it.riwaya == name }) }.padding(12.dp),
+                    color = if (on) c.accent else c.text, fontSize = 16.sp, textAlign = TextAlign.Center)
+            }
+        }
+        for (r in Reciter.values().filter { it.riwaya == riwaya }) {
             val on = r == QuranPlayer.reciter
             Text(
-                (if (on) "◉ " else "○ ") + r.title + " — " + r.riwaya + if (r.tracked) " (مع تتبّع الآيات)" else " (استماع فقط)",
+                (if (on) "◉ " else "○ ") + r.title + if (r.tracked) " (مع تتبّع الآيات)" else " (استماع فقط)",
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { QuranPlayer.select(ctx, r) }.padding(12.dp),
                 color = if (on) c.accent else c.text, fontSize = 14.sp)
         }
