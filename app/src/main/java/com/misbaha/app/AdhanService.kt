@@ -20,7 +20,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 
-/** خدمة أمامية (mediaPlayback) تشغّل الأذان من الملف المحلي res/raw/adhan_full.mp3 دون إنترنت. */
+/** خدمة أمامية (mediaPlayback) تشغّل الأذان من ملف محلي في res/raw دون إنترنت. */
 class AdhanService : Service() {
     private var player: MediaPlayer? = null
     private var focus: AudioFocusRequest? = null
@@ -55,7 +55,7 @@ class AdhanService : Service() {
             stopSelf()
             return
         }
-        val uri: Uri = if (mode == AdhanMode.FULL) Uri.parse("android.resource://$packageName/${R.raw.adhan_full}")
+        val uri: Uri = if (mode == AdhanMode.FULL) Uri.parse("android.resource://$packageName/${AdhanStore(this).load().voice.res}")
         else RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         try {
             player = MediaPlayer().apply {

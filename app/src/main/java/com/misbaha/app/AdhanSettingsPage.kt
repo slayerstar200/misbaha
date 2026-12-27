@@ -83,6 +83,12 @@ internal fun AdhanPage() {
                 Opt("تنبيه قصير", cfg.mode == AdhanMode.SHORT) { update(cfg.copy(mode = AdhanMode.SHORT)) }
             )
         )
+        RowDivider()
+        ChoiceRow(
+            null, "♪", "المؤذن", "صوت الأذان الكامل",
+            cfg.voice.title,
+            AdhanVoice.values().map { v -> Opt(v.title, cfg.voice == v) { update(cfg.copy(voice = v)) } }
+        )
     }
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

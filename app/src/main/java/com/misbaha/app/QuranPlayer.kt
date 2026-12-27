@@ -15,8 +15,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** مشغّل تلاوة الشيخ العيون الكوشي (ورش) من mp3quran. */
+/** [tracked]: يوجد توقيت آيات موثوق لهذا التسجيل ويطابق نص المصحف (ورش). */
+enum class Reciter(val title: String, val folder: String, val riwaya: String, val tracked: Boolean) {
+    KOUCHI("العيون الكوشي", "laayoun-kouchi", "ورش", true),
+    FAQIH("محمد الفقيه", "muhammad-faqih", "حفص", false),
+    DOSARI("ياسر الدوسري", "yasser-dosari", "حفص", false)
+}
+
+/** مشغّل التلاوة من mp3quran. */
 object QuranPlayer {
+    var reciter by mutableStateOf(Reciter.KOUCHI); private set
     var sura by mutableStateOf(0); private set
     var name by mutableStateOf(""); private set
     var playing by mutableStateOf(false); private set
@@ -27,17 +35,42 @@ object QuranPlayer {
     private var names: List<String> = emptyList()
     private var ready = false
 
-    val position: Int get() = if (ready) mp?.currentPosition ?: 0 else 0
+    private var pendingSeek = -1
+    private var lastPosition = 0   // لاستئناف التلاوة من موضعها بعد انقطاع الشبكة
+
+    val position: Int get() {
+        if (!ready) return 0
+        // أثناء التقديم قد يعيد المشغّل الموضع القديم، فنعتمد الهدف حتى يكتمل
+        val p = if (pendingSeek >= 0) pendingSeek else mp?.currentPosition ?: 0
+        lastPosition = p
+        return p
+    }
     val duration: Int get() = if (ready) mp?.duration ?: 0 else 0
 
     private val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
 
-    fun play(context: Context, no: Int, suraNames: List<String> = names, mirror: Boolean = false) {
+    private fun prefs(context: Context) = context.getSharedPreferences("quran", Context.MODE_PRIVATE)
+
+    fun restore(context: Context) {
+        val saved = prefs(context).getString("reciter", null)
+        reciter = Reciter.values().firstOrNull { it.name == saved } ?: Reciter.KOUCHI
+    }
+
+    /** تغيير القارئ أثناء التلاوة يعيد السورة من أولها، لأن لكل تسجيل أزمنته. */
+    fun select(context: Context, r: Reciter) {
+        if (r == reciter) return
+        reciter = r
+        prefs(context).edit().putString("reciter", r.name).apply()
+        if (sura != 0) play(context, sura)
+    }
+
+    fun play(context: Context, no: Int, suraNames: List<String> = names, mirror: Boolean = false, startMs: Int = 0) {
         val ctx = context.applicationContext
         if (no !in 1..114) return
         names = suraNames
         releasePlayer()
+        lastPosition = startMs
         sura = no; name = names.getOrElse(no - 1) { "" }; loading = true; error = false; playing = false
         val audio = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         if (focus == null) {
@@ -47,14 +80,19 @@ object QuranPlayer {
             focus = req
         }
         val path = if (mirror) "download/audio" else "audio"
-        val url = "https://cdn.mp3quran.net/$path/laayoun-kouchi/r1/" + no.toString().padStart(3, '0') + ".mp3"
+        val url = "https://cdn.mp3quran.net/$path/${reciter.folder}/r1/" + no.toString().padStart(3, '0') + ".mp3"
         mp = MediaPlayer().apply {
             setAudioAttributes(attrs)
             setWakeMode(ctx, PowerManager.PARTIAL_WAKE_LOCK)
-            setOnPreparedListener { ready = true; loading = false; it.start(); playing = true; show(ctx) }
+            setOnPreparedListener {
+                ready = true; loading = false
+                if (startMs > 0) seek(startMs)
+                it.start(); playing = true; show(ctx)
+            }
+            setOnSeekCompleteListener { pendingSeek = -1 }
             setOnCompletionListener { if (no < 114) play(ctx, no + 1) else stop(ctx) }
             setOnErrorListener { _, _, _ ->
-                if (!mirror) play(ctx, no, mirror = true)
+                if (!mirror) play(ctx, no, mirror = true, startMs = lastPosition)
                 else { releasePlayer(); loading = false; playing = false; error = true }
                 true
             }
@@ -65,7 +103,7 @@ object QuranPlayer {
 
     fun toggle(context: Context) {
         val p = mp
-        if (error || p == null) play(context, sura)
+        if (error || p == null) play(context, sura, startMs = lastPosition)
         else if (!ready) return
         else if (playing) pause(context)
         else { p.start(); playing = true; show(context) }
@@ -75,7 +113,11 @@ object QuranPlayer {
         if (ready && playing) { mp?.pause(); playing = false; show(context) }
     }
 
-    fun seek(ms: Int) { if (ready) mp?.seekTo(ms) }
+    fun seek(ms: Int) {
+        if (!ready) return
+        pendingSeek = ms.coerceIn(0, duration.coerceAtLeast(0))
+        mp?.seekTo(pendingSeek.toLong(), MediaPlayer.SEEK_CLOSEST)
+    }
 
     fun stop(context: Context) {
         val ctx = context.applicationContext
@@ -86,7 +128,7 @@ object QuranPlayer {
         ctx.stopService(Intent(ctx, QuranService::class.java))
     }
 
-    private fun releasePlayer() { ready = false; mp?.release(); mp = null }
+    private fun releasePlayer() { ready = false; pendingSeek = -1; mp?.release(); mp = null }
 
     /** خدمة أمامية لإبقاء التلاوة شغالة في الخلفية. */
     private fun show(ctx: Context) {
@@ -105,7 +147,7 @@ class QuranService : Service() {
         val n = Notification.Builder(this, "quran")
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle("سورة ${QuranPlayer.name}")
-            .setContentText("العيون الكوشي — ورش")
+            .setContentText("${QuranPlayer.reciter.title} — ${QuranPlayer.reciter.riwaya}")
             .setContentIntent(PendingIntent.getActivity(this, 0,
                 Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             .addAction(Notification.Action.Builder(null, "تشغيل/إيقاف مؤقت", action("toggle", 1)).build())

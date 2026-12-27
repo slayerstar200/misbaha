@@ -54,8 +54,8 @@ internal fun QuranHero() {
         }
         Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("القرآن الكريم", color = Gold, fontSize = 34.sp, fontFamily = ThuluthFont)
-            Text("رواية ورش عن نافع", color = Color.White, fontSize = 15.sp)
-            Text("بصوت الشيخ العيون الكوشي", color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp)
+            Text("المصحف برواية ورش عن نافع", color = Color.White, fontSize = 15.sp)
+            Text("بصوت ${QuranPlayer.reciter.title} (${QuranPlayer.reciter.riwaya})", color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp)
         }
     }
 }
@@ -87,7 +87,9 @@ private fun clockText(ms: Int): String {
 }
 
 @Composable
-internal fun QuranPlayerBar(modifier: Modifier) {
+internal fun QuranPlayerBar(
+    modifier: Modifier, tracking: Boolean, trackingAvailable: Boolean, onTracking: (Boolean) -> Unit
+) {
     val ctx = LocalContext.current
     var pos by remember { mutableIntStateOf(0) }
     var drag by remember { mutableStateOf<Float?>(null) }
@@ -102,6 +104,15 @@ internal fun QuranPlayerBar(modifier: Modifier) {
                 QuranPlayer.loading -> "جارٍ تحميل سورة ${QuranPlayer.name}…"
                 else -> "سورة ${QuranPlayer.name}"
             }, color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center)
+        TextButton(onClick = { onTracking(!tracking) }, enabled = trackingAvailable) {
+            Text(
+                when {
+                    !QuranPlayer.reciter.tracked -> "التتبّع غير متوفر لرواية ${QuranPlayer.reciter.riwaya}"
+                    !trackingAvailable -> "تتبّع الآيات غير متوفر"
+                    tracking -> "◉ تتبّع الآيات: مفعّل"
+                    else -> "○ تتبّع الآيات: متوقف"
+                }, color = if (tracking && trackingAvailable) Gold else Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
+        }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Slider(
                 value = drag ?: if (total > 0) pos.toFloat() / total else 0f,
@@ -119,6 +130,21 @@ internal fun QuranPlayerBar(modifier: Modifier) {
                 TextButton(onClick = { QuranPlayer.play(ctx, QuranPlayer.sura + 1) }) { Text("⏭", color = Gold, fontSize = 22.sp) }
                 TextButton(onClick = { QuranPlayer.stop(ctx) }) { Text("✕", color = Color.White, fontSize = 18.sp) }
             }
+        }
+    }
+}
+
+@Composable
+internal fun ReciterPicker() {
+    val ctx = LocalContext.current
+    val c = AppTheme.colors
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+        for (r in Reciter.values()) {
+            val on = r == QuranPlayer.reciter
+            Text(
+                (if (on) "◉ " else "○ ") + r.title + " — " + r.riwaya + if (r.tracked) " (مع تتبّع الآيات)" else " (استماع فقط)",
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { QuranPlayer.select(ctx, r) }.padding(12.dp),
+                color = if (on) c.accent else c.text, fontSize = 14.sp)
         }
     }
 }

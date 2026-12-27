@@ -4,11 +4,13 @@ import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,6 +48,7 @@ private fun loadQuran(ctx: Context): List<Sura> {
 fun QuranScreen() {
     val ctx = LocalContext.current
     val c = AppTheme.colors
+    remember { QuranPlayer.restore(ctx) }
     val prefs = remember { ctx.getSharedPreferences("quran", Context.MODE_PRIVATE) }
     val font = remember { FontFamily(Font("quran/warsh.ttf", ctx.assets)) }
     val suras by produceState<List<Sura>?>(null) {
@@ -55,6 +58,18 @@ fun QuranScreen() {
     var startAt by rememberSaveable { mutableIntStateOf(0) }
     var size by remember { mutableIntStateOf(prefs.getInt("size", 26)) }
     var query by rememberSaveable { mutableStateOf("") }
+    var tracking by remember { mutableStateOf(prefs.getBoolean("tracking", true)) }
+    var following by rememberSaveable { mutableStateOf(true) }   // false بعد التمرير اليدوي
+    var heard by rememberSaveable { mutableIntStateOf(QuranPlayer.sura) }
+    val timings by produceState<Pair<Boolean, AyahTimings?>>(false to null) {
+        value = true to withContext(Dispatchers.IO) { loadAyahTimings(ctx) }
+    }
+    // عند انتقال التلاوة إلى سورة أخرى ننتقل معها، إلا إن كان المستخدم يقرأ موضعاً آخر
+    LaunchedEffect(QuranPlayer.sura) {
+        val now = QuranPlayer.sura
+        if (now != 0 && now != heard && tracking && following && open != 0 && open == heard) { startAt = 0; open = now }
+        heard = now
+    }
     val all = suras ?: run { Text("جارٍ التحميل…", Modifier.padding(24.dp), color = c.textMuted); return }
     if (all.isEmpty()) { Text("تعذّر تحميل المصحف.", Modifier.padding(24.dp), color = c.danger); return }
     val inset = LocalBottomInset.current
@@ -71,6 +86,7 @@ fun QuranScreen() {
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 QuranHero()
+                ReciterPicker()
                 val last = prefs.getInt("sura", 0)
                 all.firstOrNull { it.no == last }?.let { s ->
                     TextButton(onClick = { startAt = prefs.getInt("aya", 0); open = s.no }) {
@@ -93,6 +109,11 @@ fun QuranScreen() {
                     }
                 }
             }
+            item {
+                // نسبة المصدر شرط رخصة CC BY-NC 4.0
+                Text("توقيت الآيات: زاد المسلم (CC BY-NC 4.0)\ngithub.com/Ah-Bassiouny/zad-quran-data",
+                    Modifier.fillMaxWidth().padding(8.dp), color = c.textMuted, fontSize = 11.sp, textAlign = TextAlign.Center)
+            }
         }
     } else {
         BackHandler { open = 0 }
@@ -104,6 +125,12 @@ fun QuranScreen() {
             }
         }
         fun resize(d: Int) { size = (size + d).coerceIn(18, 44); prefs.edit().putInt("size", size).apply() }
+        val recited = recitedAyah(timings.second, sura.no, sura.ayat.size, tracking && QuranPlayer.reciter.tracked)
+        LaunchedEffect(sura.no, tracking) { following = true }
+        LaunchedEffect(list) {
+            list.interactionSource.interactions.collect { if (it is DragInteraction.Start) following = false }
+        }
+        FollowAyah(list, timings.second, sura.no, recited, following)
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), state = list, contentPadding = bottom) {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -113,18 +140,27 @@ fun QuranScreen() {
                     TextButton(onClick = { resize(2) }) { Text("أ+") }
                 }
                 TextButton(onClick = { QuranPlayer.play(ctx, sura.no, names) }, Modifier.fillMaxWidth()) {
-                    Text("▶ استماع بصوت العيون الكوشي")
+                    Text("▶ استماع بصوت ${QuranPlayer.reciter.title} (${QuranPlayer.reciter.riwaya})")
                 }
                 if (sura.no != 1 && sura.no != 9) Text("بسم الله الرحمن الرحيم",
                     Modifier.fillMaxWidth().padding(12.dp), color = c.text, fontSize = 20.sp, textAlign = TextAlign.Center)
             }
             items(sura.ayat.size) { i ->
-                Text(sura.ayat[i], Modifier.fillMaxWidth().padding(vertical = 6.dp), color = c.text,
+                Text(sura.ayat[i], Modifier.ayahHighlight(i == recited), color = c.text,
                     fontFamily = font, fontSize = size.sp, lineHeight = (size * 2).sp, textAlign = TextAlign.Center)
             }
         }
     }
+    if (active && tracking && QuranPlayer.reciter.tracked && timings.second != null && (sura?.no != QuranPlayer.sura || !following)) {
+        Button(onClick = { following = true; if (open != QuranPlayer.sura) { startAt = 0; open = QuranPlayer.sura } },
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) {
+            Text("↩ العودة إلى الآية التي تُتلى")
+        }
     }
-    if (active) QuranPlayerBar(Modifier.padding(start = 12.dp, end = 12.dp, bottom = inset + 8.dp))
+    }
+    if (active) QuranPlayerBar(
+        Modifier.padding(start = 12.dp, end = 12.dp, bottom = inset + 8.dp),
+        tracking = tracking, trackingAvailable = QuranPlayer.reciter.tracked && (!timings.first || timings.second != null),
+        onTracking = { tracking = it; prefs.edit().putBoolean("tracking", it).apply() })
     }
 }

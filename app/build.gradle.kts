@@ -56,6 +56,7 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.activity:activity-compose:1.9.0")
@@ -65,6 +66,7 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
 
 // ───── الخطوط (رخصة SIL OFL): تُنزَّل وقت البناء وتُضمَّن في APK ─────
@@ -169,3 +171,28 @@ val downloadQuran = tasks.register("downloadQuran") {
     }
 }
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(downloadQuran) }
+
+// ───── توقيت آيات العيون الكوشي (ورش): زاد المسلم، CC BY-NC 4.0 (للاستعمال غير التجاري فقط) ─────
+// محاذاة قسرية على نفس ملفات mp3quran التي يشغّلها التطبيق: laayoun-kouchi/r1
+val downloadAyahTimings = tasks.register("downloadAyahTimings") {
+    dependsOn(downloadQuran)
+    doLast {
+        val dir = layout.projectDirectory.dir("src/main/assets/quran").asFile
+        val commit = "a6bf97f8e00ae8172c23cb563219b5e75b8a3b69" // الإصدار 1.1.0، مثبَّت
+        val path = "data/timings/warsh_kouchi.json"
+        val data = fetch(
+            "https://cdn.jsdelivr.net/gh/Ah-Bassiouny/zad-quran-data@$commit/$path",
+            "https://raw.githubusercontent.com/Ah-Bassiouny/zad-quran-data/$commit/$path"
+        )
+        // لا نبني بتوقيت لا يطابق المصحف المضمَّن: 114 سورة ونفس عدد الآيات في كل سورة
+        val timings = groovy.json.JsonSlurper().parseText(data.decodeToString()) as List<*>
+        val text = dir.resolve("warsh.json").readText().removePrefix("\uFEFF")
+        val counts = (groovy.json.JsonSlurper().parseText(text) as List<*>)
+            .groupingBy { (it as Map<*, *>)["sura_no"].toString().toInt() }.eachCount()
+        check(timings.size == 114 && (1..114).all { (timings[it - 1] as List<*>).size == counts[it] }) {
+            "ملف التوقيت لا يطابق عدد آيات المصحف"
+        }
+        dir.resolve("kouchi_timings.json").writeBytes(data)
+    }
+}
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(downloadAyahTimings) }
