@@ -4,7 +4,13 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** اتجاه القبلة (من الشمال الحقيقي) بدائرة عظمى نحو الكعبة، يُحسب من موقع المستخدم. */
+/** إحداثيات مرجعية داخلية مأخوذة من بوصلة الجهاز؛ لا تُعرض في واجهة التطبيق. */
+internal object QiblaReferenceLocation {
+    const val LATITUDE = 34.7005555556   // 34°42'02" N
+    const val LONGITUDE = -1.9163888889 // 1°54'59" W
+}
+
+/** اتجاه القبلة (من الشمال الحقيقي) بدائرة عظمى نحو الكعبة. */
 object QiblaBearingCalculator {
     private const val KAABA_LAT = 21.422487
     private const val KAABA_LNG = 39.826206

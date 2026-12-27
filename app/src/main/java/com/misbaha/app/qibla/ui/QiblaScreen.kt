@@ -8,15 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
@@ -39,20 +32,15 @@ import androidx.lifecycle.LifecycleOwner
 import com.misbaha.app.qibla.domain.AngularMath
 import com.misbaha.app.qibla.domain.HysteresisStateMachine
 import com.misbaha.app.qibla.domain.QiblaBearingCalculator
+import com.misbaha.app.qibla.domain.QiblaReferenceLocation
 import com.misbaha.app.qibla.domain.QiblaState
 import com.misbaha.app.qibla.haptics.SmartVibrationController
 import com.misbaha.app.qibla.sensors.CircularLowPassFilter
 import com.misbaha.app.qibla.sensors.OrientationProvider
 import com.misbaha.app.qibla.sensors.SignalConfidenceEstimator
 import com.misbaha.app.qibla.settings.SmartVibrationPreferences
-import com.misbaha.app.AdhanScheduler
-import com.misbaha.app.ChoiceRow
-import com.misbaha.app.Opt
-import com.misbaha.app.SettingsSection
-import com.misbaha.app.SwitchRow
 
-/** شاشة القبلة: البوصلة + محرك الاهتزاز الذكي + مفاتيح الإعداد. المستشعرات تعمل فقط والشاشة ظاهرة. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** شاشة القبلة: بوصلة مباشرة بلا عناصر إعدادات ظاهرة. المستشعرات تعمل فقط والشاشة ظاهرة. */
 @Composable
 fun QiblaScreen() {
     val ctx = LocalContext.current
@@ -60,9 +48,12 @@ fun QiblaScreen() {
     val prefs = remember { SmartVibrationPreferences(ctx) }
     var cfg by remember { mutableStateOf(prefs.load()) }
     val cfgState = rememberUpdatedState(cfg)
-    val city = remember { AdhanScheduler.currentCity(ctx) }
-    val qibla = remember(city) {
-        QiblaBearingCalculator.bearing(city.lat, city.lng).toFloat().also { prefs.qiblaBearing = it }   // محفوظ محلياً
+    // إحداثيات الموقع المرجعي مخفية داخل الكود ولا تُعرض للمستخدم.
+    val qibla = remember {
+        QiblaBearingCalculator.bearing(
+            QiblaReferenceLocation.LATITUDE,
+            QiblaReferenceLocation.LONGITUDE
+        ).toFloat().also { prefs.qiblaBearing = it }
     }
     var heading by remember { mutableFloatStateOf(0f) }
     var uiState by remember { mutableStateOf(QiblaState.SEARCHING) }
@@ -70,10 +61,10 @@ fun QiblaScreen() {
     var available by remember { mutableStateOf(true) }
     val owner = ctx as? LifecycleOwner
 
-    DisposableEffect(owner, city) {
+    DisposableEffect(owner) {
         val filter = CircularLowPassFilter(); val est = SignalConfidenceEstimator()
         val machine = HysteresisStateMachine(); val haptics = SmartVibrationController(ctx)
-        val provider = OrientationProvider(ctx, city.lat, city.lng, { view.display?.rotation ?: 0 },
+        val provider = OrientationProvider(ctx, QiblaReferenceLocation.LATITUDE, QiblaReferenceLocation.LONGITUDE, { view.display?.rotation ?: 0 },
             onHeading = onHeading@{ raw, reliable ->
                 if (!raw.isFinite()) return@onHeading
                 val c = cfgState.value
@@ -97,7 +88,6 @@ fun QiblaScreen() {
         onDispose { owner?.lifecycle?.removeObserver(obs); provider.stop() }   // بطارية صفر عند الإغلاق
     }
 
-    var showSettings by remember { mutableStateOf(false) }
     val gray = com.misbaha.app.AppTheme.colors.textMuted
 
     Box(Modifier.fillMaxSize().background(com.misbaha.app.AppTheme.colors.backgroundBrush)) {
@@ -110,31 +100,16 @@ fun QiblaScreen() {
                 modifier = Modifier.padding(vertical = 18.dp))
             QiblaIndicatorView(heading, qibla, uiState, frozen, Modifier.padding(top = 28.dp).widthIn(max = 360.dp))
             Text(
+                "زاوية القبلة من الشمال الحقيقي: ${"%.1f".format(java.util.Locale.US, qibla)}°",
+                color = gray, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp)
+            )
+            Text(
                 if (available) "ضع جهازك على أرضية مسطحة بعيداً عن أي حقول كهرومغناطيسية أو قطع معدنية\n" +
                     "لمعايرة البوصلة ننصحك بتحريك الجهاز على شكل ∞ عدة مرات"
                 else "هذا الجهاز لا يحتوي مستشعرات اتجاه.",
                 color = gray, fontSize = 17.sp, lineHeight = 34.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(vertical = 28.dp)
             )
-        }
-        IconButton(onClick = { showSettings = true }, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-            Icon(Icons.Default.Settings, "إعدادات القبلة", tint = gray)
-        }
-    }
-
-    if (showSettings) {
-        ModalBottomSheet(onDismissRequest = { showSettings = false }) {
-            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 32.dp)) {
-                SettingsSection("الاهتزاز الذكي") {
-                    SwitchRow(null, "◎", "الاهتزاز الذكي",
-                        "نبضة قصيرة واحدة عند مواجهة القبلة", cfg.enabled) {
-                        cfg = cfg.copy(enabled = it); prefs.save(cfg)
-                    }
-                    ChoiceRow(null, "±", "هامش الدقة", "الانحراف المسموح (يُضاف 3° للخروج)",
-                        "±${cfg.toleranceDegrees.toInt()}°",
-                        listOf(2f, 3f, 5f).map { t -> Opt("±${t.toInt()}°", cfg.toleranceDegrees == t) { cfg = cfg.copy(toleranceDegrees = t); prefs.save(cfg) } })
-                }
-            }
         }
     }
 }
