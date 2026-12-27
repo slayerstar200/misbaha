@@ -600,7 +600,13 @@ private fun PtCitySetup(
         }
     }
 
+    var askWhy by remember { mutableStateOf(false) }
+    var permTick by remember { mutableIntStateOf(0) }
+    val resume = rememberResumeTick()
+    val approxOnly = remember(resume, permTick) { PrayerLocator.hasPermission(context) && !PrayerLocator.hasFine(context) }
+
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        permTick++
         if (result.values.any { it } || PrayerLocator.hasPermission(context)) {
             proceedWithLocation()
         } else {
@@ -614,13 +620,8 @@ private fun PtCitySetup(
         fixKind = 0
         when {
             !PrayerLocator.isDeclaredInManifest(context) -> status = "إذن الموقع غير مضاف في ملف AndroidManifest.xml. أضف السطر: <uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" /> داخل <manifest> ثم أعد بناء التطبيق."
-            PrayerLocator.hasPermission(context) -> proceedWithLocation()
-            else -> launcher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                    Manifest.permission.ACCESS_FINE_LOCATION
-                )
-            )
+            PrayerLocator.hasFine(context) -> proceedWithLocation()
+            else -> askWhy = true
         }
     }
 
@@ -638,6 +639,26 @@ private fun PtCitySetup(
     }
 
     val shown = pending ?: current
+
+    if (askWhy) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { askWhy = false },
+        title = { Text("استخدام موقعك") },
+        text = { Text("نحتاج موقعك الدقيق لحساب مواقيت الصلاة حسب مكانك، أثناء استخدام التطبيق فقط.") },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                askWhy = false
+                launcher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    )
+                )
+            }) { Text("متابعة") }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = { askWhy = false }) { Text("إلغاء") }
+        }
+    )
 
     Column(Modifier.fillMaxSize().background(AppTheme.colors.backgroundBrush).padding(bottom = LocalBottomInset.current)) {
         Column(
@@ -710,6 +731,17 @@ private fun PtCitySetup(
                 }
                 status?.let {
                     Text(it, fontSize = 12.sp, color = AppTheme.colors.danger, textAlign = TextAlign.Center)
+                }
+                if (approxOnly) {
+                    Text(
+                        "الموقع التقريبي فقط مفعّل. للحصول على نتيجة أدق، فعّل «الموقع الدقيق» من إعدادات التطبيق.",
+                        fontSize = 12.sp, color = AppTheme.colors.danger, textAlign = TextAlign.Center
+                    )
+                    if (fixKind != 1) PtButton(
+                        text = "فتح إعدادات التطبيق",
+                        filled = false,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { openSettings(1) }
                 }
                 if (fixKind != 0) {
                     PtButton(

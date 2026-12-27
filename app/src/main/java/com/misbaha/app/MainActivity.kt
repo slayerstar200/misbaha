@@ -34,6 +34,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // طلب إذن الإشعارات مرة واحدة (Android 13+)؛ الرفض لا يعطّل التطبيق
+        val flags = getSharedPreferences("permission_flags", MODE_PRIVATE)
+        if (savedInstanceState == null && needsNotifRequest(this) && !flags.getBoolean("notif_asked", false)) {
+            flags.edit().putBoolean("notif_asked", true).apply()
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
+        }
         FloatingMisbaha.onTap = { view ->
             count(view)
             vm.flush()

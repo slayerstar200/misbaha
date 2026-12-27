@@ -2,7 +2,6 @@ package com.misbaha.app
 
 import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -25,11 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
-
-private fun hasNotifPermission(ctx: android.content.Context) =
-    Build.VERSION.SDK_INT < 33 ||
-        ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
 /** صفحة الأذان: واجهة فقط؛ الحفظ في AdhanStore والجدولة في AdhanScheduler. */
 @Composable
@@ -38,7 +32,8 @@ internal fun AdhanPage() {
     val store = remember { AdhanStore(ctx) }
     var cfg by remember { mutableStateOf(store.load()) }
     var tick by remember { mutableIntStateOf(0) }
-    val notifOk = remember(tick) { hasNotifPermission(ctx) }
+    val resume = rememberResumeTick()
+    val notifOk = remember(tick, resume) { notificationsOn(ctx) }
     fun update(n: AdhanConfig) { cfg = n; store.save(n); AdhanScheduler.reschedule(ctx) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
 
@@ -49,19 +44,23 @@ internal fun AdhanPage() {
             cfg.enabled
         ) { on ->
             update(cfg.copy(enabled = on))
-            if (on && !hasNotifPermission(ctx) && Build.VERSION.SDK_INT >= 33) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            if (on && needsNotifRequest(ctx) && Build.VERSION.SDK_INT >= 33) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
-    if (cfg.enabled && !notifOk) {
+    if (!notifOk) {
         Text(
-            "إذن الإشعارات غير مفعّل: سيُشغَّل الصوت لكن لن يظهر إشعار ولا زر إيقاف.",
+            "الإشعارات غير مفعّلة: لن يظهر إشعار الأذان ولا زر الإيقاف.",
             style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.danger
         )
-        Button(
+        if (Build.VERSION.SDK_INT >= 33 && needsNotifRequest(ctx)) Button(
             onClick = { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) { Text("السماح بالإشعارات") }
+        OutlinedButton(
+            onClick = { openNotificationSettings(ctx) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        ) { Text("فتح إعدادات الإشعارات") }
     }
 
     SettingsSection("الصلوات") {
