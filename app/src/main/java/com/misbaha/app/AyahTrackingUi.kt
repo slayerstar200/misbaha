@@ -56,13 +56,12 @@ internal fun recitedAyah(timings: AyahTimings?, sura: Int, ayahCount: Int, enabl
 
 /** يُبقي الآية المتلوّة ظاهرة. لا يتحرك إن كانت ظاهرة كلها. العنصر 0 في القائمة هو الترويسة. */
 @Composable
-internal fun FollowAyah(list: LazyListState, timings: AyahTimings?, sura: Int, ayah: Int, following: Boolean) {
+internal fun FollowAyah(list: LazyListState, timings: AyahTimings?, sura: Int, ayah: Int, following: Boolean, index: Int = ayah + 1) {
     LaunchedEffect(list, sura, ayah, following) {
         if (!following || ayah < 0 || timings == null) return@LaunchedEffect
         val height = snapshotFlow {
             list.layoutInfo.run { viewportEndOffset - viewportStartOffset - afterContentPadding }
         }.first { it > 0 }
-        val index = ayah + 1
         fun item() = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
         val before = item()
         if (before != null && before.offset >= 0 && before.offset + before.size <= height) return@LaunchedEffect
@@ -84,7 +83,7 @@ internal fun FollowAyah(list: LazyListState, timings: AyahTimings?, sura: Int, a
 @Composable
 internal fun Modifier.ayahHighlight(on: Boolean): Modifier {
     val fill by animateColorAsState(
-        if (on) AppTheme.colors.accent.copy(alpha = 0.14f) else Color.Transparent, tween(450), label = "ayahFill")
+        if (on) Color(0xFF18A879).copy(alpha = 0.16f) else Color.Transparent, tween(450), label = "ayahFill")
     val edge by animateColorAsState(
         if (on) Color(0xFFE6C46A) else Color.Transparent, tween(450), label = "ayahEdge")
     val shape = RoundedCornerShape(16.dp)

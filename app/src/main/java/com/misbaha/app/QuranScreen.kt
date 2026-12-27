@@ -90,9 +90,11 @@ fun QuranScreen() {
     val sura = all.firstOrNull { it.no == open }
     // مشغّل ثابت ومنفصل أسفل الشاشة، لا يُدرج داخل نص السورة.
     val barVisible = active
-    val showReturn = active && tracking && timings != null && (sura?.no != QuranPlayer.sura || !following)
+    val showReturn = active && tracking && timings != null &&
+        (sura?.no != QuranPlayer.sura || (!following && QuranPlayer.error))
     val bottom = PaddingValues(bottom = if (barVisible || showReturn) 12.dp else inset + 16.dp)
-    Column(Modifier.fillMaxSize()) {
+    // صفحة المصحف داكنة دائماً، مهما كانت سمة التطبيق
+    Column(Modifier.fillMaxSize().then(if (sura != null) Modifier.background(MushafNight) else Modifier)) {
     Box(Modifier.weight(1f)) {
     if (sura == null) {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = bottom,
@@ -140,13 +142,31 @@ fun QuranScreen() {
         }
         fun resize(d: Int) { size = (size + d).coerceIn(18, 44); prefs.edit().putInt("size", size).apply() }
         val recited = recitedAyah(timings, sura.no, sura.ayat.size, tracking)
+        // وضع الآية الواحدة يشمل الاستعاذة والبسملة أيضاً، حتى لا تظهر السورة كاملة ثم تختفي
+        val single = tracking && active && sura.no == QuranPlayer.sura && !QuranPlayer.error &&
+            timings != null && timings.matches(sura.no, sura.ayat.size, QuranPlayer.duration)
+        // قائمة مستقلة لكل آية متلوّة، فيبقى موضع القراءة في السورة كما هو
+        val singleList = remember(sura.no, recited) { androidx.compose.foundation.lazy.LazyListState() }
+        var lastHeard by remember(sura.no) { mutableIntStateOf(-1) }
+        LaunchedEffect(single, recited) {
+            if (single && recited >= 0) {
+                lastHeard = recited
+                prefs.edit().putInt("sura$keySuffix", sura.no).putInt("aya$keySuffix", recited).apply()
+            } else if (!single && lastHeard >= 0) {
+                list.scrollToItem(lastHeard + 1)   // بعد الإيقاف: نعود إلى حيث وصل القارئ
+                lastHeard = -1
+            }
+        }
         LaunchedEffect(sura.no, tracking) { following = true }
         LaunchedEffect(list) {
             list.interactionSource.interactions.collect { if (it is DragInteraction.Start) following = false }
         }
-        if (!(tracking && recited >= 0 && active && sura.no == QuranPlayer.sura))
-            FollowAyah(list, timings, sura.no, recited, following)
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), state = list, contentPadding = bottom) {
+        if (single) FollowAyah(singleList, timings, sura.no, recited, true, index = 1)
+        else FollowAyah(list, timings, sura.no, recited, following)
+        LazyColumn(Modifier.fillMaxSize()
+            .padding(bottom = if (barVisible || showReturn) 0.dp else inset)
+            .mushafFrame().padding(horizontal = 20.dp, vertical = 16.dp),
+            state = if (single) singleList else list, contentPadding = PaddingValues(bottom = 8.dp)) {
             item {
                 Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp)
                     .clip(RoundedCornerShape(18.dp)).background(Color(0xFF151512))
@@ -160,22 +180,31 @@ fun QuranScreen() {
                         TextButton(onClick = { resize(2) }) { Text("أ+", color = Color(0xFFE6C46A)) }
                     }
                     Text("${sura.ayat.size} آية  •  ترتيب ${sura.no}", color = Color.LightGray, fontSize = 12.sp)
+                    if (QuranPlayer.sura != sura.no) Row(Modifier.padding(top = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        PlayButton(false, 40) { following = true; QuranPlayer.play(ctx, sura.no, names) }
+                        Text("استمع إلى السورة", Modifier.padding(horizontal = 10.dp), color = Color.White, fontSize = 13.sp)
+                    }
                 }
                 if (sura.no != 1 && sura.no != 9) Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
                     Modifier.fillMaxWidth().padding(vertical = 18.dp), color = Color(0xFFE6C46A), fontFamily = font,
                     fontSize = size.sp, lineHeight = (size * 2).sp, textAlign = TextAlign.Center)
             }
-            if (tracking && recited >= 0 && active && sura.no == QuranPlayer.sura) {
+            if (single) {
                 // وضع التلاوة: اعرض الآية التي ينطق بها القارئ فقط، لا بقية آيات السورة.
                 item(key = "recited-ayah-${sura.no}-$recited") {
-                    Text(sura.ayat[recited], Modifier.ayahHighlight(true), color = c.text,
-                        fontFamily = font, fontSize = size.sp, lineHeight = (size * 2).sp, textAlign = TextAlign.Center)
-                    Text("الآية ${recited + 1} من ${sura.ayat.size}", Modifier.fillMaxWidth().padding(top = 8.dp),
-                        color = c.textMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
+                    if (recited < 0) Text("تبدأ التلاوة…", Modifier.fillMaxWidth().padding(24.dp),
+                        color = MushafMuted, fontSize = 14.sp, textAlign = TextAlign.Center)
+                    else {
+                        Text(sura.ayat[recited], Modifier.ayahHighlight(true), color = MushafText,
+                            fontFamily = font, fontSize = size.sp, lineHeight = (size * 2).sp, textAlign = TextAlign.Center)
+                        Text("الآية ${recited + 1} من ${sura.ayat.size}", Modifier.fillMaxWidth().padding(top = 8.dp),
+                            color = MushafMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
+                    }
                 }
             } else {
                 items(sura.ayat.size) { i ->
-                    Text(sura.ayat[i], Modifier.ayahHighlight(i == recited), color = c.text,
+                    Text(sura.ayat[i], Modifier.ayahHighlight(i == recited), color = MushafText,
                         fontFamily = font, fontSize = size.sp, lineHeight = (size * 2).sp, textAlign = TextAlign.Center)
                 }
             }
@@ -186,7 +215,7 @@ fun QuranScreen() {
     if (showReturn) TextButton(
         onClick = { following = true; if (open != QuranPlayer.sura) { startAt = 0; open = QuranPlayer.sura } },
         Modifier.fillMaxWidth().padding(bottom = if (barVisible) 0.dp else inset)
-    ) { Text("↩ العودة إلى الآية التي تُتلى") }
+    ) { Text("↩ العودة إلى الآية التي تُتلى", color = Color(0xFF28A77D)) }
     if (barVisible) QuranPlayerBar(
         Modifier.padding(start = 12.dp, end = 12.dp, bottom = inset + 8.dp),
         tracking = tracking, trackingAvailable = reciter.tracked && (!timingsReady || timings != null),

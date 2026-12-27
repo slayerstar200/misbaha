@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -36,6 +37,26 @@ import kotlinx.coroutines.delay
 private val Emerald = Color(0xFF18A879)
 private val Deep = Color(0xFF071C16)
 private val Gold = Color(0xFFE6C46A)
+internal val MushafNight = Color(0xFF121210)
+internal val MushafText = Color(0xFFF4F1E8)
+internal val MushafMuted = Color(0xFFA9A79E)
+
+/** إطار المصحف: خطان ذهبيان وزهرة صغيرة في كل ركن. يُرسم خلف النص فلا يغطيه. */
+internal fun Modifier.mushafFrame(): Modifier = drawBehind {
+    val line = Gold.copy(alpha = 0.55f)
+    for ((inset, width) in listOf(6.dp.toPx() to 2.dp.toPx(), 11.dp.toPx() to 1.dp.toPx()))
+        drawRect(line, Offset(inset, inset), Size(size.width - 2 * inset, size.height - 2 * inset), style = Stroke(width))
+    val c = 9.dp.toPx()
+    for (x in listOf(c, size.width - c)) for (y in listOf(c, size.height - c)) {
+        val center = Offset(x, y)
+        drawCircle(MushafNight, 9.dp.toPx(), center)
+        for (a in listOf(0f, 90f, 180f, 270f)) rotate(a, center) {
+            drawOval(Gold, Offset(x - 2.5.dp.toPx(), y - 9.dp.toPx()), Size(5.dp.toPx(), 8.dp.toPx()))
+        }
+        drawCircle(Color(0xFFF28C28), 3.dp.toPx(), center)
+    }
+}
+
 private val Night = Brush.linearGradient(listOf(Emerald, Deep))
 
 /** نجمة ثمانية: مربعان متقاطعان. */
