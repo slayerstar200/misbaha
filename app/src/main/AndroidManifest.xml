@@ -23,8 +23,8 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:icon="@mipmap/ic_ridwan"
+        android:roundIcon="@mipmap/ic_ridwan_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Misbaha">
@@ -34,11 +34,20 @@
             android:exported="true"
             android:configChanges="uiMode"
             android:windowSoftInputMode="adjustResize">
+        </activity>
+
+        <!-- مدخل تشغيل جديد: يجبر الهاتف على قراءة الأيقونة من جديد -->
+        <activity-alias
+            android:name=".RidwanLauncher"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:icon="@mipmap/ic_ridwan"
+            android:roundIcon="@mipmap/ic_ridwan_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
         <receiver android:name=".AdhanReceiver" android:exported="false" />
         <receiver android:name=".AdhanStopReceiver" android:exported="false" />
