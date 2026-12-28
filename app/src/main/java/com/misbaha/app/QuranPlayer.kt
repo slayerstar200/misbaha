@@ -17,19 +17,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/**
- * [timings]: اسم ملف توقيت الآيات المضمَّن، أو null إن لم يوجد توقيت موثوق.
- * [ownAudio]: التوقيت محسوب على ملفات صوت أخرى للقارئ نفسه، فنشغّلها هي من <timings>_audio.json.
- */
+/** القُرّاء المتاحون في التطبيق يقرؤون برواية ورش فقط. */
 enum class Reciter(
     val title: String, val folder: String, val riwaya: String,
-    val timings: String?, val ownAudio: Boolean = false
+    val timings: String?
 ) {
     KOUCHI("العيون الكوشي", "laayoun-kouchi", "ورش", "kouchi"),
     KAZABRI("عمر القزابري", "omar-kazabri", "ورش", "kazabri"),
-    LHARRAZ("هشام الهراز", "hicham-lharraz", "ورش", null),
-    FAQIH("محمد الفقيه", "muhammad-faqih", "حفص", "faqih", ownAudio = true),
-    DOSARI("ياسر الدوسري", "yasser-dosari", "حفص", "dosari", ownAudio = true);
+    LHARRAZ("هشام الهراز", "hicham-lharraz", "ورش", null);
 
     val tracked: Boolean get() = timings != null
 }
@@ -76,13 +71,9 @@ object QuranPlayer {
 
     fun setLevel(v: Float) { volume = v.coerceIn(0f, 1f); mp?.setVolume(volume, volume) }
 
-    /** رابط ملف السورة. رابط فارغ يعني خطأ: لا نبدّل التسجيل خفيةً. */
+    /** رابط ملف السورة للقارئ المحدد برواية ورش. */
     fun audioUrl(context: Context, r: Reciter, no: Int, mirror: Boolean): String =
-        if (r.ownAudio) runCatching {
-            val list = context.assets.open("quran/${r.timings}_audio.json").bufferedReader().use { it.readText() }
-            org.json.JSONArray(list).getString(no - 1)
-        }.getOrDefault("")
-        else "https://cdn.mp3quran.net/${if (mirror) "download/audio" else "audio"}/${r.folder}/r1/" +
+        "https://cdn.mp3quran.net/${if (mirror) "download/audio" else "audio"}/${r.folder}/r1/" +
             no.toString().padStart(3, '0') + ".mp3"
 
     /** تغيير القارئ أثناء التلاوة يعيد السورة من أولها، لأن لكل تسجيل أزمنته. المتوقفة لا تُشغَّل من نفسها. */
@@ -94,15 +85,6 @@ object QuranPlayer {
         if (restart) play(context, sura) else if (sura != 0) stop(context)
     }
 
-    /** التبديل بين مصحفي ورش وحفص: لكل مصحف آخر قارئ اختاره المستخدم. */
-    fun selectRiwaya(context: Context, riwaya: String) {
-        if (riwaya == reciter.riwaya) return
-        val p = prefs(context)
-        p.edit().putString("reciter_${reciter.riwaya}", reciter.name).apply()
-        val saved = p.getString("reciter_$riwaya", null)
-        select(context, Reciter.values().firstOrNull { it.name == saved && it.riwaya == riwaya }
-            ?: Reciter.values().first { it.riwaya == riwaya })
-    }
 
     fun play(context: Context, no: Int, suraNames: List<String> = names, mirror: Boolean = false,
              startMs: Int = 0, autoPlay: Boolean = true) {

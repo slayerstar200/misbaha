@@ -26,9 +26,14 @@ private val HizbGreen = Color(0xFF0B3022)
  * الضغط على أي منها يفتح المصحف عند أول آية منه.
  */
 @Composable
-internal fun JuzQuarters(juz: Int, starts: IntArray, onOpen: (Int, Int) -> Unit) {
-    // ربع البداية (من 0) يحدد الموضع في المصحف المختار
-    fun openRub(rub: Int) = onOpen(starts[rub] / 1000, starts[rub] % 1000 - 1)
+internal fun JuzQuarters(juz: Int, all: List<Sura>, onOpen: (Int, Int) -> Unit) {
+    // كل جزء يضم 8 أرباع، وكل حزب يضم 4 أرباع.
+    require(juz in 1..30 && warshRubStarts.size == 240)
+    fun openRub(rub: Int) {
+        require(rub in warshRubStarts.indices)
+        val (sura, ayah) = warshPosition(all, warshRubStarts[rub])
+        onOpen(sura, ayah)
+    }
     Row(
         Modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -84,7 +89,7 @@ internal fun JuzQuarters(juz: Int, starts: IntArray, onOpen: (Int, Int) -> Unit)
 }
 
 /** أول آية في الجزء: (السورة، فهرس الآية من 0). */
-internal fun juzStart(juz: Int, warsh: Boolean): Pair<Int, Int> {
-    val code = (if (warsh) rubWarsh else rubHafs)[(juz - 1) * 8]
-    return code / 1000 to code % 1000 - 1
+internal fun juzStart(juz: Int, all: List<Sura>): Pair<Int, Int> {
+    require(juz in 1..30)
+    return warshPosition(all, warshJuzStarts[juz - 1])
 }

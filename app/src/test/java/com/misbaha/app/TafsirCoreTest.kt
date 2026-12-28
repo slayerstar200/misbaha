@@ -14,27 +14,29 @@ class TafsirCoreTest {
         assertFalse(looksLikeMp3("<ht".toByteArray()))
     }
 
-    /** على نصَّي المصحفين اللذين ينزّلهما البناء: كل آية ورش لها مقابل، ولا تضيع آية من حفص. */
-    @Test fun warshMapsOntoHafs() {
-        fun load(name: String): Map<Int, List<String>> {
-            val a = JSONArray(File("src/main/assets/quran/$name.json").readText().removePrefix("\uFEFF"))
-            return (0 until a.length()).map { a.getJSONObject(it) }.groupBy { it.getInt("sura_no") }
-                .mapValues { (_, l) -> l.sortedBy { it.getInt("aya_no") }.map { it.getString("aya_text") } }
-        }
-        val warsh = load("warsh")
-        val hafs = load("hafs")
+    /** خريطة مرجعية صغيرة للتفسير: عدد مداخلها يطابق آيات ورش ولا تحتوي نص المصحف الآخر. */
+    @Test fun warshTafsirMapMatchesWarshAyahCount() {
+        val dir = File("src/main/assets/quran")
+        val quran = JSONArray(File(dir, "warsh.json").readText().removePrefix("\uFEFF"))
+        val map = JSONArray(File(dir, "warsh_tafsir_map.json").readText().removePrefix("\uFEFF"))
+        assertEquals(114, map.length())
+        val counts = (0 until quran.length()).map { quran.getJSONObject(it) }
+            .groupBy { it.getInt("sura_no") }.mapValues { it.value.size }
         for (s in 1..114) {
-            val map = warshToHafs(warsh.getValue(s), hafs.getValue(s), s)
-            val covered = map.flatMap { it.toList() }.toSet()
-            val expected = (if (s == 1) 1 else 0) until hafs.getValue(s).size
-            assertTrue("سورة $s: آيات حفص غير مغطاة ${expected - covered}", covered.containsAll(expected.toList()))
-            assertTrue("سورة $s: ترتيب", map.zipWithNext().all { (a, b) -> a.first <= b.first })
+            val refs = map.getJSONArray(s - 1)
+            assertEquals("عدد آيات سورة $s", counts.getValue(s), refs.length())
+            var previous = -1
+            for (i in 0 until refs.length()) {
+                val range = refs.getJSONArray(i)
+                val from = range.getInt(0)
+                val to = range.getInt(1)
+                assertTrue("مرجع سورة $s آية ${i + 1}", from >= previous && to >= from)
+                previous = from
+            }
         }
-        val fatiha = warshToHafs(warsh.getValue(1), hafs.getValue(1), 1)
-        assertEquals(1..1, fatiha.first())              // الحمد لله = آية حفص الثانية
-        assertEquals(6..6, fatiha.last())              // آية ورش السابعة نصف آية حفص الأخيرة
-        val baqara = warshToHafs(warsh.getValue(2), hafs.getValue(2), 2)
-        assertEquals(0..1, baqara.first())              // ورش يجمع «الم» مع ما بعدها
+        assertEquals(1, map.getJSONArray(0).getJSONArray(0).getInt(0)) // الفاتحة لا تتضمن البسملة في الترقيم المرجعي
+        assertEquals(6, map.getJSONArray(0).getJSONArray(6).getInt(1))
+        assertEquals(0, map.getJSONArray(1).getJSONArray(0).getInt(0)) // «الم» في بداية البقرة
     }
 }
 

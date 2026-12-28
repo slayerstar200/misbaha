@@ -58,8 +58,7 @@ internal fun QuranHome(
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("quran", Context.MODE_PRIVATE) }
     val reciter = QuranPlayer.reciter
-    val warsh = reciter.riwaya == "ورش"
-    val keySuffix = if (warsh) "" else "_hafs"
+    val keySuffix = ""
     var tab by rememberSaveable { mutableStateOf(HomeTab.SURA) }
     var query by rememberSaveable { mutableStateOf("") }
     var ask by remember { mutableStateOf("") }          // "ayah" أو "page"
@@ -70,7 +69,7 @@ internal fun QuranHome(
         if (query.trim().length >= 2) {
             delay(300)
             value = withContext(Dispatchers.Default) {
-                runCatching { searchQuran(all, loadQuran(ctx, "hafs"), warsh, query) }.getOrDefault(emptyList())
+                runCatching { searchQuran(all, query) }.getOrDefault(emptyList())
             }
         }
     }
@@ -105,25 +104,12 @@ internal fun QuranHome(
                             .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
                             Text("ابدأ القراءة", color = MushafText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         }
-                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            for (r in listOf("ورش", "حفص")) {
-                                val on = r == reciter.riwaya
-                                val pill = RoundedCornerShape(10.dp)
-                                Box(Modifier.weight(1f).clip(pill).background(if (on) Gold else HomeCard)
-                                    .border(1.dp, Gold, pill)
-                                    .clickable { QuranPlayer.selectRiwaya(ctx, r) }
-                                    .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                                    Text("مصحف $r", color = if (on) HomeNight else MushafText,
-                                        fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
                         Box {
                             Text("القارئ: ${reciter.title}  ▾",
                                 Modifier.clickable { reciterMenu = true }.padding(8.dp), color = MushafMuted, fontSize = 12.sp)
                             DropdownMenu(reciterMenu, { reciterMenu = false }) {
-                                for (r in Reciter.values().filter { it.riwaya == reciter.riwaya }) DropdownMenuItem(
-                                    text = { Text("${r.title} — ${r.riwaya}" + if (r.tracked) "" else " (استماع فقط)") },
+                                for (r in Reciter.values()) DropdownMenuItem(
+                                    text = { Text("${r.title}" + if (r.tracked) "" else " (استماع فقط)") },
                                     onClick = { reciterMenu = false; QuranPlayer.select(ctx, r) })
                             }
                         }
@@ -185,7 +171,7 @@ internal fun QuranHome(
                         }
                     }
                     HomeTab.JUZ -> items((1..30).toList(), key = { "j$it" }) { j ->
-                        val start = juzStart(j, warsh)
+                        val start = juzStart(j, all)
                         HomeBox(Modifier.fillMaxWidth(), onClick = { start.let { onOpenAt(it.first, it.second) } }) {
                             SuraStar(j)
                             Text("الجزء $j", Modifier.weight(1f).padding(horizontal = 14.dp), color = MushafText, fontSize = 18.sp)
@@ -193,7 +179,7 @@ internal fun QuranHome(
                         }
                     }
                     HomeTab.HIZB -> items((1..30).toList(), key = { "h$it" }) { j ->
-                        JuzQuarters(j, if (warsh) rubWarsh else rubHafs, onOpenAt)
+                        JuzQuarters(j, all, onOpenAt)
                     }
                     HomeTab.MARKS -> {
                         if (marks.isEmpty()) item { Text("لا علامات بعد: اضغط مطولاً على آية.", color = MushafMuted) }

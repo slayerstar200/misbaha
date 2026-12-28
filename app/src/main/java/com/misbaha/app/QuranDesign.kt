@@ -197,8 +197,8 @@ internal fun QuranPlayerBar(
             Box(Modifier.weight(1f)) {
                 GoldCard(Modifier.fillMaxWidth().height(48.dp), title = "القارئ", subtitle = "${reciter.title} ▾") { reciterMenu = true }
                 DropdownMenu(reciterMenu, { reciterMenu = false }) {
-                    for (r in Reciter.values().filter { it.riwaya == reciter.riwaya }) DropdownMenuItem(
-                        text = { Text("${r.title} — ${r.riwaya}" + if (r.tracked) "" else " (استماع فقط)") },
+                    for (r in Reciter.values()) DropdownMenuItem(
+                        text = { Text("${r.title}" + if (r.tracked) "" else " (استماع فقط)") },
                         onClick = { reciterMenu = false; QuranPlayer.select(ctx, r) })
                 }
             }
@@ -233,7 +233,7 @@ internal fun QuranPlayerBar(
                     mine && QuranPlayer.error -> "تعذّر التشغيل: حمّل السورة أو تحقق من الإنترنت"
                     mine && QuranPlayer.loading -> "جارٍ التحميل…"
                     mine && ayah >= 0 -> "تُتلى الآن: الآية ${ayah + 1}"
-                    else -> "مصحف ${reciter.riwaya}"
+                    else -> "مصحف ورش"
                 }, Modifier.weight(1f), color = if (mine && ayah >= 0) Gold else MushafMuted, fontSize = 11.sp, maxLines = 1)
             Text(
                 when {

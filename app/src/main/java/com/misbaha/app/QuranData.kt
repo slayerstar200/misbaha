@@ -15,6 +15,8 @@ internal fun kind(sura: Int) = if (sura in medinan) "مدنية" else "مكية"
 
 /** النص من ملف مجمع الملك فهد كما هو، دون أي تعديل. */
 internal fun loadQuran(ctx: Context, file: String): List<Sura> {
+    require(file == "warsh") { "التطبيق يدعم مصحف ورش فقط" }
+    validateWarshDivisionData()
     val raw = ctx.assets.open("quran/$file.json").bufferedReader().use { it.readText() }
     val a = JSONArray(raw.removePrefix("\uFEFF"))
     return (0 until a.length()).map { a.getJSONObject(it) }
@@ -38,22 +40,18 @@ internal fun firstAyah(all: List<Sura>, match: (Sura, Int) -> Boolean): Pair<Int
 
 internal class Hit(val sura: Int, val ayah: Int, val text: String)
 
-/** البحث في الرسم الإملائي (مصحف حفص)، ثم تحويل الرقم إلى ترقيم المصحف المعروض. */
-internal fun searchQuran(all: List<Sura>, hafs: List<Sura>, warsh: Boolean, query: String): List<Hit> {
+/** البحث في الرسم الإملائي لمصحف ورش نفسه، مع إبقاء أرقام الآيات كما هي في ورش. */
+internal fun searchQuran(all: List<Sura>, query: String): List<Hit> {
     val q = normalizeArabic(query).trim()
     if (q.length < 2) return emptyList()
     val hits = ArrayList<Hit>()
-    for (h in hafs) {
-        var map: List<IntRange>? = null
-        for (i in h.plain.indices) {
-            if (!normalizeArabic(h.plain[i]).contains(q)) continue
-            val shown = all.getOrNull(h.no - 1) ?: continue
-            val index = if (!warsh) i else {
-                val m = map ?: warshToHafs(shown.ayat, h.ayat, h.no).also { map = it }
-                m.indexOfFirst { i in it }.coerceAtLeast(0)
+    for (s in all) {
+        for (i in s.plain.indices) {
+            val searchable = s.plain.getOrNull(i).orEmpty().ifBlank { s.ayat[i] }
+            if (normalizeArabic(searchable).contains(q)) {
+                hits.add(Hit(s.no, i, s.ayat[i]))
+                if (hits.size >= 100) return hits
             }
-            hits.add(Hit(h.no, index, h.plain[i]))
-            if (hits.size >= 100) return hits
         }
     }
     return hits

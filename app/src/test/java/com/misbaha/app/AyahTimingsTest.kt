@@ -51,8 +51,7 @@ class AyahTimingsTest {
     @Test fun bundledDataMatchesMushaf() {
         val dir = File("src/main/assets/quran")
         for (reciter in Reciter.values().filter { it.tracked }) {
-            val mushaf = if (reciter.riwaya == "ورش") "warsh" else "hafs"
-            val raw = JSONArray(File(dir, "$mushaf.json").readText().removePrefix("\uFEFF"))
+            val raw = JSONArray(File(dir, "warsh.json").readText().removePrefix("\uFEFF"))
             val counts = (0 until raw.length()).groupingBy { raw.getJSONObject(it).getInt("sura_no") }.eachCount()
             val text = File(dir, "${reciter.timings}_timings.json").readText().removePrefix("\uFEFF")
             val timings = AyahTimings.parse(text)
