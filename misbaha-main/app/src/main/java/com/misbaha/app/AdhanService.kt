@@ -1,0 +1,142 @@
+package com.misbaha.app
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+
+/** خدمة أمامية (mediaPlayback) تشغّل الأذان من ملف محلي في res/raw دون إنترنت. */
+class AdhanService : Service() {
+    private var player: MediaPlayer? = null
+    private var focus: AudioFocusRequest? = null
+    private val handler = Handler(Looper.getMainLooper())
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
+        val slot = intent?.getIntExtra(EXTRA_SLOT, -1) ?: -1
+        val mode = runCatching { AdhanMode.valueOf(intent?.getStringExtra(EXTRA_MODE) ?: "") }.getOrDefault(AdhanMode.FULL)
+        val n = notification(this, slot)
+        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        else startForeground(NOTIF_ID, n)
+        play(mode)
+        return START_NOT_STICKY
+    }
+
+    private fun play(mode: AdhanMode) {
+        release()
+        playing = true
+        val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(attrs)
+            .setAcceptsDelayedFocusGain(false)
+            .build()
+        focus = request
+        if (am.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            // لا تبدأ تشغيل الأذان فوق صوت آخر إذا رفض النظام منح التركيز الصوتي.
+            focus = null
+            stopSelf()
+            return
+        }
+        val uri: Uri = if (mode == AdhanMode.FULL) Uri.parse("android.resource://$packageName/${AdhanStore(this).load().voice.res}")
+        else RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        try {
+            player = MediaPlayer().apply {
+                setAudioAttributes(attrs)
+                setWakeMode(this@AdhanService, android.os.PowerManager.PARTIAL_WAKE_LOCK)
+                setDataSource(this@AdhanService, uri)
+                setOnPreparedListener { it.start() }
+                setOnCompletionListener { stopSelf() }
+                setOnErrorListener { _, _, _ -> stopSelf(); true }
+                prepareAsync()
+            }
+            handler.postDelayed({ stopSelf() }, 4 * 60_000L)   // أمان: لا يتجاوز 4 دقائق
+        } catch (_: Exception) { stopSelf() }
+    }
+
+    private fun release() {
+        handler.removeCallbacksAndMessages(null)
+        runCatching { player?.stop() }
+        player?.release(); player = null
+        focus?.let { (getSystemService(Context.AUDIO_SERVICE) as AudioManager).abandonAudioFocusRequest(it) }
+        focus = null
+    }
+
+    override fun onDestroy() {
+        playing = false
+        release(); super.onDestroy() }
+
+    companion object {
+        /** للواجهة: هل يُشغَّل صوت الآن. */
+        var playing by androidx.compose.runtime.mutableStateOf(false)
+            private set
+        const val EXTRA_SLOT = "slot"
+        const val EXTRA_AT = "at"
+        const val EXTRA_MODE = "mode"
+        const val ACTION_STOP = "com.misbaha.app.ADHAN_STOP"
+        private const val CHANNEL = "adhan"
+        private const val NOTIF_ID = 7001
+
+        /** slot = -1 للتجربة اليدوية. */
+        fun start(context: Context, slot: Int, mode: AdhanMode) {
+            val i = Intent(context, AdhanService::class.java)
+                .putExtra(EXTRA_SLOT, slot).putExtra(EXTRA_MODE, mode.name)
+            try {
+                context.startForegroundService(i)
+            } catch (_: Exception) {
+                // احتياط: إن مُنع تشغيل الخدمة الأمامية نعرض إشعاراً عالي الأهمية على الأقل
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                nm.notify(NOTIF_ID, notification(context, slot))
+            }
+        }
+
+        fun stop(context: Context) {
+            // stopService مسموح من الخلفية، بخلاف startService على Android 8+.
+            context.stopService(Intent(context, AdhanService::class.java))
+        }
+
+        private fun notification(context: Context, slot: Int): Notification {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val ch = NotificationChannel(CHANNEL, "الأذان", NotificationManager.IMPORTANCE_HIGH)
+            ch.setSound(null, null); ch.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            nm.createNotificationChannel(ch)
+            val name = if (slot in 0..4) AdhanNames.ar[slot] else ""
+            val title = if (slot < 0) "تجربة الأذان"
+            else "حان الآن موعد صلاة $name"
+            val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            val stopPi = PendingIntent.getBroadcast(
+                context, 1, Intent(context, AdhanStopReceiver::class.java).setAction(ACTION_STOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            val stopAction = Notification.Action.Builder(
+                Icon.createWithResource(context, android.R.drawable.ic_media_pause), "إيقاف", stopPi
+            ).build()
+            val b = Notification.Builder(context, CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle(title).setContentIntent(open).addAction(stopAction)
+                .setCategory(Notification.CATEGORY_ALARM).setOngoing(true).setOnlyAlertOnce(true)
+            if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+            return b.build()
+        }
+    }
+}

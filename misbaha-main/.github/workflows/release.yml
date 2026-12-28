@@ -1,0 +1,64 @@
+name: Release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: '8.7' }
+      - name: Read version
+        run: |
+          CODE=$(grep -oP 'versionCode = \K\d+' app/build.gradle.kts)
+          NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            test "v$NAME" = "$GITHUB_REF_NAME" || { echo "::error::Tag must be v$NAME"; exit 1; }
+          else
+            test "$GITHUB_REF_NAME" = "${{ github.event.repository.default_branch }}" || { echo "::error::Run from the default branch"; exit 1; }
+          fi
+          echo "CODE=$CODE" >> "$GITHUB_ENV"
+          echo "TAG=v$NAME" >> "$GITHUB_ENV"
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            test -n "${!v}" || { echo "::error::Missing secret $v"; exit 1; }
+          done
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - run: gradle testDebugUnitTest assembleRelease --stacktrace
+      - name: Verify, hash and publish
+        run: |
+          APKSIGNER="$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner"
+          cert() { "$APKSIGNER" verify --print-certs "$1" | grep -oP 'certificate SHA-256 digest: \K[0-9a-f]+' | head -n 1; }
+          APK="alridwan-$CODE.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          NEW_CERT=$(cert "$APK")
+          echo "Signing certificate SHA-256: $NEW_CERT"
+
+          STABLE=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq 'map(select((.draft or .prerelease) | not)) | length')
+          if [ "$STABLE" -gt 0 ]; then
+            gh release download --pattern 'alridwan-*.apk' --dir previous
+            PREV=$(ls previous/alridwan-*.apk | head -n 1)
+            PREV_CODE=$(basename "$PREV" .apk | grep -oP '\d+$')
+            test "$CODE" -gt "$PREV_CODE" || { echo "::error::versionCode $CODE must be greater than $PREV_CODE"; exit 1; }
+            test "$(cert "$PREV")" = "$NEW_CERT" || { echo "::error::Signing key differs from the previous release"; exit 1; }
+          fi
+
+          sha256sum "$APK" > "$APK.sha256"
+          if [ -f "release-notes/$TAG.md" ]; then NOTES=(--notes-file "release-notes/$TAG.md"); else NOTES=(--generate-notes); fi
+          gh release create "$TAG" "$APK" "$APK.sha256" --target "$GITHUB_SHA" --title "$TAG" "${NOTES[@]}"
