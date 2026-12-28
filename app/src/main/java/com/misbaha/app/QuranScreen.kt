@@ -88,7 +88,7 @@ private fun Mushaf() {
     var jump by remember { mutableIntStateOf(-1) }              // انتقال إلى علامة
     var autoScroll by remember { mutableStateOf(false) }
     val tall = LocalConfiguration.current.screenHeightDp >= 700
-    var tools by rememberSaveable { mutableStateOf(prefs.getBoolean("tools", tall)) }
+    var tools by rememberSaveable { mutableStateOf(prefs.getBoolean("tools", false)) }
     val loadedTimings by produceState<Pair<Reciter, AyahTimings?>?>(null, reciter) {
         value = reciter to withContext(Dispatchers.IO) { loadAyahTimings(ctx, reciter) }
     }
