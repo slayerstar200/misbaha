@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
                     LocalUse24h provides settings.use24h
                 ) {
                     MisbahaApp(vm = vm, onTap = { doTap() })
+                    UpdateSection(manual = false)
                 }
             }
         }

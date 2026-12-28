@@ -197,6 +197,7 @@ private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
                     .semantics { contentDescription = "مسح بيانات التطبيق" }
             )
         }
+        UpdateSection(manual = true)
         SettingsSection("البيانات والخصوصية") {
             InfoRow(
                 icon = Icons.Default.Lock,
