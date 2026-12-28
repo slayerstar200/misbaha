@@ -94,6 +94,16 @@ object QuranPlayer {
         if (restart) play(context, sura) else if (sura != 0) stop(context)
     }
 
+    /** التبديل بين مصحفي ورش وحفص: لكل مصحف آخر قارئ اختاره المستخدم. */
+    fun selectRiwaya(context: Context, riwaya: String) {
+        if (riwaya == reciter.riwaya) return
+        val p = prefs(context)
+        p.edit().putString("reciter_${reciter.riwaya}", reciter.name).apply()
+        val saved = p.getString("reciter_$riwaya", null)
+        select(context, Reciter.values().firstOrNull { it.name == saved && it.riwaya == riwaya }
+            ?: Reciter.values().first { it.riwaya == riwaya })
+    }
+
     fun play(context: Context, no: Int, suraNames: List<String> = names, mirror: Boolean = false,
              startMs: Int = 0, autoPlay: Boolean = true) {
         val ctx = context.applicationContext

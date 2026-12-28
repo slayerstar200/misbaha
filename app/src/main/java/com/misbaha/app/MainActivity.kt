@@ -71,8 +71,11 @@ class MainActivity : ComponentActivity() {
                     LocalLayoutDirection provides LayoutDirection.Rtl,
                     LocalUse24h provides settings.use24h
                 ) {
-                    MisbahaApp(vm = vm, onTap = { doTap() })
-                    UpdateSection(manual = false)
+                    // شاشة البدء ثم تعيين الموقع (أول مرة)، وبعدها التطبيق كما هو
+                    IntroGate {
+                        MisbahaApp(vm = vm, onTap = { doTap() })
+                        UpdateSection(manual = false)
+                    }
                 }
             }
         }

@@ -124,7 +124,8 @@ private fun Mushaf() {
                         openAt(no, ayah)
                         if (ayah == 0) { jump = -1; browse = false; following = true }
                     },
-                    onDownloads = { downloads = true })
+                    onDownloads = { downloads = true },
+                    onOpenAt = { no, ayah -> openAt(no, ayah) })
             }
             if (active) QuranPlayerBar(
                 Modifier.padding(start = 10.dp, end = 10.dp, bottom = inset + 6.dp),
@@ -163,7 +164,7 @@ private fun Mushaf() {
             lastHeard = -1
         }
     }
-    LaunchedEffect(sura.no, tracking) { following = true }
+    LaunchedEffect(sura.no, tracking) { if (jump < 0) following = true }
     LaunchedEffect(list) {
         list.interactionSource.interactions.collect {
             if (it is DragInteraction.Start) { following = false; autoScroll = false }
@@ -255,7 +256,7 @@ private fun Mushaf() {
                     DropdownMenu(juzMenu, { juzMenu = false }, Modifier.heightIn(max = 360.dp)) {
                         for (j in 1..30) DropdownMenuItem(text = { Text("الجزء $j") }, onClick = {
                             juzMenu = false
-                            firstAyah(all) { su, i -> su.juz[i] == j }?.let { openAt(it.first, it.second) }
+                            juzStart(j, warsh).let { openAt(it.first, it.second) }
                         })
                     }
                 }

@@ -39,7 +39,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private enum class HomeTab(val title: String) { SURA("سورة"), JUZ("جزء"), MARKS("العلامات"), CONTENT("المحتوى") }
+private enum class HomeTab(val title: String) { SURA("سورة"), JUZ("جزء"), HIZB("الأحزاب"), MARKS("العلامات"), CONTENT("المحتوى") }
 
 @Composable
 private fun HomeBox(modifier: Modifier = Modifier, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
@@ -52,7 +52,8 @@ private fun HomeBox(modifier: Modifier = Modifier, onClick: () -> Unit, content:
 /** صفحة الفهرس. [onOpen] تفتح السورة على آية (من 0). */
 @Composable
 internal fun QuranHome(
-    all: List<Sura>, bottom: PaddingValues, onOpen: (Int, Int) -> Unit, onDownloads: () -> Unit
+    all: List<Sura>, bottom: PaddingValues, onOpen: (Int, Int) -> Unit, onDownloads: () -> Unit,
+    onOpenAt: (Int, Int) -> Unit   // حزب أو جزء: الموضع المختار نفسه، دون تتبّع التلاوة
 ) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("quran", Context.MODE_PRIVATE) }
@@ -104,11 +105,24 @@ internal fun QuranHome(
                             .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
                             Text("ابدأ القراءة", color = MushafText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         }
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (r in listOf("ورش", "حفص")) {
+                                val on = r == reciter.riwaya
+                                val pill = RoundedCornerShape(10.dp)
+                                Box(Modifier.weight(1f).clip(pill).background(if (on) Gold else HomeCard)
+                                    .border(1.dp, Gold, pill)
+                                    .clickable { QuranPlayer.selectRiwaya(ctx, r) }
+                                    .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                                    Text("مصحف $r", color = if (on) HomeNight else MushafText,
+                                        fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
                         Box {
-                            Text("${reciter.title} — مصحف ${reciter.riwaya}  ▾",
+                            Text("القارئ: ${reciter.title}  ▾",
                                 Modifier.clickable { reciterMenu = true }.padding(8.dp), color = MushafMuted, fontSize = 12.sp)
                             DropdownMenu(reciterMenu, { reciterMenu = false }) {
-                                for (r in Reciter.values()) DropdownMenuItem(
+                                for (r in Reciter.values().filter { it.riwaya == reciter.riwaya }) DropdownMenuItem(
                                     text = { Text("${r.title} — ${r.riwaya}" + if (r.tracked) "" else " (استماع فقط)") },
                                     onClick = { reciterMenu = false; QuranPlayer.select(ctx, r) })
                             }
@@ -171,12 +185,15 @@ internal fun QuranHome(
                         }
                     }
                     HomeTab.JUZ -> items((1..30).toList(), key = { "j$it" }) { j ->
-                        val start = remember(all, j) { firstAyah(all) { s, i -> s.juz[i] == j } }
-                        HomeBox(Modifier.fillMaxWidth(), onClick = { start?.let { onOpen(it.first, it.second) } }) {
+                        val start = juzStart(j, warsh)
+                        HomeBox(Modifier.fillMaxWidth(), onClick = { start.let { onOpenAt(it.first, it.second) } }) {
                             SuraStar(j)
                             Text("الجزء $j", Modifier.weight(1f).padding(horizontal = 14.dp), color = MushafText, fontSize = 18.sp)
-                            if (start != null) Text("${names[start.first - 1]} • ${start.second + 1}", color = MushafMuted, fontSize = 13.sp)
+                            Text("${names[start.first - 1]} • ${start.second + 1}", color = MushafMuted, fontSize = 13.sp)
                         }
+                    }
+                    HomeTab.HIZB -> items((1..30).toList(), key = { "h$it" }) { j ->
+                        JuzQuarters(j, all, if (warsh) rubWarsh else rubHafs, onOpenAt)
                     }
                     HomeTab.MARKS -> {
                         if (marks.isEmpty()) item { Text("لا علامات بعد: اضغط مطولاً على آية.", color = MushafMuted) }
