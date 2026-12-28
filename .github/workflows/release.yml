@@ -1,6 +1,6 @@
 name: Release
 on:
-  workflow_dispatch:        # من تبويب Actions: ينشئ الوسم والإصدار معاً
+  workflow_dispatch:
   push:
     tags: ['v*']
 permissions:
@@ -13,7 +13,7 @@ jobs:
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-      GH_TOKEN: ${{ github.token }}   # للنشر داخل Actions فقط، لا يدخل التطبيق
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -50,7 +50,6 @@ jobs:
           NEW_CERT=$(cert "$APK")
           echo "Signing certificate SHA-256: $NEW_CERT"
 
-          # نفس المفتاح ورقم أكبر من آخر إصدار مستقر، وإلا فلن تقبله الأجهزة
           STABLE=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq 'map(select((.draft or .prerelease) | not)) | length')
           if [ "$STABLE" -gt 0 ]; then
             gh release download --pattern 'alridwan-*.apk' --dir previous
