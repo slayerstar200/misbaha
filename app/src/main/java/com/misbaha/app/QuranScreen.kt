@@ -70,6 +70,9 @@ private fun Mushaf() {
     val suras = loaded?.takeIf { it.first == mushaf }?.second
     var open by rememberSaveable { mutableIntStateOf(0) }
     var startAt by rememberSaveable { mutableIntStateOf(0) }
+    var divisionEndSura by rememberSaveable { mutableIntStateOf(0) }
+    var divisionEndAyah by rememberSaveable { mutableIntStateOf(0) }
+    var divisionTitle by rememberSaveable { mutableStateOf("") }
     var size by remember { mutableIntStateOf(prefs.getInt("size", 26)) }
     var query by rememberSaveable { mutableStateOf("") }
     var tracking by remember { mutableStateOf(prefs.getBoolean("tracking", true)) }
@@ -110,7 +113,27 @@ private fun Mushaf() {
 
     /** فتح سورة على آية: تصفّح دون أن يسحبنا التتبّع. */
     fun openAt(no: Int, ayah: Int) {
+        divisionEndSura = 0
         startAt = ayah; open = no; jump = ayah; browse = true; following = false
+    }
+
+    fun openDivision(startSura: Int, startAyah: Int, endSura: Int, endAyah: Int, title: String) {
+        startAt = startAyah
+        open = startSura
+        divisionEndSura = endSura
+        divisionEndAyah = endAyah
+        divisionTitle = title
+        jump = -1
+        browse = true
+        following = false
+        sheet = -1
+    }
+
+    if (divisionEndSura > 0) {
+        DivisionReader(all, open, startAt, divisionEndSura, divisionEndAyah, divisionTitle) {
+            divisionEndSura = 0; divisionEndAyah = 0; open = 0
+        }
+        return
     }
 
     val sura = all.firstOrNull { it.no == open }
@@ -124,7 +147,7 @@ private fun Mushaf() {
                         if (ayah == 0) { jump = -1; browse = false; following = true }
                     },
                     onDownloads = { downloads = true },
-                    onOpenAt = { no, ayah -> openAt(no, ayah) })
+                    onOpenDivision = { ss, sa, es, ea, title -> openDivision(ss, sa, es, ea, title) })
             }
             if (active) QuranPlayerBar(
                 Modifier.padding(start = 10.dp, end = 10.dp, bottom = inset + 6.dp),
@@ -255,7 +278,11 @@ private fun Mushaf() {
                     DropdownMenu(juzMenu, { juzMenu = false }, Modifier.heightIn(max = 360.dp)) {
                         for (j in 1..30) DropdownMenuItem(text = { Text("الجزء $j") }, onClick = {
                             juzMenu = false
-                            juzStart(j, all).let { openAt(it.first, it.second) }
+                            val startId = warshJuzStarts[j - 1]
+                            val endId = if (j < 30) warshJuzStarts[j] - 1 else 6214
+                            val start = warshPosition(all, startId)
+                            val end = warshPosition(all, endId)
+                            openDivision(start.first, start.second, end.first, end.second, "الجزء $j")
                         })
                     }
                 }
@@ -328,3 +355,54 @@ private fun Mushaf() {
             onDismiss = { sheet = -1 })
     }
 }
+
+/** قارئ نطاق التقسيم: يعرض آيات الجزء/الحزب/الربع المختار عبر حدود السور. */
+@Composable
+private fun DivisionReader(
+    all: List<Sura>,
+    startSura: Int,
+    startAyah: Int,
+    endSura: Int,
+    endAyah: Int,
+    title: String,
+    onBack: () -> Unit
+) {
+    val ctx = LocalContext.current
+    val font = remember { FontFamily(Font("quran/warsh.ttf", ctx.assets)) }
+    val prefs = remember { ctx.getSharedPreferences("quran", Context.MODE_PRIVATE) }
+    val size = remember { prefs.getInt("size", 26).coerceIn(18, 44) }
+    Column(Modifier.fillMaxSize().background(MushafNight)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("رجوع", Modifier.clickable(onClick = onBack).padding(10.dp), color = Gold, fontSize = 15.sp)
+            Text(title, Modifier.weight(1f), color = MushafText, fontSize = 19.sp,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text("ورش", Modifier.padding(10.dp), color = Gold, fontSize = 13.sp)
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().mushafFrame()
+            .padding(horizontal = 18.dp, vertical = 18.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+            for (sura in all.filter { it.no in startSura..endSura }) {
+                val from = if (sura.no == startSura) startAyah.coerceIn(0, sura.ayat.lastIndex) else 0
+                val until = if (sura.no == endSura) endAyah.coerceIn(0, sura.ayat.lastIndex) else sura.ayat.lastIndex
+                if (from <= until) {
+                    item(key = "division-header-${sura.no}") {
+                        SuraBanner(sura.name, sura.no, sura.ayat.size)
+                        if (sura.no != 1 && sura.no != 9 && from == 0) {
+                            Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+                                Modifier.fillMaxWidth().padding(vertical = 12.dp), color = Gold,
+                                fontFamily = font, fontSize = size.sp, lineHeight = (size * 2).sp,
+                                textAlign = TextAlign.Center)
+                        }
+                    }
+                    items(until - from + 1, key = { "division-ayah-${sura.no}-${it + from}" }) { index ->
+                        val ayahIndex = from + index
+                        Text(sura.ayat[ayahIndex], Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                            color = MushafText, fontFamily = font, fontSize = size.sp,
+                            lineHeight = (size * 2).sp, textAlign = TextAlign.Start)
+                    }
+                }
+            }
+        }
+    }
+}
+

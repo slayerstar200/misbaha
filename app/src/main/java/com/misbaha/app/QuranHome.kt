@@ -53,7 +53,7 @@ private fun HomeBox(modifier: Modifier = Modifier, onClick: () -> Unit, content:
 @Composable
 internal fun QuranHome(
     all: List<Sura>, bottom: PaddingValues, onOpen: (Int, Int) -> Unit, onDownloads: () -> Unit,
-    onOpenAt: (Int, Int) -> Unit   // حزب أو جزء: الموضع المختار نفسه، دون تتبّع التلاوة
+    onOpenDivision: (Int, Int, Int, Int, String) -> Unit
 ) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("quran", Context.MODE_PRIVATE) }
@@ -171,15 +171,20 @@ internal fun QuranHome(
                         }
                     }
                     HomeTab.JUZ -> items((1..30).toList(), key = { "j$it" }) { j ->
-                        val start = juzStart(j, all)
-                        HomeBox(Modifier.fillMaxWidth(), onClick = { start.let { onOpenAt(it.first, it.second) } }) {
+                        val startId = warshJuzStarts[j - 1]
+                        val endId = if (j < 30) warshJuzStarts[j] - 1 else 6214
+                        val start = warshPosition(all, startId)
+                        val end = warshPosition(all, endId)
+                        HomeBox(Modifier.fillMaxWidth(), onClick = {
+                            onOpenDivision(start.first, start.second, end.first, end.second, "الجزء $j")
+                        }) {
                             SuraStar(j)
                             Text("الجزء $j", Modifier.weight(1f).padding(horizontal = 14.dp), color = MushafText, fontSize = 18.sp)
                             Text("${names[start.first - 1]} • ${start.second + 1}", color = MushafMuted, fontSize = 13.sp)
                         }
                     }
                     HomeTab.HIZB -> items((1..30).toList(), key = { "h$it" }) { j ->
-                        JuzQuarters(j, all, onOpenAt)
+                        JuzQuarters(j, all, onOpenDivision)
                     }
                     HomeTab.MARKS -> {
                         if (marks.isEmpty()) item { Text("لا علامات بعد: اضغط مطولاً على آية.", color = MushafMuted) }
