@@ -38,19 +38,24 @@ class AdhanService : Service() {
         if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
         val slot = intent?.getIntExtra(EXTRA_SLOT, -1) ?: -1
         val mode = runCatching { AdhanMode.valueOf(intent?.getStringExtra(EXTRA_MODE) ?: "") }.getOrDefault(AdhanMode.FULL)
+        val allowSilent = intent?.getBooleanExtra(EXTRA_ALLOW_SILENT, false) ?: false
         val n = notification(this, slot)
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         else startForeground(NOTIF_ID, n)
-        play(mode)
+        play(mode, allowSilent)
         return START_NOT_STICKY
     }
 
-    private fun play(mode: AdhanMode) {
+    private fun play(mode: AdhanMode, allowSilent: Boolean) {
         release()
+        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        if (!allowSilent && am.ringerMode != AudioManager.RINGER_MODE_NORMAL) {
+            stopSelf()
+            return
+        }
         playing = true
         val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
-        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
             .setAudioAttributes(attrs)
             .setAcceptsDelayedFocusGain(false)
@@ -100,7 +105,8 @@ class AdhanService : Service() {
         const val ACTION_STOP = "com.misbaha.app.ADHAN_STOP"
         private const val CHANNEL = "adhan"
         private const val NOTIF_ID = 7001
-        private const val ALERT_CHANNEL = "adhan_prayer_alerts"
+        private const val ALERT_CHANNEL = "adhan_prayer_alerts_v2"
+        const val EXTRA_ALLOW_SILENT = "allow_silent_mode"
 
         /** إشعار مستقل لدخول وقت الصلاة؛ لا يختفي بانتهاء ملف صوت الأذان. */
         fun showPrayerAlert(context: Context, slot: Int) {
@@ -115,8 +121,9 @@ class AdhanService : Service() {
                 val channel = NotificationChannel(
                     ALERT_CHANNEL, "تنبيهات دخول وقت الصلاة", NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "إشعار يظهر عند دخول وقت كل صلاة"
-                    enableVibration(true)
+                    description = "إشعار هادئ يظهر عند دخول وقت كل صلاة؛ صوت الأذان والاهتزاز يتحكّم بهما إعداد كل صلاة داخل التطبيق"
+                    setSound(null, null)
+                    enableVibration(false)
                     lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 }
                 nm.createNotificationChannel(channel)
@@ -136,21 +143,40 @@ class AdhanService : Service() {
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setAutoCancel(true)
                 .setContentIntent(open)
-                .setDefaults(Notification.DEFAULT_ALL)
+                .setDefaults(0)
                 .build()
             nm.notify(7100 + slot, alert)
         }
 
         /** slot = -1 للتجربة اليدوية. */
-        fun start(context: Context, slot: Int, mode: AdhanMode) {
+        fun start(context: Context, slot: Int, mode: AdhanMode, allowSilentMode: Boolean = false) {
             val i = Intent(context, AdhanService::class.java)
                 .putExtra(EXTRA_SLOT, slot).putExtra(EXTRA_MODE, mode.name)
+                .putExtra(EXTRA_ALLOW_SILENT, allowSilentMode)
             try {
                 context.startForegroundService(i)
             } catch (_: Exception) {
                 // احتياط: إن مُنع تشغيل الخدمة الأمامية نعرض إشعاراً عالي الأهمية على الأقل
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 nm.notify(NOTIF_ID, notification(context, slot))
+            }
+        }
+
+        /** اهتزاز قصير عند اختيار وضع الاهتزاز، دون إصدار صوت إشعار إضافي. */
+        @Suppress("DEPRECATION")
+        fun vibrate(context: Context) {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.VIBRATE) != PackageManager.PERMISSION_GRANTED) return
+            val vibrator: android.os.Vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager
+                manager.defaultVibrator
+            } else {
+                context.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
+            }
+            if (!vibrator.hasVibrator()) return
+            if (Build.VERSION.SDK_INT >= 26) {
+                vibrator.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 450, 250, 450), -1))
+            } else {
+                @Suppress("DEPRECATION") vibrator.vibrate(longArrayOf(0, 450, 250, 450), -1)
             }
         }
 

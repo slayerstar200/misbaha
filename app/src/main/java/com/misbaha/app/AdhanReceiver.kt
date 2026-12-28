@@ -15,9 +15,13 @@ class AdhanReceiver : BroadcastReceiver() {
         val fresh = System.currentTimeMillis() - at in -60_000L..15 * 60_000L   // لا نشغّل أذاناً فات وقته
         if (cfg.enabled && slot in 0..4 && cfg.prayers[slot] && fresh && store.lastFired != at) {
             store.lastFired = at                                                  // منع التكرار
-            // إشعار مستقل يبقى في درج الإشعارات بعد انتهاء صوت الأذان.
+            // إشعار دخول الوقت مستقل عن طريقة التنبيه المختارة لكل صلاة.
             AdhanService.showPrayerAlert(context, slot)
-            AdhanService.start(context, slot, cfg.mode)
+            when (cfg.prayerModes.getOrElse(slot) { PrayerAlertMode.SOUND }) {
+                PrayerAlertMode.SOUND -> AdhanService.start(context, slot, cfg.mode, cfg.playInSilentMode)
+                PrayerAlertMode.VIBRATE -> AdhanService.vibrate(context)
+                PrayerAlertMode.SILENT -> Unit
+            }
         }
         AdhanScheduler.reschedule(context)
         // لا ننفّذ اتصالاً شبكياً داخل مستقبل المنبّه؛ الجدولة تعتمد على

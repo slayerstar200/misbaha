@@ -166,6 +166,43 @@ internal fun AdhanPage() {
             }
         }
 
+        Title("طريقة التنبيه لكل صلاة")
+        Text("اختر طريقة التنبيه بصورة مستقلة لكل صلاة. تبقى الإشعارات ظاهرة حتى عند اختيار الصامت.",
+            Modifier.fillMaxWidth(), color = MushafMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
+        for (i in 0..4) {
+            val selected = cfg.prayerModes.getOrElse(i) { PrayerAlertMode.SOUND }
+            Glass {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(AdhanNames.ar[i], Modifier.weight(1f), color = MushafText,
+                        fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(if (cfg.prayers[i]) "مفعّل" else "متوقف", color = if (cfg.prayers[i]) Emerald else MushafMuted,
+                        fontSize = 11.sp)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MushafChip("🔊 صوت", Modifier.weight(1f), on = selected == PrayerAlertMode.SOUND) {
+                        update(cfg.copy(prayerModes = cfg.prayerModes.toMutableList().also { it[i] = PrayerAlertMode.SOUND }))
+                    }
+                    MushafChip("📳 اهتزاز", Modifier.weight(1f), on = selected == PrayerAlertMode.VIBRATE) {
+                        update(cfg.copy(prayerModes = cfg.prayerModes.toMutableList().also { it[i] = PrayerAlertMode.VIBRATE }))
+                    }
+                    MushafChip("🔕 صامت", Modifier.weight(1f), on = selected == PrayerAlertMode.SILENT) {
+                        update(cfg.copy(prayerModes = cfg.prayerModes.toMutableList().also { it[i] = PrayerAlertMode.SILENT }))
+                    }
+                }
+            }
+        }
+
+        Glass {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("السماح بالأذان أثناء الوضع الصامت", color = MushafText, fontWeight = FontWeight.Bold)
+                    Text("يشغّل الأذان باستخدام مستوى صوت المنبّه حتى عندما يكون الهاتف على الصامت. قد يظل وضع عدم الإزعاج خاضعاً لإعدادات النظام.",
+                        color = MushafMuted, fontSize = 11.sp)
+                }
+                GoldSwitch(cfg.playInSilentMode) { update(cfg.copy(playInSilentMode = it)) }
+            }
+        }
+
         Title("إعدادات الأذان")
         Glass {
             Text("♫ نوع الأذان", color = Gold, fontWeight = FontWeight.Bold)
