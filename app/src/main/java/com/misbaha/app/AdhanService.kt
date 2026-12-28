@@ -1,5 +1,7 @@
 package com.misbaha.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -41,6 +43,7 @@ class AdhanService : Service() {
 
     private fun play(mode: AdhanMode) {
         release()
+        playing = true
         val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
         val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -79,9 +82,14 @@ class AdhanService : Service() {
         focus = null
     }
 
-    override fun onDestroy() { release(); super.onDestroy() }
+    override fun onDestroy() {
+        playing = false
+        release(); super.onDestroy() }
 
     companion object {
+        /** للواجهة: هل يُشغَّل صوت الآن. */
+        var playing by androidx.compose.runtime.mutableStateOf(false)
+            private set
         const val EXTRA_SLOT = "slot"
         const val EXTRA_AT = "at"
         const val EXTRA_MODE = "mode"
