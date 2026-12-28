@@ -193,7 +193,7 @@ internal fun QuranHome(
                         }
                     }
                     HomeTab.HIZB -> items((1..30).toList(), key = { "h$it" }) { j ->
-                        JuzQuarters(j, all, if (warsh) rubWarsh else rubHafs, onOpenAt)
+                        JuzQuarters(j, if (warsh) rubWarsh else rubHafs, onOpenAt)
                     }
                     HomeTab.MARKS -> {
                         if (marks.isEmpty()) item { Text("لا علامات بعد: اضغط مطولاً على آية.", color = MushafMuted) }
