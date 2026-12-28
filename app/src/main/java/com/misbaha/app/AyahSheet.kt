@@ -23,13 +23,13 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** نص التفسير للآيات [hafs]، أو null إن لم يُنزَّل. */
+/** نص التفسير للآيات [tafsirRange]، أو null إن لم يُنزَّل. */
 private class TafsirPage(val parts: List<String>?, val group: IntRange?)
 
-/** نافذة معلومات الآية. [hafs] أرقام الآيات المقابلة بالعدّ الكوفي (من 0). */
+/** نافذة معلومات الآية. [tafsirRange] أرقام الآيات المقابلة بالعدّ الكوفي (من 0). */
 @Composable
 internal fun AyahSheet(
-    sura: Int, suraName: String, ayah: Int, count: Int, text: String, font: FontFamily, hafs: IntRange?, warsh: Boolean,
+    sura: Int, suraName: String, ayah: Int, count: Int, text: String, font: FontFamily, tafsirRange: IntRange?, warsh: Boolean,
     tafsir: Tafsir, bookmarked: Boolean,
     onTafsir: (Tafsir) -> Unit, onAyah: (Int) -> Unit, onBookmark: () -> Unit, onDismiss: () -> Unit
 ) {
@@ -38,19 +38,19 @@ internal fun AyahSheet(
     LaunchedEffect(tafsir) { withContext(Dispatchers.IO) { Downloads.refresh(ctx, tafsir) } }
     val status = Downloads.status[key]
     // يُعاد التحميل عند تبدّل التفسير أو الآية أو تقدّم التنزيل
-    val page by produceState<TafsirPage?>(null, tafsir, sura, hafs, status?.done) {
+    val page by produceState<TafsirPage?>(null, tafsir, sura, tafsirRange, status?.done) {
         value = null
-        if (hafs != null) value = withContext(Dispatchers.IO) {
+        if (tafsirRange != null) value = withContext(Dispatchers.IO) {
             val all = Downloads.tafsirSura(ctx, tafsir, sura)
             if (all == null) TafsirPage(null, null) else {
-                val parts = hafs.map { all.getOrElse(it) { "" } }.filter { it.isNotBlank() }.distinct()
+                val parts = tafsirRange.map { all.getOrElse(it) { "" } }.filter { it.isNotBlank() }.distinct()
                 // المصدر يكرّر النص نفسه للآيات المفسَّرة معاً
-                var from = hafs.first
-                var to = hafs.last
+                var from = tafsirRange.first
+                var to = tafsirRange.last
                 while (from > 0 && !all.getOrNull(from - 1).isNullOrBlank() && all.getOrNull(from - 1) == all.getOrNull(from)) from--
                 while (!all.getOrNull(to + 1).isNullOrBlank() && all.getOrNull(to + 1) == all.getOrNull(to)) to++
                 TafsirPage(parts.flatMap { it.split('\n') }.filter { it.isNotBlank() },
-                    if (from != hafs.first || to != hafs.last) from..to else null)
+                    if (from != tafsirRange.first || to != tafsirRange.last) from..to else null)
             }
         }
     }
@@ -77,9 +77,9 @@ internal fun AyahSheet(
                             fontSize = 24.sp, lineHeight = 48.sp, textAlign = TextAlign.Center)
                         Text("${tafsir.title} — ${tafsir.author}\n${tafsir.source}",
                             Modifier.fillMaxWidth().padding(bottom = 8.dp), color = MushafMuted, fontSize = 11.sp, textAlign = TextAlign.Center)
-                        if (warsh && hafs != null) Text(
-                            "الترقيم في الكتاب كوفي (حفص): " + if (hafs.first == hafs.last) "الآية ${hafs.first + 1}"
-                            else "الآيات ${hafs.first + 1}–${hafs.last + 1}", color = MushafMuted, fontSize = 11.sp)
+                        if (warsh && tafsirRange != null) Text(
+                            "ترقيم مصدر التفسير: " + if (tafsirRange.first == tafsirRange.last) "الآية ${tafsirRange.first + 1}"
+                            else "الآيات ${tafsirRange.first + 1}–${tafsirRange.last + 1}", color = MushafMuted, fontSize = 11.sp)
                         page?.group?.let { Text("هذا المقطع يفسّر الآيات ${it.first + 1}–${it.last + 1} معاً", color = Gold, fontSize = 12.sp) }
                     }
                     val parts = page?.parts
