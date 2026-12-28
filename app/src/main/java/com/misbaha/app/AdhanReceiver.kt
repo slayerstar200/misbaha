@@ -40,7 +40,10 @@ class AdhanBootReceiver : BroadcastReceiver() {
 class AdhanStopReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == AdhanService.ACTION_STOP) {
+            // إيقاف خدمة التشغيل فوراً وإزالة إشعار الخدمة الأمامية.
             context.stopService(Intent(context, AdhanService::class.java))
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            manager.cancel(7001)
         }
     }
 }

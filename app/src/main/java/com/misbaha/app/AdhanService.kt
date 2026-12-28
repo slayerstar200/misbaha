@@ -194,17 +194,27 @@ class AdhanService : Service() {
             val title = if (slot < 0) "تجربة الأذان"
             else "حان الآن موعد صلاة $name"
             val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            val stopIntent = Intent(context, AdhanStopReceiver::class.java)
+                .setAction(ACTION_STOP)
             val stopPi = PendingIntent.getBroadcast(
-                context, 1, Intent(context, AdhanStopReceiver::class.java).setAction(ACTION_STOP),
+                context, NOTIF_ID, stopIntent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
             val stopAction = Notification.Action.Builder(
-                Icon.createWithResource(context, android.R.drawable.ic_media_pause), "إيقاف", stopPi
+                Icon.createWithResource(context, android.R.drawable.ic_media_pause),
+                "إيقاف الأذان", stopPi
             ).build()
             val b = Notification.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle(title).setContentIntent(open).addAction(stopAction)
-                .setCategory(Notification.CATEGORY_ALARM).setOngoing(true).setOnlyAlertOnce(true)
+                .setContentTitle(title)
+                .setContentText("الأذان يعمل الآن — اضغط إيقاف الأذان لإيقاف الصوت")
+                .setStyle(Notification.BigTextStyle().bigText("الأذان يعمل الآن. يمكنك إيقاف الصوت مباشرة من هذا الإشعار دون فتح تطبيق الرضوان."))
+                .setContentIntent(open)
+                .addAction(stopAction)
+                .setCategory(Notification.CATEGORY_ALARM)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
             if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             return b.build()
         }
