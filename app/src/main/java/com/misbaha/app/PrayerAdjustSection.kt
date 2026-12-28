@@ -1,18 +1,33 @@
 package com.misbaha.app
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -42,8 +57,8 @@ fun PrayerAdjustSection() {
     var saved by remember { mutableStateOf(store.load()) }
     var draft by remember { mutableStateOf(saved.minutes) }
     var allDays by remember { mutableStateOf(saved.allDays) }
-    var negative by remember { mutableStateOf(saved.minutes.map { it < 0 }) }
-    var open by remember { mutableStateOf(-1) }
+    var weekdays by remember { mutableStateOf(saved.weekdays) }
+    var editing by remember { mutableStateOf(-1) }
     var confirm by remember { mutableStateOf(false) }
 
     val use24h = LocalUse24h.current
@@ -60,103 +75,135 @@ fun PrayerAdjustSection() {
     val raw = original.times.mapIndexed { i, t -> t.plusMinutes(draft[i].toLong()) }
     val valid = raw.all { it.toLocalDate() == today } &&
         (1 until raw.size).all { raw[it].isAfter(raw[it - 1]) }
-    val dirty = draft != saved.minutes || allDays != saved.allDays
-    val expired = !saved.allDays && saved.day != today.toEpochDay() && saved.minutes.any { it != 0 }
+    val dirty = draft != saved.minutes || allDays != saved.allDays || weekdays != saved.weekdays
+    val expired = !saved.allDays && saved.weekdays.isEmpty() && saved.day != today.toEpochDay() && saved.minutes.any { it != 0 }
 
-    val names = listOf(
-        "الفجر", "الشروق", "الظهر",
-        "العصر", "المغرب", "العشاء"
-    )
+    val names = listOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء")
+    val icons = listOf("🌅", "🌄", "☀️", "⛅", "🌇", "🌙")
 
+    // الأذان يُعاد جدولته حتى يتبع الأوقات المعدّلة
     fun persist(a: PrayerAdjust) {
         store.save(a)
         saved = a
+        AdhanScheduler.reschedule(context)
     }
 
-    fun set(i: Int, magnitude: Int, neg: Boolean) {
-        val m = magnitude.coerceIn(0, PrayerAdjust.MAX)
-        draft = draft.toMutableList().also { it[i] = if (neg) -m else m }
-        negative = negative.toMutableList().also { it[i] = neg }
+    fun set(i: Int, m: Int) {
+        draft = draft.toMutableList().also { it[i] = m.coerceIn(-PrayerAdjust.MAX, PrayerAdjust.MAX) }
     }
 
-    SettingsSection("التصحيح اليدوي لمواقيت الصلاة") {
-        // البطاقة داكنة: نصوص عاجية وعناصر ذهبية مثل باقي أقسام الإعدادات
-        val cardColors = MaterialTheme.colorScheme.copy(
-            primary = Premium.Accent, onPrimary = Premium.OnAccent,
-            onSurface = Premium.Text, onSurfaceVariant = Premium.TextMuted,
-            outline = Premium.Accent, error = AppTheme.colors.danger
-        )
-        MaterialTheme(colorScheme = cardColors) {
-        CompositionLocalProvider(LocalContentColor provides Premium.Text) {
-        Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("تشغيل التصحيح", Modifier.weight(1f))
-                AppSwitch(saved.enabled) { persist(saved.copy(enabled = it)) }
-            }
+    fun clock(t: java.time.ZonedDateTime) = Fmt.time(t.hour, t.minute, use24h)
+
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF020B08), Color(0xFF06261A), Color(0xFF020705))))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("☾ تصحيح المواقيت ☾", Modifier.fillMaxWidth(), color = Gold, fontSize = 30.sp,
+            fontFamily = ThuluthFont, textAlign = TextAlign.Center)
+        Image(painterResource(R.drawable.adjust_header), null,
+            Modifier.fillMaxWidth().aspectRatio(941f / 236f).clip(RoundedCornerShape(16.dp)),
+            contentScale = ContentScale.Crop)
+
+        Panel(saved.enabled) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("تطبيق على كل الأيام")
-                    Text("عند الإيقاف: اليوم فقط", fontSize = 12.sp)
+                    Text("تفعيل التصحيح", color = MushafText, fontWeight = FontWeight.Bold)
+                    Text("تطبيق التعديل على مواقيت الصلاة", color = MushafMuted, fontSize = 12.sp)
                 }
-                AppSwitch(allDays) { allDays = it }
+                Switch(saved.enabled, { persist(saved.copy(enabled = it)) },
+                    colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Emerald))
             }
-            if (expired) Text(
-                "انتهى تصحيح اليوم السابق. اضغط «حفظ» لتطبيقه اليوم.",
-                fontSize = 12.sp, color = MaterialTheme.colorScheme.error
-            )
+        }
 
-            names.forEachIndexed { i, name ->
-                val before = original.times[i]
-                val after = raw[i]
-                RowDivider()
-                Column(Modifier.fillMaxWidth().clickable { open = if (open == i) -1 else i }.padding(vertical = 6.dp)) {
-                    Row {
-                        Text(name, Modifier.weight(1f))
-                        Text(PrayerAdjust.label(draft[i]), color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr))
-                    }
-                    Text(
-                        "الأصلي " + Fmt.time(before.hour, before.minute, use24h) +
-                            "  ،  النهائي " + Fmt.time(after.hour, after.minute, use24h),
-                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (open == i) {
-                    val a = abs(draft[i])
-                    val neg = negative[i]
-                    Stepper("الساعات", a / 60,
-                        onMinus = { step(draft[i], -60) { v -> set(i, abs(v), if (v == 0) neg else v < 0) } },
-                        onPlus = { step(draft[i], 60) { v -> set(i, abs(v), if (v == 0) neg else v < 0) } },
-                        onType = { h -> set(i, h.coerceAtMost(3) * 60 + a % 60, neg) })
-                    Stepper("الدقائق", a % 60,
-                        onMinus = { step(draft[i], -1) { v -> set(i, abs(v), v < 0) } },
-                        onPlus = { step(draft[i], 1) { v -> set(i, abs(v), v < 0) } },
-                        onType = { m -> set(i, a / 60 * 60 + m.coerceAtMost(59), neg) })
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { set(i, a, !neg) }) {
-                            Text(if (neg) "الاتجاه: تقديم (−)" else "الاتجاه: تأخير (+)")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MushafChip("جميع الأيام", Modifier.weight(1f), on = allDays) { allDays = true }
+            MushafChip("أيام محددة", Modifier.weight(1f), on = !allDays) { allDays = false }
+        }
+        if (!allDays) {
+            val dayNames = listOf("اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت", "أحد")
+            listOf(listOf(7, 1, 2, 3), listOf(4, 5, 6)).forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    line.forEach { d ->
+                        MushafChip(dayNames[d - 1], Modifier.weight(1f), on = d in weekdays) {
+                            weekdays = if (d in weekdays) weekdays - d else weekdays + d
                         }
-                        TextButton(onClick = { set(i, 0, false) }) { Text("إعادة ضبط") }
                     }
                 }
             }
+            Text(if (weekdays.isEmpty()) "لم تختر أياماً: يطبَّق على اليوم فقط." else "يتكرر كل أسبوع في الأيام المختارة.",
+                color = MushafMuted, fontSize = 12.sp)
+        }
+        if (expired) Text("انتهى تصحيح اليوم السابق. اضغط «حفظ» لتطبيقه اليوم.", color = Color(0xFFFF8A80), fontSize = 12.sp)
 
-            if (!valid) Text(
-                "وقت غير صالح: يجب أن يبقى ترتيب الصلوات وألا يتجاوز اليوم.",
-                fontSize = 12.sp, color = MaterialTheme.colorScheme.error
-            )
-            if (dirty) Text("تعديلات غير محفوظة", fontSize = 12.sp)
-            Button(
-                enabled = valid,
-                onClick = { persist(saved.copy(enabled = true, allDays = allDays, day = today.toEpochDay(), minutes = draft)) },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("حفظ التعديلات") }
-            OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("إعادة ضبط جميع الصلوات")
+        names.forEachIndexed { i, name ->
+            val changed = draft[i] != 0
+            Panel(changed) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${icons[i]}  $name", Modifier.weight(1f), color = MushafText, fontWeight = FontWeight.Bold)
+                    Text(clock(original.times[i]), color = MushafMuted, fontSize = 13.sp)
+                    Text("  ←  ", color = Gold)
+                    Text(clock(raw[i]), color = if (changed) Emerald else MushafText, fontWeight = FontWeight.Bold)
+                }
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Round("−", "إنقاص دقيقة: $name") { set(i, draft[i] - 1) }
+                        Text(PrayerAdjust.label(draft[i]),
+                            Modifier.weight(1f).clickable(onClickLabel = "كتابة القيمة") { editing = i },
+                            color = if (changed) Gold else MushafMuted, fontSize = 20.sp, textAlign = TextAlign.Center)
+                        Round("+", "زيادة دقيقة: $name") { set(i, draft[i] + 1) }
+                    }
+                }
             }
         }
-        }
-        }
+
+        if (!valid) Text("وقت غير صالح: يجب أن يبقى ترتيب الصلوات وألا يتجاوز اليوم.", color = Color(0xFFFF8A80), fontSize = 12.sp)
+        if (dirty) Text("تعديلات غير محفوظة", color = Gold, fontSize = 12.sp)
+        Button(
+            enabled = valid,
+            onClick = {
+                persist(saved.copy(enabled = true, allDays = allDays, day = today.toEpochDay(),
+                    minutes = draft, weekdays = weekdays))
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color(0xFF14100A)),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+        ) { Text("💾  حفظ التعديلات", fontWeight = FontWeight.Bold) }
+        MushafChip("↻  إعادة ضبط جميع الصلوات", Modifier.fillMaxWidth()) { confirm = true }
+    }
+
+    if (editing >= 0) {
+        val i = editing
+        var text by remember(i) { mutableStateOf(abs(draft[i]).toString()) }
+        var minus by remember(i) { mutableStateOf(draft[i] < 0) }
+        AlertDialog(
+            onDismissRequest = { editing = -1 },
+            title = { Text("دقائق ${names[i]}") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = text,
+                        // أرقام عربية أو غربية
+                        onValueChange = { v ->
+                            text = v.map { Character.digit(it, 10) }.filter { it >= 0 }.take(3).joinToString("")
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                    TextButton(onClick = { minus = !minus }) {
+                        Text(if (minus) "الاتجاه: تقديم (−)" else "الاتجاه: تأخير (+)")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val m = text.toIntOrNull() ?: 0
+                    set(i, if (minus) -m else m)
+                    editing = -1
+                }) { Text("تم") }
+            },
+            dismissButton = { TextButton(onClick = { set(i, 0); editing = -1 }) { Text("تصفير") } }
+        )
     }
 
     if (confirm) AlertDialog(
@@ -166,7 +213,6 @@ fun PrayerAdjustSection() {
         confirmButton = {
             TextButton(onClick = {
                 draft = List(6) { 0 }
-                negative = List(6) { false }
                 persist(saved.copy(minutes = draft))
                 confirm = false
             }) { Text("إعادة ضبط") }
@@ -175,36 +221,23 @@ fun PrayerAdjustSection() {
     )
 }
 
-private fun step(current: Int, delta: Int, use: (Int) -> Unit) =
-    use((current + delta).coerceIn(-PrayerAdjust.MAX, PrayerAdjust.MAX))
-
-/** ‏− [حقل رقمي] + : اتجاه ثابت من اليسار لليمين في اللغتين. */
 @Composable
-private fun Stepper(
-    label: String,
-    value: Int,
-    onMinus: () -> Unit,
-    onPlus: () -> Unit,
-    onType: (Int) -> Unit
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f))
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(onClick = onMinus) { Text("−", fontSize = 20.sp) }
-                OutlinedTextField(
-                    value = value.toString(),
-                    onValueChange = { text ->
-                        // آخر رقمين مكتوبين (عربية أو غربية)
-                        val digits = text.map { Character.digit(it, 10) }.filter { it >= 0 }.takeLast(2)
-                        onType(digits.fold(0) { acc, n -> acc * 10 + n })
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.width(68.dp)
-                )
-                OutlinedButton(onClick = onPlus) { Text("+", fontSize = 20.sp) }
-            }
-        }
-    }
+private fun Panel(on: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(Brush.verticalGradient(listOf(Color(0x26FFFFFF), Color(0x0AFFFFFF))))
+            .border(1.5.dp, if (on) Emerald else HomeLine, shape).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp), content = content
+    )
+}
+
+@Composable
+private fun Round(sign: String, description: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).clip(CircleShape)
+            .background(Brush.verticalGradient(listOf(Color(0xFFF6D57A), Color(0xFFB8860B))))
+            .clickable(onClickLabel = description, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { Text(sign, color = Color(0xFF14100A), fontSize = 24.sp, fontWeight = FontWeight.Bold) }
 }
