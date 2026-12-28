@@ -1,5 +1,6 @@
 package com.misbaha.app
 
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
@@ -155,8 +156,8 @@ private fun SettingsHome(state: AppState, onPage: (SettingsPage) -> Unit) {
         }
         SettingsSection("عام") {
             NavRow(Icons.Default.DateRange, null, "التاريخ والوقت", hijri) { onPage(SettingsPage.DATE) }
-            NavRow(Icons.Default.Lock, null, "البيانات والتطبيق",
-                "الخصوصية والمسح وحول", last = true) { onPage(SettingsPage.DATA) }
+            NavRow(Icons.Default.Info, null, "البيانات والتطبيق",
+                "مسح البيانات وحول التطبيق", last = true) { onPage(SettingsPage.DATA) }
         }
     }
 }

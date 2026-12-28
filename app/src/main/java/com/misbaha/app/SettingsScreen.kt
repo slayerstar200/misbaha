@@ -180,38 +180,70 @@ private fun CounterPage(s: Settings, vm: MisbahaViewModel) {
 
 @Composable
 private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
-        // الصورة المرجعية كما هي (دون شريطي الهاتف)، بنسبتها الأصلية
-        androidx.compose.foundation.layout.BoxWithConstraints(
-            Modifier.fillMaxWidth().aspectRatio(941f / 1380f)
+    val ctx = LocalContext.current
+    // الإصدار يُقرأ من التطبيق المثبّت، أي من versionName في build.gradle.kts
+    val version = remember {
+        ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty()
+    }
+    DataArt(R.drawable.data_header, 941f / 262f, "البيانات والتطبيق")
+    DataTitle("إدارة البيانات")
+    DataCard(Modifier.clickable(role = Role.Button, onClick = onWipe)) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Icon(Icons.Default.Delete, null, tint = Gold, modifier = Modifier.size(36.dp))
+            Column(Modifier.weight(1f)) {
+                Text("مسح بيانات التطبيق", color = Color.White, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium)
+                Text("حذف العدادات والإحصائيات والأذكار المضافة مع الاحتفاظ بالإعدادات",
+                    color = Color(0xFFD8D8D0), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+    DataTitle("حول التطبيق")
+    DataCard(Modifier) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             androidx.compose.foundation.Image(
-                androidx.compose.ui.res.painterResource(R.drawable.data_page),
-                contentDescription = "البيانات والتطبيق. الرضوان، تطوير CHRAYAT",
-                modifier = Modifier.fillMaxSize()
+                androidx.compose.ui.res.painterResource(R.drawable.data_logo), null,
+                modifier = Modifier.size(width = 84.dp, height = 102.dp)
             )
-            // منطقة لمس شفافة فوق بطاقة «مسح بيانات التطبيق»
-            val unit = maxWidth / 941
-            Box(
-                Modifier.align(Alignment.TopCenter).offset(y = unit * 370).size(unit * 890, unit * 236)
-                    .clickable(role = Role.Button, onClickLabel = "مسح بيانات التطبيق") { onWipe() }
-                    .semantics { contentDescription = "مسح بيانات التطبيق" }
-            )
+            Text("الرضوان", color = Color.White, fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmall)
+            Text("رقم الإصدار: \u2066$version\u2069", color = Gold)
+            Text("رفيقك اليومي للذكر والعبادة", color = Color(0xFFD8D8D0))
+            Text("المطور: CHRAYAT", color = Color.White)
         }
-        UpdateSection(manual = true)
-        SettingsSection("البيانات والخصوصية") {
-            InfoRow(
-                icon = Icons.Default.Lock,
-                title = "الخصوصية",
-                body = "لا حساب ولا جمع بيانات، وأعدادك وتفضيلاتك محفوظة على هذا الجهاز. " +
-                        "يتصل التطبيق بالإنترنت لتنزيل المواقيت والتلاوات والتفاسير، وللتحقق من التحديثات على GitHub."
-            )
-            RowDivider()
-            InfoRow(
-                icon = Icons.Default.Info,
-                title = "الخطوط",
-                body = "Layla Thuluth © Mohammed Isam، وTajawal © Boutros Fonts. برخصة SIL Open Font License 1.1."
-            )
-        }
+    }
+    UpdateSection(manual = true)
+    DataArt(R.drawable.data_footer, 941f / 260f, null)
+}
+
+@Composable
+private fun DataArt(res: Int, ratio: Float, description: String?) {
+    androidx.compose.foundation.Image(
+        androidx.compose.ui.res.painterResource(res), description,
+        modifier = Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(20.dp))
+    )
+}
+
+@Composable
+private fun DataTitle(text: String) {
+    Text(text, color = Gold, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+}
+
+@Composable
+private fun DataCard(modifier: Modifier, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        Modifier.fillMaxWidth().clip(shape).background(Color(0xFF0C1A10))
+            .border(1.5.dp, Gold, shape).then(modifier)
+    ) { content() }
 }
 
 // ───────── صفحات الإعدادات الداخلية (واجهة فقط؛ المنطق في الـ ViewModel والتخزين الحالي) ─────────
