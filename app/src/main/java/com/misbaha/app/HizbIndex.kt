@@ -84,7 +84,7 @@ internal fun JuzQuarters(juz: Int, starts: IntArray, onOpen: (Int, Int) -> Unit)
 }
 
 /** أول آية في الجزء: (السورة، فهرس الآية من 0). */
-internal fun juzStart(juz: Int): Pair<Int, Int> {
-    val code = rubWarsh[(juz - 1) * 8]
+internal fun juzStart(juz: Int, warsh: Boolean): Pair<Int, Int> {
+    val code = (if (warsh) rubWarsh else rubHafs)[(juz - 1) * 8]
     return code / 1000 to code % 1000 - 1
 }

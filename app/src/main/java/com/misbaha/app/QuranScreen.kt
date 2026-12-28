@@ -60,11 +60,11 @@ private fun Mushaf() {
     }
     val prefs = remember { ctx.getSharedPreferences("quran", Context.MODE_PRIVATE) }
     val reciter = QuranPlayer.reciter
-    // التطبيق يعتمد مصحف ورش وحده؛ لا يوجد تبديل إلى رواية أخرى.
-    val warsh = true
-    val mushaf = "warsh"
-    val font = remember { FontFamily(Font("quran/warsh.ttf", ctx.assets)) }
-    val keySuffix = ""
+    val warsh = reciter.riwaya == "ورش"
+    val mushaf = if (warsh) "warsh" else "hafs"
+    val font = remember(mushaf) { FontFamily(Font("quran/$mushaf.ttf", ctx.assets)) }
+    // لكل مصحف موضع قراءة وعلامات خاصة، لأن ترقيم الآيات يختلف
+    val keySuffix = if (warsh) "" else "_hafs"
     val loaded by produceState<Pair<String, List<Sura>>?>(null, mushaf) {
         value = mushaf to withContext(Dispatchers.IO) { runCatching { loadQuran(ctx, mushaf) }.getOrDefault(emptyList()) }
     }
@@ -256,7 +256,7 @@ private fun Mushaf() {
                     DropdownMenu(juzMenu, { juzMenu = false }, Modifier.heightIn(max = 360.dp)) {
                         for (j in 1..30) DropdownMenuItem(text = { Text("الجزء $j") }, onClick = {
                             juzMenu = false
-                            juzStart(j).let { openAt(it.first, it.second) }
+                            juzStart(j, warsh).let { openAt(it.first, it.second) }
                         })
                     }
                 }
@@ -316,11 +316,12 @@ private fun Mushaf() {
 
     if (sheet >= 0) {
         val index = sheet.coerceAtMost(sura.ayat.size - 1)
-        // مطابقة آيات ورش مع ترقيم مصدر التفسير الداخلي
+        // التفاسير مرقّمة كحفص: لمصحف ورش نطابق الآيات
         val map by produceState<List<IntRange>?>(null, sura.no, mushaf) {
             value = null
             value = withContext(Dispatchers.Default) {
-                runCatching { loadTafsirAlignment(ctx)[sura.no - 1] }.getOrNull()
+                if (!warsh) sura.ayat.indices.map { it..it }
+                else runCatching { warshToHafs(sura.ayat, loadQuran(ctx, "hafs")[sura.no - 1].ayat, sura.no) }.getOrNull()
             }
         }
         AyahSheet(sura.no, sura.name, index, sura.ayat.size, sura.ayat[index], font, map?.getOrNull(index), warsh,

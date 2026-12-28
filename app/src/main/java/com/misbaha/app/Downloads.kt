@@ -159,6 +159,7 @@ object Downloads {
             try {
                 audio(k, QuranPlayer.audioUrl(app, r, sura, false), tmp)
             } catch (e: ServerError) {   // انقطاع الشبكة يُبقي الجزء المنزَّل للاستكمال
+                if (r.ownAudio) throw e
                 tmp.delete()   // ملف الرابط البديل قد يختلف، فلا نصله بما سبق
                 audio(k, QuranPlayer.audioUrl(app, r, sura, true), tmp)
             }

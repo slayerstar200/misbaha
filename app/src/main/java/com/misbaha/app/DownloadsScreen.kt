@@ -79,7 +79,7 @@ internal fun DownloadsScreen(names: List<String>, bottom: PaddingValues, onBack:
                 Text("المحتوى دون إنترنت", Modifier.weight(1f), color = Gold, fontSize = 22.sp, fontFamily = ThuluthFont)
                 MushafChip("رجوع", onClick = onBack)
             }
-            Text("نص القرآن برواية ورش وتوقيت الآيات مضمَّنان في التطبيق، ولا تحتاج إلى تحميل.", color = MushafMuted, fontSize = 13.sp)
+            Text("نص القرآن (ورش وحفص) وتوقيت الآيات مضمَّنة في التطبيق، ولا تحتاج إلى تحميل.", color = MushafMuted, fontSize = 13.sp)
             Text("التفاسير وعلوم القرآن", Modifier.padding(top = 12.dp), color = Gold, fontSize = 16.sp)
             for (t in Tafsir.values()) DownloadCard(t.title, if (t.science) "من علوم القرآن" else "", Downloads.status[Downloads.key(t)],
                 onStart = { Downloads.download(ctx, t) }, onPause = { Downloads.pause(Downloads.key(t)) },

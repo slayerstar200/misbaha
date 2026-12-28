@@ -38,31 +38,23 @@ internal fun firstAyah(all: List<Sura>, match: (Sura, Int) -> Boolean): Pair<Int
 
 internal class Hit(val sura: Int, val ayah: Int, val text: String)
 
-/** البحث مباشرةً في نص مصحف ورش المعروض، دون تحويل أرقام آيات من رواية أخرى. */
-internal fun searchQuran(all: List<Sura>, query: String): List<Hit> {
+/** البحث في الرسم الإملائي (مصحف حفص)، ثم تحويل الرقم إلى ترقيم المصحف المعروض. */
+internal fun searchQuran(all: List<Sura>, hafs: List<Sura>, warsh: Boolean, query: String): List<Hit> {
     val q = normalizeArabic(query).trim()
     if (q.length < 2) return emptyList()
     val hits = ArrayList<Hit>()
-    for (sura in all) {
-        for (i in sura.plain.indices) {
-            if (normalizeArabic(sura.plain[i]).contains(q)) {
-                hits.add(Hit(sura.no, i, sura.plain[i]))
-                if (hits.size >= 100) return hits
+    for (h in hafs) {
+        var map: List<IntRange>? = null
+        for (i in h.plain.indices) {
+            if (!normalizeArabic(h.plain[i]).contains(q)) continue
+            val shown = all.getOrNull(h.no - 1) ?: continue
+            val index = if (!warsh) i else {
+                val m = map ?: warshToHafs(shown.ayat, h.ayat, h.no).also { map = it }
+                m.indexOfFirst { i in it }.coerceAtLeast(0)
             }
+            hits.add(Hit(h.no, index, h.plain[i]))
+            if (hits.size >= 100) return hits
         }
     }
     return hits
-}
-
-/** نطاق أرقام الآيات في مصادر التفسير لكل آية من مصحف ورش؛ لا يحتوي نص رواية أخرى. */
-internal fun loadTafsirAlignment(ctx: Context): List<List<IntRange>> {
-    val raw = ctx.assets.open("quran/tafsir_alignment.json").bufferedReader().use { it.readText() }
-    val suras = JSONArray(raw.removePrefix("\uFEFF"))
-    return (0 until suras.length()).map { si ->
-        val ayat = suras.getJSONArray(si)
-        (0 until ayat.length()).map { ai ->
-            val range = ayat.getJSONArray(ai)
-            range.getInt(0)..range.getInt(1)
-        }
-    }
 }

@@ -65,6 +65,10 @@ internal fun AdhanPage() {
     var tick by remember { mutableIntStateOf(0) }
     val resume = rememberResumeTick()
     val notifOk = remember(tick, resume) { notificationsOn(ctx) }
+    val exactAlarmOk = remember(tick, resume) {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            (ctx.getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms()
+    }
     fun update(n: AdhanConfig) { cfg = n; store.save(n); AdhanScheduler.reschedule(ctx) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
 
@@ -76,6 +80,9 @@ internal fun AdhanPage() {
     }
     var saved by remember { mutableStateOf(false) }
     val playing = AdhanService.playing
+    LaunchedEffect(resume) {
+        AdhanScheduler.reschedule(ctx)
+    }
 
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
@@ -105,6 +112,24 @@ internal fun AdhanPage() {
                 GoldSwitch(cfg.enabled) { on ->
                     update(cfg.copy(enabled = on))
                     if (on && needsNotifRequest(ctx) && Build.VERSION.SDK_INT >= 33) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        }
+
+        if (!exactAlarmOk) Glass {
+            Text("صلاحية المنبّهات الدقيقة غير مفعّلة. قد يتأخر الأذان عن وقت الصلاة؛ فعّلها ليعمل في الوقت المحدد.",
+                color = Color(0xFFFFD180), fontSize = 13.sp)
+            GoldButton("السماح بالمنبّهات الدقيقة") {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    try {
+                        ctx.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                            .setData(android.net.Uri.parse("package:" + ctx.packageName))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    } catch (_: Exception) {
+                        ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                            .setData(android.net.Uri.parse("package:" + ctx.packageName))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
                 }
             }
         }

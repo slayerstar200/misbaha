@@ -16,8 +16,8 @@ android {
         applicationId = "com.misbaha.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 28
-        versionName = "1.25.2"
+        versionCode = 25
+        versionName = "1.20.0"
     }
 
     // مفتاح النشر من أسرار GitHub فقط، ولا يُحفظ في المستودع
@@ -210,57 +210,18 @@ val downloadQuran = tasks.register("downloadQuran") {
         }
         val counts = rows.groupingBy { it["sura_no"].toString().toInt() }.eachCount()
         check(rows.size == 6236 && (1..114).all { counts[it] == expected[it - 1] }) { "مصحف حفص ناقص أو مختلف" }
-        // نحسب محاذاة أرقام التفاسير وقت البناء فقط، ونضمّن أرقام النطاقات دون نص حفص.
-        // بذلك يحتوي التطبيق النهائي على نص ورش وحده، وتبقى المطابقة التقنية للتفسير ممكنة.
-        val warshSource = groovy.json.JsonSlurper().parseText(data.decodeToString().removePrefix("\uFEFF")) as List<*>
-        fun skeleton(text: String): String = buildString {
-            text.forEach { ch ->
-                when (ch) {
-                    'ڢ' -> append('ف')
-                    'ڧ', 'ڤ', 'ٯ' -> append('ق')
-                    'ں' -> append('ن')
-                    'ة' -> append('ه')
-                    else -> if ((ch in 'ب'..'غ' || ch in 'ف'..'ه') && ch != 'ـ') append(ch)
-                }
-            }
-        }
-        fun makeSpans(ayat: List<String>, skipFirst: Boolean): List<Pair<Double, Double>> {
-            val lengths = ayat.mapIndexed { index, text -> if (skipFirst && index == 0) 0 else skeleton(text).length }
-            val total = lengths.sum().coerceAtLeast(1).toDouble()
-            var at = 0
-            return lengths.map { length ->
-                val from = at / total
-                at += length
-                from to (at / total)
-            }
-        }
-        val warshRows = warshSource.map { it as Map<*, *> }
-        val alignment = (1..114).map { no ->
-            val w = warshRows.filter { it["sura_no"].toString().toInt() == no }
-                .sortedBy { it["aya_no"].toString().toInt() }.map { it["aya_text"].toString() }
-            val h = rows.filter { it["sura_no"].toString().toInt() == no }
-                .sortedBy { it["aya_no"].toString().toInt() }.map { it["aya_text"].toString() }
-            val ws = makeSpans(w, false)
-            val hs = makeSpans(h, no == 1)
-            ws.map { (a, b) ->
-                val overlaps = hs.map { (c, d) -> (minOf(b, d) - maxOf(a, c)).coerceAtLeast(0.0) }
-                val hits = hs.indices.filter { index ->
-                    val shorter = minOf(b - a, hs[index].second - hs[index].first)
-                    shorter > 0 && overlaps[index] / shorter > 0.4
-                }
-                val best = overlaps.indices.maxByOrNull { overlaps[it] } ?: 0
-                if (hits.isEmpty()) listOf(best, best) else listOf(hits.first(), hits.last())
-            }
-        }
-        check(alignment.size == 114 && alignment.all { it.isNotEmpty() }) { "تعذّر إنشاء محاذاة التفاسير" }
-        dir.resolve("tafsir_alignment.json").writeText(
-            groovy.json.JsonGenerator.Options().disableUnicodeEscaping().build().toJson(alignment))
+        val hafsFont = get("hafs/font/hafs.18.ttf")
+        check(isTtf(hafsFont)) { "خط حفص غير صالح" }
+        dir.resolve("hafs.json").writeText(
+            groovy.json.JsonGenerator.Options().disableUnicodeEscaping().build().toJson(rows))
+        dir.resolve("hafs.ttf").writeBytes(hafsFont)
     }
 }
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(downloadQuran) }
 
-// ───── توقيت آيات رواية ورش ─────
-// زاد المسلم (CC BY-NC 4.0، غير تجاري)، على ملفات mp3quran التي يشغّلها التطبيق
+// ───── توقيت الآيات ─────
+// ورش: زاد المسلم (CC BY-NC 4.0، غير تجاري)، على ملفات mp3quran التي يشغّلها التطبيق
+// حفص: Quranically / Sandala Labs (CC BY 4.0)، ويُحفظ معه رابط كل ملف صوت وُقّت عليه
 val downloadAyahTimings = tasks.register("downloadAyahTimings") {
     dependsOn(downloadQuran)
     doLast {
@@ -284,7 +245,28 @@ val downloadAyahTimings = tasks.register("downloadAyahTimings") {
             dir.resolve("${id}_timings.json").writeBytes(data)
         }
 
-
+        val hafs = counts("hafs")
+        for ((id, source) in listOf("faqih" to "muhammad-al-faqih", "dosari" to "yasser-ad-dussary")) {
+            val path = "data/reciters/$source.json"
+            val data = fetch(
+                "https://raw.githubusercontent.com/wsyedr/quran-ayah-timestamps/main/$path",
+                "https://cdn.jsdelivr.net/gh/wsyedr/quran-ayah-timestamps@main/$path"
+            )
+            val suras = ((parse(data.decodeToString()) as Map<*, *>)["surahs"] as List<*>)
+                .map { it as Map<*, *> }.associateBy { it["surah"].toString().toInt() }
+            val urls = (1..114).map { suras[it]?.get("audio_url")?.toString().orEmpty() }
+            check(urls.all { it.startsWith("https://") }) { "روابط صوت ناقصة: $id" }
+            var missing = 0
+            val timings = (1..114).map { no ->
+                val s = suras.getValue(no)
+                val starts = s["ayah_start_ms"] as List<*>
+                if (s["first_ayah"]?.toString() == "1" && starts.size == hafs[no]) starts.map { listOf(it) }
+                else { missing++; emptyList<Any>() }   // لا تتبّع لسورة ناقصة التوقيت
+            }
+            check(missing <= 2) { "توقيت $id ناقص في $missing سورة" }
+            dir.resolve("${id}_timings.json").writeText(groovy.json.JsonOutput.toJson(timings))
+            dir.resolve("${id}_audio.json").writeText(groovy.json.JsonOutput.toJson(urls))
+        }
     }
 }
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(downloadAyahTimings) }

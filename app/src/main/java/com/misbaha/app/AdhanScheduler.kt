@@ -59,7 +59,15 @@ object AdhanScheduler {
         val open = PendingIntent.getActivity(
             ctx, REQ, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        // setAlarmClock: دقيق، يعمل مع Doze والشاشة المقفلة، ولا يحتاج إذن SCHEDULE_EXACT_ALARM
-        am.setAlarmClock(AlarmManager.AlarmClockInfo(at, open), pending(ctx, slot, at, PendingIntent.FLAG_UPDATE_CURRENT)!!)
+        val fire = pending(ctx, slot, at, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
+        // Android 12+ يشترط منح صلاحية المنبّهات الدقيقة. لا نترك الجدولة تنهار
+        // إذا لم يمنحها المستخدم: نستخدم منبهاً مسموحاً قد يتأخر حسب قيود النظام.
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S ||
+            am.canScheduleExactAlarms()
+        ) {
+            am.setAlarmClock(AlarmManager.AlarmClockInfo(at, open), fire)
+        } else {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, fire)
+        }
     }
 }
