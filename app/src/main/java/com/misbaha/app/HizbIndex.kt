@@ -27,20 +27,24 @@ private val HizbGreen = Color(0xFF0B3022)
  */
 @Composable
 internal fun JuzQuarters(juz: Int, all: List<Sura>, onOpen: (Int, Int) -> Unit) {
-    // كل جزء يضم 8 أرباع، وكل حزب يضم 4 أرباع.
     require(juz in 1..30 && warshRubStarts.size == 240)
+
     fun openRub(rub: Int) {
-        require(rub in warshRubStarts.indices)
+        if (rub !in warshRubStarts.indices) return
         val (sura, ayah) = warshPosition(all, warshRubStarts[rub])
         onOpen(sura, ayah)
     }
+
+    val card = RoundedCornerShape(24.dp)
+    val block = RoundedCornerShape(18.dp)
     Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        Modifier.fillMaxWidth().height(356.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        val card = RoundedCornerShape(24.dp)
+        // بطاقة الجزء: مساحة ضغط مستقلة وواضحة.
         Column(
-            Modifier.weight(1f).fillMaxHeight().clip(card).background(HizbGreen).border(1.5.dp, Gold, card)
+            Modifier.weight(1f).fillMaxHeight().clip(card)
+                .background(HizbGreen).border(1.5.dp, Gold, card)
                 .clickable(role = Role.Button) { openRub((juz - 1) * 8) },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
@@ -49,33 +53,38 @@ internal fun JuzQuarters(juz: Int, all: List<Sura>, onOpen: (Int, Int) -> Unit) 
                 painterResource(R.drawable.juz_art), null,
                 Modifier.fillMaxWidth().aspectRatio(252f / 170f), contentScale = ContentScale.Crop
             )
-            Text("الجزء $juz", Modifier.padding(10.dp), color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("الجزء $juz", Modifier.padding(10.dp), color = Gold,
+                fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
-        Column(Modifier.weight(2f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+
+        // عمودا الحزبين والأرباع، بارتفاعات ثابتة لتكون كل مساحة قابلة للمس.
+        Column(Modifier.weight(2f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (half in 0..1) {
                 val hizb = (juz - 1) * 2 + half + 1
                 val golden = half == 0
                 val fill = if (golden) Gold else HizbGreen
                 val ink = if (golden) Color(0xFF14100A) else Color.White
+
                 Row(
-                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    Modifier.weight(1f).fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val block = RoundedCornerShape(18.dp)
                     Box(
-                        Modifier.weight(1f).fillMaxHeight().clip(block).background(fill).border(1.dp, Gold, block)
+                        Modifier.weight(1f).fillMaxHeight().clip(block)
+                            .background(fill).border(1.dp, Gold, block)
                             .clickable(role = Role.Button) { openRub((hizb - 1) * 4) },
                         contentAlignment = Alignment.Center
                     ) {
                         Text("الحزب $hizb", color = ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         for (q in 0..3) {
                             val pill = RoundedCornerShape(50)
                             Box(
-                                Modifier.fillMaxWidth().clip(pill).background(fill).border(1.dp, Gold, pill)
-                                    .clickable(role = Role.Button) { openRub((hizb - 1) * 4 + q) }
-                                    .heightIn(min = 44.dp),
+                                Modifier.weight(1f).fillMaxWidth().clip(pill)
+                                    .background(fill).border(1.dp, Gold, pill)
+                                    .clickable(role = Role.Button) { openRub((hizb - 1) * 4 + q) },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text("الربع ${q + 1}", color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
