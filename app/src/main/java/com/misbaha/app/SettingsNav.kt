@@ -106,7 +106,7 @@ fun SettingsNavHost(
                             modifier = Modifier.graphicsLayer(scaleX = rtlSign())
                         )
                     }
-                    Text(pageTitle(p), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    if (p != SettingsPage.DATA) Text(pageTitle(p), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 }
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBottomInset.current).padding(horizontal = 20.dp, vertical = 8.dp),

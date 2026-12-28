@@ -1,5 +1,9 @@
 package com.misbaha.app
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.background
@@ -176,45 +180,29 @@ private fun CounterPage(s: Settings, vm: MisbahaViewModel) {
 
 @Composable
 private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
+        // الصورة المرجعية كما هي (دون شريطي الهاتف)، بنسبتها الأصلية
+        androidx.compose.foundation.layout.BoxWithConstraints(
+            Modifier.fillMaxWidth().aspectRatio(941f / 1380f)
+        ) {
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(R.drawable.data_page),
+                contentDescription = "البيانات والتطبيق. الرضوان، تطوير CHRAYAT",
+                modifier = Modifier.fillMaxSize()
+            )
+            // منطقة لمس شفافة فوق بطاقة «مسح بيانات التطبيق»
+            val unit = maxWidth / 941
+            Box(
+                Modifier.align(Alignment.TopCenter).offset(y = unit * 370).size(unit * 890, unit * 236)
+                    .clickable(role = Role.Button, onClickLabel = "مسح بيانات التطبيق") { onWipe() }
+                    .semantics { contentDescription = "مسح بيانات التطبيق" }
+            )
+        }
         SettingsSection("البيانات والخصوصية") {
             InfoRow(
                 icon = Icons.Default.Lock,
                 title = "الخصوصية",
                 body = "لا حساب ولا جمع بيانات، وأعدادك وتفضيلاتك محفوظة على هذا الجهاز. " +
                         "يتصل التطبيق بالإنترنت فقط لتنزيل جدول مدينتك من hespress.com."
-            )
-            RowDivider()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { onWipe() }
-                    .padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                SettingBadge(icon = Icons.Default.Delete, glyph = null)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = "مسح كل البيانات",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Danger
-                    )
-                    Text(
-                        text = "العدّادات والإحصاءات والأذكار المضافة (تبقى الإعدادات)",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Premium.TextMuted
-                    )
-                }
-            }
-        }
-
-        // ───────── حول التطبيق ─────────
-        SettingsSection("حول التطبيق") {
-            InfoRow(
-                icon = Icons.Default.Info,
-                title = "الرضوان",
-                body = "تطوير CHRAYAT"
             )
             RowDivider()
             InfoRow(
