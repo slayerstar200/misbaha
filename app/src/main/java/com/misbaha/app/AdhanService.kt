@@ -7,6 +7,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.pm.PackageManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -21,6 +22,9 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import android.Manifest
 
 /** خدمة أمامية (mediaPlayback) تشغّل الأذان من ملف محلي في res/raw دون إنترنت. */
 class AdhanService : Service() {
@@ -96,6 +100,46 @@ class AdhanService : Service() {
         const val ACTION_STOP = "com.misbaha.app.ADHAN_STOP"
         private const val CHANNEL = "adhan"
         private const val NOTIF_ID = 7001
+        private const val ALERT_CHANNEL = "adhan_prayer_alerts"
+
+        /** إشعار مستقل لدخول وقت الصلاة؛ لا يختفي بانتهاء ملف صوت الأذان. */
+        fun showPrayerAlert(context: Context, slot: Int) {
+            if (slot !in 0..4) return
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) return
+            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= 26) {
+                val channel = NotificationChannel(
+                    ALERT_CHANNEL, "تنبيهات دخول وقت الصلاة", NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "إشعار يظهر عند دخول وقت كل صلاة"
+                    enableVibration(true)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                }
+                nm.createNotificationChannel(channel)
+            }
+            val open = PendingIntent.getActivity(
+                context, 7100 + slot, Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            val name = AdhanNames.ar[slot]
+            val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, ALERT_CHANNEL)
+                else Notification.Builder(context)
+            val alert = builder
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle("حان الآن موعد صلاة $name")
+                .setContentText("دخل وقت الصلاة — تطبيق الرضوان")
+                .setCategory(Notification.CATEGORY_ALARM)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setAutoCancel(true)
+                .setContentIntent(open)
+                .setDefaults(Notification.DEFAULT_ALL)
+                .build()
+            nm.notify(7100 + slot, alert)
+        }
 
         /** slot = -1 للتجربة اليدوية. */
         fun start(context: Context, slot: Int, mode: AdhanMode) {

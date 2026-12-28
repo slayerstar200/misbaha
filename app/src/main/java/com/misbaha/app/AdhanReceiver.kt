@@ -15,6 +15,8 @@ class AdhanReceiver : BroadcastReceiver() {
         val fresh = System.currentTimeMillis() - at in -60_000L..15 * 60_000L   // لا نشغّل أذاناً فات وقته
         if (cfg.enabled && slot in 0..4 && cfg.prayers[slot] && fresh && store.lastFired != at) {
             store.lastFired = at                                                  // منع التكرار
+            // إشعار مستقل يبقى في درج الإشعارات بعد انتهاء صوت الأذان.
+            AdhanService.showPrayerAlert(context, slot)
             AdhanService.start(context, slot, cfg.mode)
         }
         AdhanScheduler.reschedule(context)
