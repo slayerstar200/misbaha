@@ -203,7 +203,7 @@ private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
                 icon = Icons.Default.Lock,
                 title = "الخصوصية",
                 body = "لا حساب ولا جمع بيانات، وأعدادك وتفضيلاتك محفوظة على هذا الجهاز. " +
-                        "يتصل التطبيق بالإنترنت فقط لتنزيل جدول مدينتك من hespress.com."
+                        "يتصل التطبيق بالإنترنت لتنزيل المواقيت والتلاوات والتفاسير، وللتحقق من التحديثات على GitHub."
             )
             RowDivider()
             InfoRow(

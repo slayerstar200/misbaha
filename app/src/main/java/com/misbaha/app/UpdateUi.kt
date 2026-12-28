@@ -1,8 +1,11 @@
 package com.misbaha.app
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -61,11 +64,14 @@ internal fun UpdateSection(manual: Boolean) {
     fun close() { job?.cancel(); update = null; file = null; message = "" }
     AlertDialog(
         onDismissRequest = { if (!busy) close() },
-        containerColor = Color(0xFF07120E), titleContentColor = Gold, textContentColor = MushafText,
+        modifier = Modifier.border(BorderStroke(1.5.dp, Gold), RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        containerColor = Color(0xFF0B0B0D), titleContentColor = Gold, textContentColor = MushafText,
         title = { Text("تحديث جديد ${u.name}") },
         text = {
             Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("الإصدار المثبّت: ${installedName(ctx)}  ←  الجديد: ${u.name}", color = Emerald)
                 Text(u.notes.ifBlank { "تحسينات وإصلاحات." })
                 if (busy) {
                     LinearProgressIndicator(progress = { progress }, color = Emerald, modifier = Modifier.fillMaxWidth())
@@ -75,7 +81,8 @@ internal fun UpdateSection(manual: Boolean) {
             }
         },
         confirmButton = {
-            TextButton(enabled = !busy, onClick = {
+            Button(enabled = !busy,
+                colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = Color.White), onClick = {
                 val ready = file
                 if (ready == null) work {
                     progress = 0f
@@ -84,8 +91,11 @@ internal fun UpdateSection(manual: Boolean) {
                 } else try {
                     if (!UpdateManager.install(ctx, ready)) message = "اسمح بالتثبيت من هذا التطبيق ثم اضغط «تثبيت»."
                 } catch (e: Exception) { message = "تعذّر فتح المثبّت" }
-            }) { Text(if (file == null) "تنزيل" else "تثبيت", color = Emerald) }
+            }) { Text(if (file == null) "تنزيل" else "تثبيت") }
         },
         dismissButton = { TextButton(onClick = { close() }) { Text("لاحقاً", color = Gold) } }
     )
 }
+
+private fun installedName(ctx: Context): String =
+    ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty()

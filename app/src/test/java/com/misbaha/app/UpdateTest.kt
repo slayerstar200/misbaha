@@ -12,4 +12,10 @@ class UpdateTest {
 
     @Test fun readsVersionCode() = assertEquals(20L, UpdateManager.parse(json(false))?.code)
     @Test fun ignoresPrerelease() = assertNull(UpdateManager.parse(json(true)))
+    @Test fun ignoresDraft() =
+        assertNull(UpdateManager.parse(json(false).replace("\"draft\":false", "\"draft\":true")))
+    @Test fun requiresChecksumFile() =
+        assertNull(UpdateManager.parse(json(false).replace("alridwan-20.apk.sha256\",", "other.txt\",")))
+    @Test fun rejectsForeignDownloadHost() =
+        assertNull(UpdateManager.parse(json(false).replace("github.com/slayerstar200", "example.com/x")))
 }

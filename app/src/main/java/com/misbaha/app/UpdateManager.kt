@@ -104,14 +104,18 @@ object UpdateManager {
     }
 
     @Suppress("DEPRECATION")
-    private fun signers(p: PackageInfo): Set<String> =
-        (if (Build.VERSION.SDK_INT >= 28) p.signingInfo?.apkContentsSigners else p.signatures)
-            ?.map { it.toCharsString() }?.toSet().orEmpty()
+    private fun signers(p: PackageInfo): Set<String> {
+        // على بعض الأجهزة (خاصة Android 9) تعود signingInfo فارغة لملف APK غير مثبّت
+        val modern = if (Build.VERSION.SDK_INT >= 28) p.signingInfo?.apkContentsSigners else null
+        return (modern ?: p.signatures)?.map { it.toCharsString() }?.toSet().orEmpty()
+    }
 
     @Suppress("DEPRECATION")
     private fun verify(ctx: Context, file: File): String? {
         val pm = ctx.packageManager
-        val flag = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        val flag = if (Build.VERSION.SDK_INT >= 28)
+            PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+        else PackageManager.GET_SIGNATURES
         val new = pm.getPackageArchiveInfo(file.path, flag) ?: return "ملف APK غير صالح"
         val old = pm.getPackageInfo(ctx.packageName, flag)
         return when {
