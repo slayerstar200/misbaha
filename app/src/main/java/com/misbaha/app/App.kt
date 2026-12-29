@@ -1,5 +1,12 @@
 package com.misbaha.app
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,7 +30,6 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -43,7 +49,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Star
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-private data class TabItem(val tab: AppTab, val label: String, val icon: ImageVector, val selectedIcon: ImageVector = icon)
+private data class TabItem(val tab: AppTab, val label: String, val art: Int)
 
 /** أيقونة ساعة (Material "schedule") لتبويب مواقيت الصلاة */
 internal val ClockIcon: ImageVector = ImageVector.Builder(
@@ -60,12 +66,12 @@ internal val ClockIcon: ImageVector = ImageVector.Builder(
 ).build()
 
 private val tabs = listOf(
-    TabItem(AppTab.TIMES, "المواقيت", ClockIcon),
-    TabItem(AppTab.ADHKAR, "الأذكار", Icons.Outlined.Home, Icons.Filled.Home),
-    TabItem(AppTab.QURAN, "القرآن", Icons.Outlined.Star, Icons.Filled.Star),
-    TabItem(AppTab.COUNTER, "المسبحة", Icons.Outlined.AddCircle, Icons.Filled.AddCircle),
-    TabItem(AppTab.QIBLA, "القبلة", Icons.Outlined.Place, Icons.Filled.Place),
-    TabItem(AppTab.SETTINGS, "الإعدادات", Icons.Outlined.Settings, Icons.Filled.Settings)
+    TabItem(AppTab.TIMES, "المواقيت", R.drawable.nav_times),
+    TabItem(AppTab.ADHKAR, "الأذكار", R.drawable.nav_adhkar),
+    TabItem(AppTab.QURAN, "القرآن", R.drawable.nav_quran),
+    TabItem(AppTab.COUNTER, "المسبحة", R.drawable.nav_counter),
+    TabItem(AppTab.QIBLA, "القبلة", R.drawable.nav_qibla),
+    TabItem(AppTab.SETTINGS, "الإعدادات", R.drawable.nav_settings)
 )
 
 @Composable
@@ -79,7 +85,7 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
     val (navOn, navOff) = navTextColors(glass, c, glass.autoReduce && isWeakDevice(LocalContext.current), realBlurActive(glass))
     val backdrop = remember { Backdrop() }
     val itemColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = c.accentStrong, selectedTextColor = navOn, indicatorColor = c.soft,
+        selectedIconColor = c.accentStrong, selectedTextColor = navOn, indicatorColor = androidx.compose.ui.graphics.Color.Transparent,
         unselectedIconColor = navOff, unselectedTextColor = navOff
     )
 
@@ -94,9 +100,9 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentColor = c.text,
         bottomBar = {
-            GlassSurface(glass, c, tab.ordinal, tabs.size, backdrop, Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            GlassSurface(glass, c, tab.ordinal, tabs.size, backdrop, Modifier.navigationBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp)) {
             NavigationBar(
-                modifier = Modifier.height(68.dp),
+                modifier = Modifier.height(84.dp),
                 containerColor = androidx.compose.ui.graphics.Color.Transparent,
                 windowInsets = WindowInsets(0, 0, 0, 0)
             ) {
@@ -106,7 +112,18 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
                         colors = itemColors,
                         onClick = { vm.setTab(item.tab) },
                         icon = {
-                            Icon(if (tab == item.tab) item.selectedIcon else item.icon, contentDescription = null)
+                            val on = tab == item.tab
+                            val arch = RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomStartPercent = 18, bottomEndPercent = 18)
+                            val gold = Color(0xFFFFD45A)
+                            Box(
+                                Modifier.size(width = 52.dp, height = 48.dp).then(
+                                    if (on) Modifier.background(Brush.verticalGradient(listOf(gold.copy(alpha = 0.05f), gold.copy(alpha = 0.35f))), arch)
+                                        .border(1.5.dp, gold, arch) else Modifier
+                                ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Image(painterResource(item.art), contentDescription = null, modifier = Modifier.size(if (on) 44.dp else 38.dp))
+                            }
                         },
                         label = {
                             Text(

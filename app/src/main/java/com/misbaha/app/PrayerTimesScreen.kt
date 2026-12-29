@@ -12,7 +12,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.Canvas

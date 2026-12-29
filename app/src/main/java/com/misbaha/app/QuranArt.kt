@@ -86,7 +86,7 @@ internal enum class Glyph { BACK, NEXT, DOWN, BOOK, LIST, LINES, BOOKMARK, MOON,
 /** أيقونات مرسومة، فلا نعتمد على رموز تنعكس في RTL ولا على مكتبة إضافية. */
 @Composable
 internal fun GlyphIcon(glyph: Glyph, color: Color, side: Int = 22) {
-    Canvas(Modifier.size(side.dp)) {
+    Canvas(Modifier.size(side.dp).emboss()) {
         val w = size.width
         val s = Stroke(w * 0.09f, cap = StrokeCap.Round)
         fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
