@@ -25,11 +25,14 @@ import androidx.compose.runtime.setValue
 /** القُرّاء المتاحون في التطبيق يقرؤون برواية ورش فقط. */
 enum class Reciter(
     val title: String, val folder: String, val riwaya: String,
-    val timings: String?
+    val timings: String?, val path: String = "r1"   // مجلد الرواية في mp3quran
 ) {
     KOUCHI("العيون الكوشي", "laayoun-kouchi", "ورش", "kouchi"),
     KAZABRI("عمر القزابري", "omar-kazabri", "ورش", "kazabri"),
-    LHARRAZ("هشام الهراز", "hicham-lharraz", "ورش", null);
+    HUSARY("محمود خليل الحصري", "mahmoud-husary", "ورش", "husary", "r3"),
+    ABDULBASIT("عبد الباسط عبد الصمد", "abdulbasit-abdulsamad", "ورش", "abdulbasit", "r2"),
+    YASSIN("ياسين الجزائري", "yassen-jazairi", "ورش", "yassin"),
+    DOSARI("إبراهيم الدوسري", "ibrahim-dosari", "ورش", "dosari");
 
     val tracked: Boolean get() = timings != null
 }
@@ -65,6 +68,8 @@ object QuranPlayer {
     private fun prefs(context: Context) = context.getSharedPreferences("quran", Context.MODE_PRIVATE)
 
     fun restore(context: Context) {
+        // تنظيف تنزيلات قارئ أُزيل من التطبيق
+        java.io.File(context.filesDir, "audio/LHARRAZ").deleteRecursively()
         val saved = prefs(context).getString("reciter", null)
         reciter = Reciter.values().firstOrNull { it.name == saved } ?: Reciter.KOUCHI
     }
@@ -73,7 +78,7 @@ object QuranPlayer {
 
     /** رابط ملف السورة للقارئ المحدد برواية ورش. */
     fun audioUrl(context: Context, r: Reciter, no: Int, mirror: Boolean): String =
-        "https://cdn.mp3quran.net/${if (mirror) "download/audio" else "audio"}/${r.folder}/r1/" +
+        "https://cdn.mp3quran.net/${if (mirror) "download/audio" else "audio"}/${r.folder}/${r.path}/" +
             no.toString().padStart(3, '0') + ".mp3"
 
     /** تغيير القارئ أثناء التلاوة يعيد السورة من أولها، لأن لكل تسجيل أزمنته. المتوقفة لا تُشغَّل من نفسها. */
@@ -86,7 +91,6 @@ object QuranPlayer {
     }
 
 
-    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     fun play(context: Context, no: Int, suraNames: List<String> = names, mirror: Boolean = false,
              startMs: Int = 0, autoPlay: Boolean = true) {
         val ctx = context.applicationContext
@@ -131,6 +135,8 @@ object QuranPlayer {
                 }
                 override fun onPlayerError(e: PlaybackException) {
                     if (mp !== player) return
+                    // الموضع الفعلي، حتى لو لم تكن الشاشة مفتوحة لتحديثه
+                    lastPosition = player.currentPosition.toInt()
                     if (!mirror) play(ctx, no, mirror = true, startMs = lastPosition, autoPlay = wantPlay)
                     else fail(ctx)
                 }

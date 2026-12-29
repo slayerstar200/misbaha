@@ -215,9 +215,9 @@ internal fun QuranPlayerBar(
             }
             DropdownMenu(menu, { menu = false }, Modifier.heightIn(max = 360.dp)) {
                     when (page) {
-                        "reciter" -> for (r in Reciter.values()) DropdownMenuItem(
+                        "reciter" -> Reciter.values().forEach { r -> DropdownMenuItem(
                             text = { Text((if (r == reciter) "✓ " else "") + r.title + if (r.tracked) "" else " (استماع فقط)") },
-                            onClick = { menu = false; QuranPlayer.select(ctx, r) })
+                            onClick = { menu = false; QuranPlayer.select(ctx, r) }) }
                         "sura" -> names.forEachIndexed { i, n ->
                             DropdownMenuItem(text = { Text("${i + 1}. $n") }, onClick = { menu = false; onSura(i + 1) })
                         }

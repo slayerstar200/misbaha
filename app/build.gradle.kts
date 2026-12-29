@@ -16,8 +16,8 @@ android {
         applicationId = "com.misbaha.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 40
-        versionName = "1.40.0"
+        versionCode = 37
+        versionName = "1.37.0"
     }
 
     // مفتاح النشر من أسرار GitHub فقط، ولا يُحفظ في المستودع
@@ -171,7 +171,7 @@ tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(downloadFonts
 val downloadQuran = tasks.register("downloadQuran") {
     doLast {
         val dir = layout.projectDirectory.dir("src/main/assets/quran").asFile.apply { mkdirs() }
-        listOf("hafs.json", "hafs.ttf", "faqih_timings.json", "dosari_timings.json", "faqih_audio.json", "dosari_audio.json")
+        listOf("hafs.json", "hafs.ttf", "faqih_timings.json", "faqih_audio.json", "dosari_audio.json")
             .forEach { dir.resolve(it).delete() }
         fun get(path: String) = fetch(
             "https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/$path",
@@ -259,7 +259,7 @@ val downloadAyahTimings = tasks.register("downloadAyahTimings") {
         fun parse(text: String) = groovy.json.JsonSlurper().parseText(text.removePrefix("\uFEFF"))
         val warsh = (parse(dir.resolve("warsh.json").readText()) as List<*>)
             .groupingBy { (it as Map<*, *>)["sura_no"].toString().toInt() }.eachCount()
-        for (id in listOf("kouchi", "kazabri")) {
+        for (id in listOf("kouchi", "kazabri", "husary", "abdulbasit", "yassin", "dosari")) {
             val commit = "a6bf97f8e00ae8172c23cb563219b5e75b8a3b69" // الإصدار 1.1.0، مثبَّت
             val path = "data/timings/warsh_$id.json"
             val data = fetch(

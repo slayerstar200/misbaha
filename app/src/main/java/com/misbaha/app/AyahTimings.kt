@@ -3,7 +3,7 @@ package com.misbaha.app
 import org.json.JSONArray
 
 /**
- * توقيت آيات تسجيل واحد محدد (العيون الكوشي، ورش، mp3quran r1)، بالملّي ثانية من بداية ملف السورة.
+ * توقيت آيات تسجيل واحد محدد (ورش، mp3quran)، بالملّي ثانية من بداية ملف السورة.
  * لا يُستعمل مع أي تسجيل آخر. منطق صرف دون أندرويد، ليُختبر وحده.
  */
 class AyahTimings private constructor(private val suras: List<List<Ayah>>) {
