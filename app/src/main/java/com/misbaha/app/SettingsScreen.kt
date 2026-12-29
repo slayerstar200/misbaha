@@ -156,7 +156,7 @@ private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
         ) {
             androidx.compose.foundation.Image(
                 androidx.compose.ui.res.painterResource(R.drawable.data_logo), null,
-                modifier = Modifier.size(width = 84.dp, height = 102.dp)
+                modifier = Modifier.size(width = 84.dp, height = 102.dp).clip(RoundedCornerShape(18.dp))
             )
             Text("الرضوان", color = AppTheme.colors.text, fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.headlineSmall)

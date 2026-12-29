@@ -26,6 +26,22 @@ object UpdateManager {
     private const val DOWNLOADS = "https://github.com/slayerstar200/misbaha/releases/download/"
     private val APK = Regex("alridwan-(\\d+)\\.apk")
 
+    // ملف ثابت في كل إصدار؛ تنزيله لا يخضع لحدّ طلبات GitHub API (سبب الخطأ 403)
+    private const val MANIFEST = "https://github.com/slayerstar200/misbaha/releases/latest/download/latest.txt"
+    private val VERSION = Regex("\\d+(\\.\\d+)*")
+
+    /** السطر الأول versionCode، والثاني versionName، وما بعدهما ملاحظات الإصدار. */
+    fun parseManifest(text: String): Update? {
+        val lines = text.trim().lines()
+        val code = lines.getOrNull(0)?.trim()?.toLongOrNull() ?: return null
+        val name = lines.getOrNull(1)?.trim().orEmpty()
+        if (!VERSION.matches(name)) return null
+        val apk = "${DOWNLOADS}v$name/alridwan-$code.apk"
+        return Update(code, name, lines.drop(2).joinToString("\n").trim(), apk, "$apk.sha256")
+    }
+
+    private fun fetch(url: String) = open(url).inputStream.bufferedReader().use { it.readText() }
+
     fun parse(json: String): Update? {
         val o = JSONObject(json)
         if (o.optBoolean("draft") || o.optBoolean("prerelease")) return null
@@ -50,7 +66,11 @@ object UpdateManager {
         val code = c.responseCode
         if (code != 200) {
             c.disconnect()
-            throw IOException(if (code == 404) "لا يوجد إصدار منشور بعد" else "تعذّر الاتصال بالخادم ($code)")
+            throw IOException(when (code) {
+                404 -> "لا يوجد إصدار منشور بعد"
+                403, 429 -> "الخادم يرفض الطلب مؤقتاً، حاول بعد ساعة ($code)"
+                else -> "تعذّر الاتصال بالخادم ($code)"
+            })
         }
         return c
     }
@@ -63,8 +83,9 @@ object UpdateManager {
 
     /** null = أنت على أحدث إصدار. */
     suspend fun check(ctx: Context): Update? = withContext(Dispatchers.IO) {
-        val json = open(LATEST).inputStream.bufferedReader().use { it.readText() }
-        val u = parse(json) ?: throw IOException("الإصدار المنشور لا يحتوي على ملف APK وبصمته")
+        // الإصدارات القديمة بلا latest.txt، فنرجع عندها إلى الـ API
+        val u = try { parseManifest(fetch(MANIFEST)) } catch (e: IOException) { null }
+            ?: parse(fetch(LATEST)) ?: throw IOException("الإصدار المنشور لا يحتوي على ملف APK وبصمته")
         u.takeIf { it.code > installedCode(ctx) }
     }
 

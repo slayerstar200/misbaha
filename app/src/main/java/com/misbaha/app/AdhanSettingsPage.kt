@@ -123,7 +123,7 @@ internal fun AdhanPage() {
         }
 
         if (!notifOk) Glass {
-            Text("الإشعارات غير مفعّلة: لن يظهر إشعار الأذان ولا زر الإيقاف.", color = Color(0xFFFF8A80), fontSize = 13.sp)
+            Text("الإشعارات غير مفعّلة: لن يظهر إشعار الأذان ولا زر الإيقاف.", color = AppTheme.colors.danger, fontSize = 13.sp)
             if (Build.VERSION.SDK_INT >= 33 && needsNotifRequest(ctx))
                 GoldButton("السماح بالإشعارات") { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
             GoldButton("فتح إعدادات الإشعارات") { openNotificationSettings(ctx) }
@@ -245,7 +245,7 @@ private fun GoldButton(text: String, onClick: () -> Unit) = AppButton(text, onCl
 @Composable
 private fun GoldSwitch(checked: Boolean, onChange: (Boolean) -> Unit) = Switch(
     checked, onChange,
-    colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AppTheme.colors.success)
+    colors = SwitchDefaults.colors(checkedThumbColor = AppTheme.colors.onAccent, checkedTrackColor = AppTheme.colors.accent)
 )
 
 @Composable

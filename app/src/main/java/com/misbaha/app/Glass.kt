@@ -63,8 +63,6 @@ fun GlassSurface(
     Box(
         modifier
             .onGloballyPositioned { backdrop.bar = Rect(it.positionInRoot(), it.size.toSize()) }
-            .shadow(if (weak) 0.dp else (14 * g.shadow).dp, shape,
-                ambientColor = lerp(Color.Black, c.accent, g.glow), spotColor = lerp(Color.Black, c.accent, g.glow))
             .clip(shape)
             .drawBehind {
                 drawRect(l.fill)

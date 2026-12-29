@@ -82,7 +82,7 @@ internal fun UpdateSection(manual: Boolean) {
         },
         confirmButton = {
             Button(enabled = !busy,
-                colors = ButtonDefaults.buttonColors(containerColor = AppTheme.colors.success, contentColor = Color.White), onClick = {
+                colors = ButtonDefaults.buttonColors(containerColor = AppTheme.colors.accent, contentColor = AppTheme.colors.onAccent), onClick = {
                 val ready = file
                 if (ready == null) work {
                     progress = 0f

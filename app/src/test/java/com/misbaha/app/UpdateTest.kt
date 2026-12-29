@@ -10,6 +10,13 @@ class UpdateTest {
         {"name":"alridwan-20.apk","browser_download_url":"${base}alridwan-20.apk"},
         {"name":"alridwan-20.apk.sha256","browser_download_url":"${base}alridwan-20.apk.sha256"}]}"""
 
+    @Test fun readsManifest() {
+        val u = UpdateManager.parseManifest("50\n1.50.0\nnotes")!!
+        assertEquals(50L, u.code)
+        assertEquals("https://github.com/slayerstar200/misbaha/releases/download/v1.50.0/alridwan-50.apk", u.apkUrl)
+    }
+    @Test fun rejectsBadManifest() = assertNull(UpdateManager.parseManifest("50\n../x"))
+
     @Test fun readsVersionCode() = assertEquals(20L, UpdateManager.parse(json(false))?.code)
     @Test fun ignoresPrerelease() = assertNull(UpdateManager.parse(json(true)))
     @Test fun ignoresDraft() =
