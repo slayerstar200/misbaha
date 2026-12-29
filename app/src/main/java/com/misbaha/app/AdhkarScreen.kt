@@ -134,14 +134,14 @@ fun AdhkarScreen(state: AppState, vm: MisbahaViewModel) {
 private fun AdhkarHome(state: AppState, onOpen: (String) -> Unit) {
     val today = state.daily[LocalDate.now().toString()] ?: 0
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(HomeNight),
+        modifier = Modifier.fillMaxSize().background(AppTheme.colors.backgroundBrush),
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("الأذكار", color = Gold, fontFamily = ThuluthFont, fontSize = 34.sp)
-                Text("تسبيحاتك اليوم: ${num(today)}", color = MushafMuted, fontSize = 12.sp)
+                Text("الأذكار", color = AppTheme.colors.accent, fontFamily = ThuluthFont, fontSize = 32.sp)
+                Text("تسبيحاتك اليوم: ${num(today)}", color = AppTheme.colors.textMuted, fontSize = 12.sp)
             }
         }
         item { NightRow(Icons.Default.DateRange, "دليل الصيام", "الأركان والأحكام وأدوات الصيام") { onOpen(FASTING) } }
@@ -157,18 +157,18 @@ private fun AdhkarHome(state: AppState, onOpen: (String) -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SuraStar(CATS.indexOf(cat) + 1)
                     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                        Text(cat.title, color = MushafText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        Text("${cat.subtitle} • ${num(done)}/${num(list.size)}", color = MushafMuted, fontSize = 12.sp)
+                        Text(cat.title, color = AppTheme.colors.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("${cat.subtitle} • ${num(done)}/${num(list.size)}", color = AppTheme.colors.textMuted, fontSize = 12.sp)
                         Spacer(Modifier.height(6.dp))
                         GoldProgressBar(progress = if (total == 0) 0f else done.toFloat() / total,
                             modifier = Modifier.fillMaxWidth(), barHeight = 4.dp)
                     }
-                    GlyphIcon(Glyph.NEXT, MushafText, 16)
+                    GlyphIcon(Glyph.NEXT, AppTheme.colors.text, 16)
                 }
             }
         }
         item {
-            Text("النصوص والمصادر من حصن المسلم وكتب الأذكار المعتمدة.", fontSize = 11.sp, color = MushafMuted,
+            Text("النصوص والمصادر من حصن المسلم وكتب الأذكار المعتمدة.", fontSize = 11.sp, color = AppTheme.colors.textMuted,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
         }
     }

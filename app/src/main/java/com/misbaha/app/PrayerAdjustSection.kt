@@ -40,11 +40,6 @@ import androidx.compose.ui.unit.sp
 import java.util.TimeZone
 import kotlin.math.abs
 
-/** خلفية الصفحة: فحمية في الداكن، عاجية في الفاتح. */
-internal val AdjustBackground: Brush get() = Brush.verticalGradient(
-    if (AppTheme.colors.dark) listOf(Color(0xFF17171A), Color(0xFF0D0D0F), Color(0xFF070708))
-    else listOf(Color(0xFFFBF8EF), Color(0xFFF4EEDD)))
-
 private val PrayerNames = listOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء")
 private val DayNames = listOf("الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")
 
@@ -88,32 +83,20 @@ fun PrayerAdjustSection(onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        // الرأس: زر رجوع وعنوان وزخرفة نجمة ثمانية
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).shadow(6.dp, CircleShape).background(MushafPanel, CircleShape)
-                .border(1.dp, Gold.copy(alpha = 0.4f), CircleShape).clip(CircleShape).clickable(onClick = onBack)
-                .semantics { contentDescription = "رجوع" }, contentAlignment = Alignment.Center) {
-                GlyphIcon(Glyph.BACK, Gold, 22)
-            }
-            Text("تصحيح المواقيت", Modifier.weight(1f), color = MushafText, fontSize = 30.sp,
-                fontFamily = ThuluthFont, textAlign = TextAlign.Center)
-            Spacer(Modifier.size(48.dp))
-        }
-        Ornament()
 
         AdjustCard(saved.enabled) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("تفعيل التصحيح", color = MushafText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text("تطبيق التعديل على مواقيت الصلاة", color = MushafMuted, fontSize = 12.sp)
+                    Text("تفعيل التصحيح", color = AppTheme.colors.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("تطبيق التعديل على مواقيت الصلاة", color = AppTheme.colors.textMuted, fontSize = 12.sp)
                 }
                 Switch(saved.enabled, { persist(saved.copy(enabled = it, day = today.toEpochDay())) },
-                    colors = SwitchDefaults.colors(checkedThumbColor = OnGold, checkedTrackColor = Gold))
+                    colors = SwitchDefaults.colors(checkedThumbColor = AppTheme.colors.onAccent, checkedTrackColor = AppTheme.colors.accent))
             }
         }
 
         AdjustCard(false) {
-            Row(Modifier.fillMaxWidth().background(MushafText.copy(alpha = 0.06f), CircleShape).padding(4.dp)) {
+            Row(Modifier.fillMaxWidth().background(AppTheme.colors.text.copy(alpha = 0.06f), CircleShape).padding(4.dp)) {
                 AdjustPill("جميع الأيام", saved.allDays, Modifier.weight(1f)) { persist(saved.copy(allDays = true)) }
                 AdjustPill("أيام محددة", !saved.allDays, Modifier.weight(1f)) {
                     persist(saved.copy(allDays = false, day = today.toEpochDay()))
@@ -133,20 +116,20 @@ fun PrayerAdjustSection(onBack: () -> Unit) {
                     Text(
                         if (saved.weekdays.isEmpty()) "لم تختر أياماً: يطبَّق على يوم التعديل فقط."
                         else "كل أسبوع: " + listOf(7, 1, 2, 3, 4, 5, 6).filter { it in saved.weekdays }.joinToString("، ") { DayNames[it - 1] },
-                        color = Gold, fontSize = 12.sp)
+                        color = AppTheme.colors.accent, fontSize = 12.sp)
                 }
             }
         }
 
         if (expired) {
-            Text("انتهى تصحيح اليوم السابق.", color = MushafMuted, fontSize = 13.sp)
-            TextButton(onClick = { persist(saved.copy(day = today.toEpochDay())) }) { Text("تطبيقه اليوم", color = Gold) }
+            Text("انتهى تصحيح اليوم السابق.", color = AppTheme.colors.textMuted, fontSize = 13.sp)
+            TextButton(onClick = { persist(saved.copy(day = today.toEpochDay())) }) { Text("تطبيقه اليوم", color = AppTheme.colors.accent) }
         }
         Text(when {
             !saved.enabled -> "التصحيح متوقف: الأوقات أدناه معاينة فقط."
             !appliedToday -> "التصحيح لا يشمل اليوم: الأوقات أدناه معاينة."
             else -> "التصحيح مطبَّق على أوقات اليوم."
-        }, color = if (appliedToday) Emerald else MushafMuted, fontSize = 12.sp)
+        }, color = if (appliedToday) AppTheme.colors.success else AppTheme.colors.textMuted, fontSize = 12.sp)
         if (rejected) Text("لا يمكن: يجب أن يبقى ترتيب الصلوات وألا يتجاوز اليوم.",
             color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
 
@@ -155,18 +138,18 @@ fun PrayerAdjustSection(onBack: () -> Unit) {
             AdjustCard(changed) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PrayerIcon(i, Modifier.size(42.dp))
-                    Text(name, Modifier.weight(1f).padding(horizontal = 10.dp), color = MushafText,
+                    Text(name, Modifier.weight(1f).padding(horizontal = 10.dp), color = AppTheme.colors.text,
                         fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    TimeColumn("الأصلي", Fmt.time(original.times[i].hour, original.times[i].minute, use24h), MushafMuted)
+                    TimeColumn("الأصلي", Fmt.time(original.times[i].hour, original.times[i].minute, use24h), AppTheme.colors.textMuted)
                     Spacer(Modifier.width(16.dp))
-                    TimeColumn("بعد التعديل", Fmt.time(shown[i].hour, shown[i].minute, use24h), if (changed) Gold else MushafText)
+                    TimeColumn("بعد التعديل", Fmt.time(shown[i].hour, shown[i].minute, use24h), if (changed) AppTheme.colors.accent else AppTheme.colors.text)
                 }
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Step("−", "إنقاص دقيقة: $name") { set(i, saved.minutes[i] - 1) }
                         Text(PrayerAdjust.label(saved.minutes[i]),
                             Modifier.weight(1f).clickable(onClickLabel = "كتابة القيمة") { editing = i }.padding(vertical = 10.dp),
-                            color = if (changed) Gold else MushafMuted, fontSize = 20.sp, textAlign = TextAlign.Center)
+                            color = if (changed) AppTheme.colors.accent else AppTheme.colors.textMuted, fontSize = 20.sp, textAlign = TextAlign.Center)
                         Step("+", "زيادة دقيقة: $name") { set(i, saved.minutes[i] + 1) }
                     }
                 }
@@ -174,9 +157,9 @@ fun PrayerAdjustSection(onBack: () -> Unit) {
         }
 
         TextButton(onClick = { confirm = true }, Modifier.fillMaxWidth()) {
-            Text("إعادة ضبط جميع الصلوات", color = Gold)
+            Text("إعادة ضبط جميع الصلوات", color = AppTheme.colors.accent)
         }
-        Text("تُحفظ التغييرات تلقائياً", Modifier.fillMaxWidth(), color = MushafMuted, fontSize = 11.sp, textAlign = TextAlign.Center)
+        Text("تُحفظ التغييرات تلقائياً", Modifier.fillMaxWidth(), color = AppTheme.colors.textMuted, fontSize = 11.sp, textAlign = TextAlign.Center)
     }
 
     if (editing >= 0) {
@@ -231,47 +214,41 @@ fun PrayerAdjustSection(onBack: () -> Unit) {
 /** بطاقة زجاجية خفيفة بظل ناعم. */
 @Composable
 internal fun AdjustCard(on: Boolean, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
-    val edge by animateColorAsState(if (on) Gold.copy(alpha = 0.75f) else MushafText.copy(alpha = 0.10f), tween(350), label = "edge")
-    Column(
-        Modifier.fillMaxWidth().shadow(8.dp, shape).background(MushafPanel, shape)
-            .background(Brush.linearGradient(listOf(MushafText.copy(alpha = 0.07f), Color.Transparent)), shape)
-            .border(1.dp, edge, shape).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp), content = content
-    )
+    Column(Modifier.fillMaxWidth().appCard(on).padding(Ds.CardPadding),
+        verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
 }
 
 @Composable
 private fun AdjustPill(text: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val fill by animateColorAsState(if (on) Gold else Color.Transparent, tween(300), label = "pill")
+    val fill by animateColorAsState(if (on) AppTheme.colors.accent else Color.Transparent, tween(300), label = "pill")
     Box(modifier.heightIn(min = 44.dp).clip(CircleShape).background(fill)
-        .border(1.dp, Gold.copy(alpha = if (on) 1f else 0.25f), CircleShape).clickable(onClick = onClick),
+        .border(1.dp, AppTheme.colors.accent.copy(alpha = if (on) 1f else 0.25f), CircleShape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center) {
-        Text(text, color = if (on) OnGold else MushafText, fontSize = 13.sp, maxLines = 1,
+        Text(text, color = if (on) AppTheme.colors.onAccent else AppTheme.colors.text, fontSize = 13.sp, maxLines = 1,
             fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
     }
 }
 
 @Composable
 private fun TimeColumn(label: String, time: String, color: Color) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(label, color = MushafMuted, fontSize = 10.sp)
+    Text(label, color = AppTheme.colors.textMuted, fontSize = 10.sp)
     Text(time, color = color, fontSize = 16.sp, fontWeight = FontWeight.Bold)
 }
 
 @Composable
 private fun Step(sign: String, description: String, onClick: () -> Unit) {
     Box(Modifier.size(48.dp).shadow(6.dp, CircleShape)
-        .background(Brush.linearGradient(listOf(MushafPanel, MushafNight)), CircleShape)
-        .border(1.dp, Gold.copy(alpha = 0.5f), CircleShape).clip(CircleShape)
+        .background(Brush.linearGradient(listOf(AppTheme.colors.card, AppTheme.colors.background)), CircleShape)
+        .border(1.dp, AppTheme.colors.accent.copy(alpha = 0.5f), CircleShape).clip(CircleShape)
         .clickable(onClickLabel = description, onClick = onClick)
         .semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-        Text(sign, color = Gold, fontSize = 24.sp)
+        Text(sign, color = AppTheme.colors.accent, fontSize = 24.sp)
     }
 }
 
 @Composable
 internal fun Ornament() {
-    val gold = Gold
+    val gold = AppTheme.colors.accent
     Canvas(Modifier.fillMaxWidth().height(16.dp)) {
         val c = center
         val s = size.height * 0.55f

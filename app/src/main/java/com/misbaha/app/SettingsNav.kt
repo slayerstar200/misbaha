@@ -91,25 +91,11 @@ fun SettingsNavHost(
         label = "settingsPage"
     ) { p ->
         Column(Modifier.fillMaxSize().background(
-            if (p == SettingsPage.ADJUST || p == SettingsPage.COUNTER) AdjustBackground else AppTheme.colors.backgroundBrush)) {
+            AppTheme.colors.backgroundBrush)) {
             if (p == SettingsPage.HOME) {
                 SettingsHome(state, onPage)
             } else {
-                // صفحة تصحيح المواقيت لها رأسها الخاص
-                if (p != SettingsPage.ADJUST && p != SettingsPage.COUNTER) Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = { onPage(SettingsPage.HOME) }, Modifier.size(48.dp)) {
-                        Icon(
-                            Icons.Default.ArrowBack,
-                            contentDescription = "رجوع",
-                            tint = AppTheme.colors.accentStrong,
-                            modifier = Modifier.graphicsLayer(scaleX = rtlSign())
-                        )
-                    }
-                    if (p != SettingsPage.DATA) Text(pageTitle(p), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                }
+                PageHeader(pageTitle(p)) { onPage(SettingsPage.HOME) }
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBottomInset.current).padding(horizontal = 20.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)

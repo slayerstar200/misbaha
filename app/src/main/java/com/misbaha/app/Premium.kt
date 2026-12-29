@@ -111,7 +111,7 @@ fun Modifier.islamicPattern(
 @Composable
 fun PremiumCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(20.dp),
+    shape: Shape = Ds.CardShape,
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
     pattern: Boolean = true,
@@ -120,11 +120,7 @@ fun PremiumCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val c = AppTheme.colors
-    var m = modifier
-        .shadow(if (c.dark) 2.dp else 6.dp, shape, ambientColor = c.shadow.copy(alpha = 0.18f), spotColor = c.shadow.copy(alpha = 0.22f))
-        .clip(shape)
-        .background(c.card)
-        .border(width = 1.dp, color = c.border, shape = shape)
+    var m = modifier.appCard(shape = shape)
     if (onClick != null) {
         m = m.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
     }

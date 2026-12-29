@@ -54,17 +54,6 @@ internal fun CounterSettingsPage(s: Settings, vm: MisbahaViewModel, onBack: () -
     val off = s.copy(haptics = false, completionVibration = false, clickSound = false)
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).shadow(6.dp, CircleShape).background(MushafPanel, CircleShape)
-                .border(1.dp, Gold.copy(alpha = 0.4f), CircleShape).clip(CircleShape).clickable(onClick = onBack)
-                .semantics { contentDescription = "رجوع" }, contentAlignment = Alignment.Center) {
-                GlyphIcon(Glyph.BACK, Gold, 22)
-            }
-            Text("العدّاد", Modifier.weight(1f), color = MushafText, fontSize = 32.sp,
-                fontFamily = ThuluthFont, textAlign = TextAlign.Center)
-            Spacer(Modifier.size(48.dp))
-        }
-        Ornament()
 
         // عند التفعيل تُنفَّذ التجربة فوراً ليتأكد المستخدم أن الخيار يعمل
         Option(Art.TAP, "اهتزاز عند كل ضغطة", "اهتزاز خفيف مع كل عدّة", s.haptics,
@@ -90,7 +79,7 @@ internal fun CounterSettingsPage(s: Settings, vm: MisbahaViewModel, onBack: () -
             vm.updateSettings { it.copy(volumeKeys = on) }
         }
 
-        Text("الشاشة", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text("الشاشة", color = AppTheme.colors.accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Option(Art.SCREEN, "إبقاء الشاشة مضاءة", "أثناء استخدام التطبيق", s.keepScreenOn) { on ->
             vm.updateSettings { it.copy(keepScreenOn = on) }
         }
@@ -111,21 +100,21 @@ private fun Option(
         ) {
             ArtIcon(art)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(title, color = MushafText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(description, color = MushafMuted, fontSize = 12.sp)
+                Text(title, color = AppTheme.colors.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(description, color = AppTheme.colors.textMuted, fontSize = 12.sp)
             }
             CounterSwitch(on)
         }
-        if (warning != null) Text(warning, color = Gold, fontSize = 12.sp)
+        if (warning != null) Text(warning, color = AppTheme.colors.accent, fontSize = 12.sp)
     }
 }
 
 @Composable
 private fun CounterSwitch(on: Boolean) {
-    val track by animateColorAsState(if (on) Gold else MushafText.copy(alpha = 0.14f), tween(250), label = "track")
+    val track by animateColorAsState(if (on) AppTheme.colors.accent else AppTheme.colors.text.copy(alpha = 0.14f), tween(250), label = "track")
     val x by animateDpAsState(if (on) 24.dp else 0.dp, tween(250), label = "thumb")
     Box(Modifier.size(width = 56.dp, height = 32.dp).background(track, CircleShape)
-        .border(1.dp, Gold.copy(alpha = 0.6f), CircleShape).padding(3.dp)) {
+        .border(1.dp, AppTheme.colors.accent.copy(alpha = 0.6f), CircleShape).padding(3.dp)) {
         Box(Modifier.offset(x = x).size(26.dp).shadow(4.dp, CircleShape)
             .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFE9E2D0))), CircleShape))
     }

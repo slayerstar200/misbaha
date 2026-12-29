@@ -114,7 +114,7 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
                         icon = {
                             val on = tab == item.tab
                             val arch = RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomStartPercent = 18, bottomEndPercent = 18)
-                            val gold = Color(0xFFFFD45A)
+                            val gold = AppTheme.colors.accent
                             Box(
                                 Modifier.size(width = 52.dp, height = 48.dp).then(
                                     if (on) Modifier.background(Brush.verticalGradient(listOf(gold.copy(alpha = 0.05f), gold.copy(alpha = 0.35f))), arch)

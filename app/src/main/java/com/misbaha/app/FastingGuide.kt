@@ -32,7 +32,7 @@ import java.time.temporal.ChronoUnit
 @Composable
 internal fun NightCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(14.dp)
-    Column(modifier.clip(shape).background(HomeCard).border(1.dp, HomeLine, shape)
+    Column(modifier.clip(shape).background(AppTheme.colors.card).border(1.dp, AppTheme.colors.border, shape)
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(14.dp), content = content)
 }
 
@@ -40,10 +40,10 @@ internal fun NightCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = n
 internal fun NightRow(icon: ImageVector, title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     NightCard(modifier.fillMaxWidth(), onClick) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(icon, null, tint = Emerald, modifier = Modifier.size(26.dp))
+            Icon(icon, null, tint = AppTheme.colors.success, modifier = Modifier.size(26.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, color = MushafText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(subtitle, color = MushafMuted, fontSize = 12.sp)
+                Text(title, color = AppTheme.colors.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(subtitle, color = AppTheme.colors.textMuted, fontSize = 12.sp)
             }
         }
     }
@@ -74,11 +74,11 @@ private val CHAPTERS = listOf(
 )
 
 @Composable
-private fun Heading(text: String) = Text(text, Modifier.fillMaxWidth().padding(top = 6.dp), color = Gold,
+private fun Heading(text: String) = Text(text, Modifier.fillMaxWidth().padding(top = 6.dp), color = AppTheme.colors.accent,
     fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
 
 @Composable
-private fun Body(text: String) = Text(text, color = MushafText, fontSize = 15.sp, lineHeight = 28.sp)
+private fun Body(text: String) = Text(text, color = AppTheme.colors.text, fontSize = 15.sp, lineHeight = 28.sp)
 
 @Composable
 internal fun FastingGuide(hijriAdjust: Int, onBack: () -> Unit) {
@@ -90,20 +90,20 @@ internal fun FastingGuide(hijriAdjust: Int, onBack: () -> Unit) {
     var owed by remember { mutableIntStateOf(prefs.getInt("qada", 0)) }
     fun owe(n: Int) { owed = n.coerceIn(0, 999); prefs.edit().putInt("qada", owed).apply() }
 
-    Column(Modifier.fillMaxSize().background(HomeNight).verticalScroll(rememberScrollState()).padding(14.dp),
+    Column(Modifier.fillMaxSize().background(AppTheme.colors.backgroundBrush).verticalScroll(rememberScrollState()).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            MushafChip("رجوع", onClick = onBack)
-            Text("دليل الصيام", Modifier.weight(1f), color = MushafText, fontSize = 20.sp,
+            AppChip("رجوع", onClick = onBack)
+            Text("دليل الصيام", Modifier.weight(1f), color = AppTheme.colors.text, fontSize = 20.sp,
                 fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
         val shape = RoundedCornerShape(16.dp)
         Column(Modifier.fillMaxWidth().clip(shape)
-            .background(Brush.linearGradient(listOf(Emerald.copy(alpha = 0.35f), HomeCard, Gold.copy(alpha = 0.3f))))
-            .border(1.dp, HomeLine, shape).padding(20.dp)) {
-            Text("دليل الصيام", color = Emerald, fontSize = 30.sp, fontFamily = ThuluthFont)
-            Text("الشامل", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("من معنى الصيام ونيته إلى أحكامه ومفسداته ورخصه.", color = MushafText, fontSize = 13.sp)
+            .background(Brush.linearGradient(listOf(AppTheme.colors.success.copy(alpha = 0.35f), AppTheme.colors.card, AppTheme.colors.accent.copy(alpha = 0.3f))))
+            .border(1.dp, AppTheme.colors.border, shape).padding(20.dp)) {
+            Text("دليل الصيام", color = AppTheme.colors.success, fontSize = 30.sp, fontFamily = ThuluthFont)
+            Text("الشامل", color = AppTheme.colors.accent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("من معنى الصيام ونيته إلى أحكامه ومفسداته ورخصه.", color = AppTheme.colors.text, fontSize = 13.sp)
         }
 
         Heading("أساسيات الصيام")
@@ -141,8 +141,8 @@ internal fun FastingGuide(hijriAdjust: Int, onBack: () -> Unit) {
         }
         NightRow(Icons.Default.CheckCircle, "حاسبة قضاء الصيام", "الأيام الباقية عليك: $owed") { tool = if (tool == 1) -1 else 1 }
         if (tool == 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MushafChip("أضف يوماً", Modifier.weight(1f)) { owe(owed + 1) }
-            MushafChip("قضيت يوماً", Modifier.weight(1f), enabled = owed > 0) { owe(owed - 1) }
+            AppChip("أضف يوماً", Modifier.weight(1f)) { owe(owed + 1) }
+            AppChip("قضيت يوماً", Modifier.weight(1f), enabled = owed > 0) { owe(owed - 1) }
         }
         NightRow(Icons.Default.Star, "أيام الصيام المستحب", "وأيام يحرم صومها") { tool = if (tool == 2) -1 else 2 }
         if (tool == 2) NightCard(Modifier.fillMaxWidth()) {
@@ -152,6 +152,6 @@ internal fun FastingGuide(hijriAdjust: Int, onBack: () -> Unit) {
         if (tool == 3) NightCard(Modifier.fillMaxWidth()) {
             Body("عند الإفطار:\nذَهَبَ الظَّمَأُ، وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الأَجْرُ إِنْ شَاءَ اللَّهُ. (أبو داود)\n\nليلة القدر:\nاللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي. (الترمذي)\n\nإذا سابّك أحد:\nإِنِّي صَائِمٌ. (البخاري ومسلم)")
         }
-        Text("تقبّل الله صيامك وطاعتك", Modifier.fillMaxWidth().padding(8.dp), color = Gold, textAlign = TextAlign.Center)
+        Text("تقبّل الله صيامك وطاعتك", Modifier.fillMaxWidth().padding(8.dp), color = AppTheme.colors.accent, textAlign = TextAlign.Center)
     }
 }

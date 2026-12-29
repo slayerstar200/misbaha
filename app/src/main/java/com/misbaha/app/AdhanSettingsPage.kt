@@ -86,7 +86,7 @@ internal fun AdhanPage() {
 
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-            .background(NightBrush)
+            .background(AppTheme.colors.backgroundBrush)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -94,11 +94,11 @@ internal fun AdhanPage() {
             Image(painterResource(R.drawable.adhan_header), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, MushafNight.copy(alpha = 0.9f)))).padding(8.dp),
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, AppTheme.colors.background.copy(alpha = 0.9f)))).padding(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("الأذان", color = Gold, fontSize = 34.sp, fontFamily = ThuluthFont)
-                Text("وقت الصلاة .. حياة أجمل", color = MushafText, fontSize = 12.sp)
+                Text("الأذان", color = AppTheme.colors.accent, fontSize = 32.sp, fontFamily = ThuluthFont)
+                Text("وقت الصلاة .. حياة أجمل", color = AppTheme.colors.text, fontSize = 12.sp)
             }
         }
 
@@ -106,8 +106,8 @@ internal fun AdhanPage() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("حالة الأذان: " + if (cfg.enabled) "مفعل ✓" else "متوقف",
-                        color = if (cfg.enabled) Emerald else MushafMuted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text("تشغيل تلقائي عند دخول الوقت، حتى والتطبيق مغلق", color = MushafMuted, fontSize = 12.sp)
+                        color = if (cfg.enabled) AppTheme.colors.success else AppTheme.colors.textMuted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("تشغيل تلقائي عند دخول الوقت، حتى والتطبيق مغلق", color = AppTheme.colors.textMuted, fontSize = 12.sp)
                 }
                 GoldSwitch(cfg.enabled) { on ->
                     update(cfg.copy(enabled = on))
@@ -118,7 +118,7 @@ internal fun AdhanPage() {
 
         if (!exactAlarmOk) Glass {
             Text("صلاحية المنبّهات الدقيقة غير مفعّلة. قد يتأخر الأذان عن وقت الصلاة؛ فعّلها ليعمل في الوقت المحدد.",
-                color = Gold, fontSize = 13.sp)
+                color = AppTheme.colors.accent, fontSize = 13.sp)
             GoldButton("السماح بالمنبّهات الدقيقة") {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     try {
@@ -142,7 +142,7 @@ internal fun AdhanPage() {
         }
 
         Title("مواقيت الصلاة")
-        Text("اضغط على الصلاة لتفعيل أذانها أو إيقافه", Modifier.fillMaxWidth(), color = MushafMuted,
+        Text("اضغط على الصلاة لتفعيل أذانها أو إيقافه", Modifier.fillMaxWidth(), color = AppTheme.colors.textMuted,
             fontSize = 11.sp, textAlign = TextAlign.Center)
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             val icons = listOf("🌅", "☀️", "⛅", "🌇", "🌙")
@@ -150,42 +150,42 @@ internal fun AdhanPage() {
                 val on = cfg.prayers[i]
                 val arch = RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomStartPercent = 12, bottomEndPercent = 12)
                 Column(
-                    Modifier.weight(1f).clip(arch).background(if (on) Emerald.copy(alpha = 0.25f) else MushafText.copy(alpha = 0.08f))
-                        .border(if (on) 2.dp else 1.dp, if (on) Emerald else HomeLine, arch)
+                    Modifier.weight(1f).clip(arch).background(if (on) AppTheme.colors.success.copy(alpha = 0.25f) else AppTheme.colors.text.copy(alpha = 0.08f))
+                        .border(if (on) 2.dp else 1.dp, if (on) AppTheme.colors.success else AppTheme.colors.border, arch)
                         .toggleable(on, role = Role.Switch) { v ->
                             update(cfg.copy(prayers = cfg.prayers.toMutableList().also { it[i] = v }))
                         }.padding(vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(icons[i], fontSize = 20.sp)
-                    Text(AdhanNames.ar[i], color = MushafText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(AdhanNames.ar[i], color = AppTheme.colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text(times?.getOrNull(AdhanNames.timeIndex[i])
                         ?.let { "%02d:%02d".format(Locale.US, it.hour, it.minute) } ?: "--:--",
-                        color = if (on) Gold else MushafMuted, fontSize = 12.sp)
+                        color = if (on) AppTheme.colors.accent else AppTheme.colors.textMuted, fontSize = 12.sp)
                 }
             }
         }
 
         Title("طريقة التنبيه لكل صلاة")
         Text("اختر طريقة التنبيه بصورة مستقلة لكل صلاة. تبقى الإشعارات ظاهرة حتى عند اختيار الصامت.",
-            Modifier.fillMaxWidth(), color = MushafMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
+            Modifier.fillMaxWidth(), color = AppTheme.colors.textMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
         for (i in 0..4) {
             val selected = cfg.prayerModes.getOrElse(i) { PrayerAlertMode.SOUND }
             Glass {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(AdhanNames.ar[i], Modifier.weight(1f), color = MushafText,
+                    Text(AdhanNames.ar[i], Modifier.weight(1f), color = AppTheme.colors.text,
                         fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text(if (cfg.prayers[i]) "مفعّل" else "متوقف", color = if (cfg.prayers[i]) Emerald else MushafMuted,
+                    Text(if (cfg.prayers[i]) "مفعّل" else "متوقف", color = if (cfg.prayers[i]) AppTheme.colors.success else AppTheme.colors.textMuted,
                         fontSize = 11.sp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MushafChip("🔊 صوت", Modifier.weight(1f), on = selected == PrayerAlertMode.SOUND) {
+                    AppChip("🔊 صوت", Modifier.weight(1f), on = selected == PrayerAlertMode.SOUND) {
                         update(cfg.copy(prayerModes = cfg.prayerModes.toMutableList().also { it[i] = PrayerAlertMode.SOUND }))
                     }
-                    MushafChip("📳 اهتزاز", Modifier.weight(1f), on = selected == PrayerAlertMode.VIBRATE) {
+                    AppChip("📳 اهتزاز", Modifier.weight(1f), on = selected == PrayerAlertMode.VIBRATE) {
                         update(cfg.copy(prayerModes = cfg.prayerModes.toMutableList().also { it[i] = PrayerAlertMode.VIBRATE }))
                     }
-                    MushafChip("🔕 صامت", Modifier.weight(1f), on = selected == PrayerAlertMode.SILENT) {
+                    AppChip("🔕 صامت", Modifier.weight(1f), on = selected == PrayerAlertMode.SILENT) {
                         update(cfg.copy(prayerModes = cfg.prayerModes.toMutableList().also { it[i] = PrayerAlertMode.SILENT }))
                     }
                 }
@@ -195,9 +195,9 @@ internal fun AdhanPage() {
         Glass {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("السماح بالأذان أثناء الوضع الصامت", color = MushafText, fontWeight = FontWeight.Bold)
+                    Text("السماح بالأذان أثناء الوضع الصامت", color = AppTheme.colors.text, fontWeight = FontWeight.Bold)
                     Text("يشغّل الأذان باستخدام مستوى صوت المنبّه حتى عندما يكون الهاتف على الصامت. قد يظل وضع عدم الإزعاج خاضعاً لإعدادات النظام.",
-                        color = MushafMuted, fontSize = 11.sp)
+                        color = AppTheme.colors.textMuted, fontSize = 11.sp)
                 }
                 GoldSwitch(cfg.playInSilentMode) { update(cfg.copy(playInSilentMode = it)) }
             }
@@ -205,14 +205,14 @@ internal fun AdhanPage() {
 
         Title("إعدادات الأذان")
         Glass {
-            Text("♫ نوع الأذان", color = Gold, fontWeight = FontWeight.Bold)
+            Text("♫ نوع الأذان", color = AppTheme.colors.accent, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MushafChip("أذان كامل", Modifier.weight(1f), on = cfg.mode == AdhanMode.FULL) { update(cfg.copy(mode = AdhanMode.FULL)) }
-                MushafChip("تنبيه قصير", Modifier.weight(1f), on = cfg.mode == AdhanMode.SHORT) { update(cfg.copy(mode = AdhanMode.SHORT)) }
+                AppChip("أذان كامل", Modifier.weight(1f), on = cfg.mode == AdhanMode.FULL) { update(cfg.copy(mode = AdhanMode.FULL)) }
+                AppChip("تنبيه قصير", Modifier.weight(1f), on = cfg.mode == AdhanMode.SHORT) { update(cfg.copy(mode = AdhanMode.SHORT)) }
             }
-            Text("المؤذن", color = Gold, fontWeight = FontWeight.Bold)
+            Text("المؤذن", color = AppTheme.colors.accent, fontWeight = FontWeight.Bold)
             AdhanVoice.values().forEach { v ->
-                MushafChip(v.title, Modifier.fillMaxWidth(), on = cfg.voice == v) {
+                AppChip(v.title, Modifier.fillMaxWidth(), on = cfg.voice == v) {
                     update(cfg.copy(voice = v))
                     if (playing) AdhanService.start(ctx, -1, cfg.mode)
                 }
@@ -222,14 +222,14 @@ internal fun AdhanPage() {
         Glass(glow = playing) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
-                    Modifier.size(56.dp).clip(CircleShape).border(2.dp, Gold, CircleShape)
+                    Modifier.size(56.dp).clip(CircleShape).border(2.dp, AppTheme.colors.accent, CircleShape)
                         .clickable(onClickLabel = if (playing) "إيقاف" else "تشغيل") {
                             if (playing) AdhanService.stop(ctx) else AdhanService.start(ctx, -1, cfg.mode)
                         },
                     contentAlignment = Alignment.Center
-                ) { Text(if (playing) "■" else "▶", color = Gold, fontSize = 22.sp) }
+                ) { Text(if (playing) "■" else "▶", color = AppTheme.colors.accent, fontSize = 22.sp) }
                 Column(Modifier.weight(1f)) {
-                    Text("معاينة الأذان", color = MushafText, fontWeight = FontWeight.Bold)
+                    Text("معاينة الأذان", color = AppTheme.colors.text, fontWeight = FontWeight.Bold)
                     Waveform(playing)
                 }
             }
@@ -237,7 +237,7 @@ internal fun AdhanPage() {
 
         GoldButton(if (saved) "تم الحفظ ✓" else "حفظ الإعدادات") { update(cfg); saved = true }
         Text("للتأكد من عمل الأذان والشاشة مقفلة، اسمح للتطبيق بالعمل دون قيود البطارية. رمز المنبّه الصغير في شريط الحالة طبيعي.",
-            color = MushafMuted, fontSize = 12.sp)
+            color = AppTheme.colors.textMuted, fontSize = 12.sp)
         GoldButton("إعدادات تحسين البطارية") {
             ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
@@ -245,18 +245,10 @@ internal fun AdhanPage() {
 }
 
 @Composable
-private fun Glass(glow: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    Column(
-        Modifier.fillMaxWidth().clip(shape)
-            .background(Brush.verticalGradient(listOf(MushafText.copy(alpha = 0.15f), MushafText.copy(alpha = 0.04f))))
-            .border(1.5.dp, if (glow) Emerald else HomeLine, shape).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp), content = content
-    )
-}
+private fun Glass(glow: Boolean = false, content: @Composable ColumnScope.() -> Unit) = AdjustCard(glow, content)
 
 @Composable
-private fun Title(text: String) = Text("◆  $text  ◆", Modifier.fillMaxWidth(), color = Gold,
+private fun Title(text: String) = Text("◆  $text  ◆", Modifier.fillMaxWidth(), color = AppTheme.colors.accent,
     fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
 
 @Composable
@@ -272,7 +264,7 @@ private fun GoldButton(text: String, onClick: () -> Unit) {
 @Composable
 private fun GoldSwitch(checked: Boolean, onChange: (Boolean) -> Unit) = Switch(
     checked, onChange,
-    colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Emerald)
+    colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AppTheme.colors.success)
 )
 
 @Composable
@@ -285,7 +277,7 @@ private fun Waveform(active: Boolean) {
         for (i in 0 until 40) {
             val h = size.height * (0.2f + 0.8f * abs(sin(i * 0.55f + phase) * cos(i * 0.17f)))
             val x = step * (i + 0.5f)
-            drawLine(Gold, Offset(x, (size.height - h) / 2), Offset(x, (size.height + h) / 2), step * 0.45f)
+            drawLine(AppTheme.colors.accent, Offset(x, (size.height - h) / 2), Offset(x, (size.height + h) / 2), step * 0.45f)
         }
     }
 }

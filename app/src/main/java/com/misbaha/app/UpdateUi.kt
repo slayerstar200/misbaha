@@ -45,7 +45,7 @@ internal fun UpdateSection(manual: Boolean) {
         Button(
             enabled = !busy,
             onClick = { work { update = UpdateManager.check(ctx); if (update == null) message = "لديك أحدث إصدار" } },
-            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold),
+            colors = ButtonDefaults.buttonColors(containerColor = AppTheme.colors.accent, contentColor = AppTheme.colors.onAccent),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
         ) { Text(if (busy && update == null) "جارٍ التحقق…" else "التحقق من التحديثات") }
         if (update == null && message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.onSurface)
@@ -64,25 +64,25 @@ internal fun UpdateSection(manual: Boolean) {
     fun close() { job?.cancel(); update = null; file = null; message = "" }
     AlertDialog(
         onDismissRequest = { if (!busy) close() },
-        modifier = Modifier.border(BorderStroke(1.5.dp, Gold), RoundedCornerShape(24.dp)),
+        modifier = Modifier.border(BorderStroke(1.5.dp, AppTheme.colors.accent), RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
-        containerColor = MushafPanel, titleContentColor = Gold, textContentColor = MushafText,
+        containerColor = AppTheme.colors.card, titleContentColor = AppTheme.colors.accent, textContentColor = AppTheme.colors.text,
         title = { Text("تحديث جديد ${u.name}") },
         text = {
             Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("الإصدار المثبّت: ${installedName(ctx)}  ←  الجديد: ${u.name}", color = Emerald)
+                Text("الإصدار المثبّت: ${installedName(ctx)}  ←  الجديد: ${u.name}", color = AppTheme.colors.success)
                 Text(u.notes.ifBlank { "تحسينات وإصلاحات." })
                 if (busy) {
-                    LinearProgressIndicator(progress = { progress }, color = Emerald, modifier = Modifier.fillMaxWidth())
+                    LinearProgressIndicator(progress = { progress }, color = AppTheme.colors.success, modifier = Modifier.fillMaxWidth())
                     Text("جارٍ التنزيل ${(progress * 100).toInt()}٪")
                 }
-                if (message.isNotEmpty()) Text(message, color = Gold)
+                if (message.isNotEmpty()) Text(message, color = AppTheme.colors.accent)
             }
         },
         confirmButton = {
             Button(enabled = !busy,
-                colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = Color.White), onClick = {
+                colors = ButtonDefaults.buttonColors(containerColor = AppTheme.colors.success, contentColor = Color.White), onClick = {
                 val ready = file
                 if (ready == null) work {
                     progress = 0f
@@ -93,7 +93,7 @@ internal fun UpdateSection(manual: Boolean) {
                 } catch (e: Exception) { message = "تعذّر فتح المثبّت" }
             }) { Text(if (file == null) "تنزيل" else "تثبيت") }
         },
-        dismissButton = { TextButton(onClick = { close() }) { Text("لاحقاً", color = Gold) } }
+        dismissButton = { TextButton(onClick = { close() }) { Text("لاحقاً", color = AppTheme.colors.accent) } }
     )
 }
 

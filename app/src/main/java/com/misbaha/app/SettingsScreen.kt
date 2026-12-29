@@ -139,12 +139,12 @@ private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Icon(Icons.Default.Delete, null, tint = Gold, modifier = Modifier.size(36.dp))
+            Icon(Icons.Default.Delete, null, tint = AppTheme.colors.accent, modifier = Modifier.size(36.dp))
             Column(Modifier.weight(1f)) {
-                Text("مسح بيانات التطبيق", color = MushafText, fontWeight = FontWeight.Bold,
+                Text("مسح بيانات التطبيق", color = AppTheme.colors.text, fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium)
                 Text("حذف العدادات والإحصائيات والأذكار المضافة مع الاحتفاظ بالإعدادات",
-                    color = MushafMuted, style = MaterialTheme.typography.bodySmall)
+                    color = AppTheme.colors.textMuted, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -159,11 +159,11 @@ private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
                 androidx.compose.ui.res.painterResource(R.drawable.data_logo), null,
                 modifier = Modifier.size(width = 84.dp, height = 102.dp)
             )
-            Text("الرضوان", color = MushafText, fontWeight = FontWeight.Bold,
+            Text("الرضوان", color = AppTheme.colors.text, fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.headlineSmall)
-            Text("رقم الإصدار: \u2066$version\u2069", color = Gold)
-            Text("رفيقك اليومي للذكر والعبادة", color = MushafMuted)
-            Text("المطور: CHRAYAT", color = MushafText)
+            Text("رقم الإصدار: \u2066$version\u2069", color = AppTheme.colors.accent)
+            Text("رفيقك اليومي للذكر والعبادة", color = AppTheme.colors.textMuted)
+            Text("المطور: CHRAYAT", color = AppTheme.colors.text)
         }
     }
     UpdateSection(manual = true)
@@ -180,15 +180,15 @@ private fun DataArt(res: Int, ratio: Float, description: String?) {
 
 @Composable
 private fun DataTitle(text: String) {
-    Text(text, color = Gold, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+    Text(text, color = AppTheme.colors.accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
 }
 
 @Composable
 private fun DataCard(modifier: Modifier, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     Box(
-        Modifier.fillMaxWidth().clip(shape).background(MushafPanel)
-            .border(1.5.dp, Gold, shape).then(modifier)
+        Modifier.fillMaxWidth().clip(shape).background(AppTheme.colors.card)
+            .border(1.5.dp, AppTheme.colors.accent, shape).then(modifier)
     ) { content() }
 }
 
@@ -260,7 +260,7 @@ internal fun SettingsSection(title: String, content: @Composable ColumnScope.() 
         )
         PremiumCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = Ds.CardShape,
             pattern = false,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)
         ) {
