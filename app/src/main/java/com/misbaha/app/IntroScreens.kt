@@ -61,7 +61,7 @@ fun IntroGate(content: @Composable () -> Unit) {
 private fun Art(res: Int, description: String, overlay: @Composable BoxScope.(unit: Dp) -> Unit) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(
-            Modifier.fillMaxSize().background(Color(0xFF06251C)).systemBarsPadding(),
+            Modifier.fillMaxSize().background(if (AppTheme.colors.dark) Color.Black else Color(0xFF06251C)).systemBarsPadding(),
             contentAlignment = Alignment.Center
         ) {
             val unit = minOf(maxWidth / ART_W, maxHeight / ART_H)

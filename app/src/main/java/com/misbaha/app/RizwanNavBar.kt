@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -40,10 +41,14 @@ internal data class NavItem(val label: String, val art: Int)
 @Composable
 internal fun RizwanNavBar(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(24.dp)
+    val dark = AppTheme.colors.dark
+    val edge = if (dark) SolidColor(AppTheme.colors.border) else GoldEdge
+    val base = if (dark) SolidColor(Color(0xFF0D0D0D)) else Ivory
+    val line = if (dark) Color(0xFF262626) else GoldLine
     Box(
-        modifier.fillMaxWidth().shadow(10.dp, shape).background(GoldEdge, shape)
-            .padding(3.dp).background(Ivory, RoundedCornerShape(21.dp))
-            .padding(3.dp).border(1.dp, GoldLine, RoundedCornerShape(18.dp))
+        modifier.fillMaxWidth().shadow(10.dp, shape).background(edge, shape)
+            .padding(if (dark) 1.dp else 3.dp).background(base, RoundedCornerShape(21.dp))
+            .padding(3.dp).border(1.dp, line, RoundedCornerShape(18.dp))
             .padding(2.dp)
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().height(72.dp)) {
@@ -54,7 +59,7 @@ internal fun RizwanNavBar(items: List<NavItem>, selected: Int, onSelect: (Int) -
             Box(
                 Modifier.offset(x = x).width(cell).fillMaxHeight().padding(horizontal = 1.dp)
                     .shadow(6.dp, card).background(GoldEdge, card).padding(2.dp)
-                    .background(EmeraldCard, RoundedCornerShape(14.dp))
+                    .background(if (dark) SolidColor(AppTheme.colors.card) else EmeraldCard, RoundedCornerShape(14.dp))
             )
             Row(Modifier.fillMaxSize().selectableGroup()) {
                 items.forEachIndexed { i, item ->
@@ -63,7 +68,7 @@ internal fun RizwanNavBar(items: List<NavItem>, selected: Int, onSelect: (Int) -
             }
             // فواصل رفيعة بين العناصر غير المحددة
             for (i in 1 until items.size) if (i != selected && i != selected + 1) {
-                Box(Modifier.offset(x = cell * i).padding(vertical = 12.dp).width(1.dp).fillMaxHeight().background(GoldLine))
+                Box(Modifier.offset(x = cell * i).padding(vertical = 12.dp).width(1.dp).fillMaxHeight().background(line))
             }
         }
     }
@@ -86,7 +91,8 @@ private fun NavCell(item: NavItem, on: Boolean, onClick: () -> Unit, modifier: M
             modifier = Modifier.size(44.dp).graphicsLayer { scaleX = scale; scaleY = scale }
         )
         Text(
-            item.label, color = if (on) LabelOn else LabelOff, fontSize = textSize,
+            item.label, color = if (AppTheme.colors.dark) (if (on) AppTheme.colors.accent else AppTheme.colors.textMuted)
+                else if (on) LabelOn else LabelOff, fontSize = textSize,
             fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, textAlign = TextAlign.Center
         )
     }

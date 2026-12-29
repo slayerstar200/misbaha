@@ -63,7 +63,7 @@ internal fun PageHeader(title: String, modifier: Modifier = Modifier, subtitle: 
     ) {
         Image(painterResource(R.drawable.data_footer), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         // تعتيم يضمن وضوح العنوان فوق الصورة
-        Box(Modifier.matchParentSize().background(Color(0x99031A12)))
+        Box(Modifier.matchParentSize().background(if (AppTheme.colors.dark) Color(0xB3000000) else Color(0x99031A12)))
         Column(
             Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 60.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -73,7 +73,7 @@ internal fun PageHeader(title: String, modifier: Modifier = Modifier, subtitle: 
         }
         if (onBack != null) Box(
             Modifier.align(Alignment.TopStart).padding(10.dp).size(48.dp).clip(CircleShape)
-                .background(Color(0xFF0B4A33)).border(1.5.dp, Ds.GoldMid, CircleShape)
+                .background(if (AppTheme.colors.dark) Color(0xFF161616) else Color(0xFF0B4A33)).border(1.5.dp, Ds.GoldMid, CircleShape)
                 .clickable(onClick = onBack).semantics { contentDescription = "رجوع" },
             contentAlignment = Alignment.Center
         ) { GlyphIcon(Glyph.BACK, Ds.GoldLight, 22) }

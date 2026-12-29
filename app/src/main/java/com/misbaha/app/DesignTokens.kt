@@ -36,32 +36,32 @@ val LightColors = AppColors(
     stack = Color(0xFFD5B86A)
 )
 
-/** الداكن: زمردي وذهبي كما في الصورة المرجعية. */
+/** الداكن: أسود فحمي وبطاقات #161616 بلمسات ذهبية. */
 val DarkColors = AppColors(
     dark = true,
-    background = Color(0xFF083527),
-    backgroundEnd = Color(0xFF041F17),
-    card = Color(0xFF0E3F2F),
-    cardAlt = Color(0xFF134936),
-    soft = Color(0xFF1A4A32),
-    border = Color(0xFF9C8039),
-    text = Color(0xFFFFF8E7),
-    textMuted = Color(0xFFC3D5C6),
+    background = Color(0xFF000000),
+    backgroundEnd = Color(0xFF000000),
+    card = Color(0xFF161616),
+    cardAlt = Color(0xFF1C1C1C),
+    soft = Color(0xFF222222),
+    border = Color(0xFF3D3522),
+    text = Color(0xFFFFFFFF),
+    textMuted = Color(0xFFBDBDBD),
     accent = Color(0xFFE2B955),
     accentStrong = Color(0xFFF2D17A),
     accentDeep = Color(0xFFC4962F),
     onAccent = Color(0xFF1A1304),
-    heroStart = Color(0xFF0E3F2F),
-    heroEnd = Color(0xFF0E3F2F),
+    heroStart = Color(0xFF161616),
+    heroEnd = Color(0xFF161616),
     onHero = Color(0xFFF2D17A),
-    heroBorder = Color(0xFF9C8039),
+    heroBorder = Color(0xFF3D3522),
     countdown = Color(0xFF5BE3A4),
     time = Color(0xFF5BE3A4),
     success = Color(0xFF5BE3A4),
     warning = Color(0xFFFFC266),
     danger = Color(0xFFFFC2BA),
     shadow = Color(0xFF000000),
-    stack = Color(0xFF0A2C20)
+    stack = Color(0xFF0D0D0D)
 )
 
 fun buildPalette(dark: Boolean): AppColors = if (dark) DarkColors else LightColors
@@ -94,11 +94,10 @@ private fun readable(c: Color, on: Color, to: Color, min: Float = 4.5f): Color {
 class GlassLayers(val fill: Color, val frost: Color, val light: Color, val reflection: Color, val lens: Color)
 
 fun glassLayers(g: GlassConfig, c: AppColors, weak: Boolean, blur: Boolean = false): GlassLayers {
-    val soften = if (blur && c.dark) 0.5f else 1f   // التمويه يضيف سطوعاً من الخلف
-    val shine = (if (c.dark) 0.06f else 0.45f) * soften
+    val shine = if (c.dark) 0f else 0.45f
     return GlassLayers(
-        lerp(c.card, c.accent, 0.08f).copy(alpha = if (weak) 0.96f else if (blur) 0.50f + 0.35f * g.opacity else 0.65f + 0.33f * g.opacity),
-        Color.White.copy(alpha = g.frost * soften * if (c.dark) 0.06f else 0.35f),
+        (if (c.dark) c.card else lerp(c.card, c.accent, 0.08f)).copy(alpha = if (weak) 0.96f else if (blur) 0.50f + 0.35f * g.opacity else 0.65f + 0.33f * g.opacity),
+        Color.White.copy(alpha = if (c.dark) 0f else g.frost * 0.35f),
         Color.White.copy(alpha = if (weak) 0f else g.light * shine),
         Color.White.copy(alpha = if (weak) 0f else g.reflection * shine),
         c.accent.copy(alpha = if (weak || !g.lens) 0f else 0.22f * g.lensStrength)

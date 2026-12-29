@@ -68,7 +68,7 @@ private fun Mushaf() {
     val ctx = LocalContext.current
     remember {
         QuranPlayer.restore(ctx)
-        QuranStyle.black = ctx.getSharedPreferences("quran", Context.MODE_PRIVATE).getBoolean("black", false)
+        QuranStyle.black = ctx.getSharedPreferences("quran", Context.MODE_PRIVATE).getBoolean("black", true)
     }
     val prefs = remember { ctx.getSharedPreferences("quran", Context.MODE_PRIVATE) }
     val reciter = QuranPlayer.reciter

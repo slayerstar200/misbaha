@@ -23,14 +23,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** [black] يبدّله زر الهلال: أخضر داكن أو أسود. */
-internal object QuranStyle { var black by mutableStateOf(false) }
+internal object QuranStyle { var black by mutableStateOf(true) }
 
 // ألوان الأقسام تتبع ثيم التطبيق (فاتح/داكن). زر الهلال (أسود) يعمل في الداكن فقط.
 private val light: Boolean get() = !AppTheme.colors.dark
 private fun pick(day: Long, night: Long) = Color(if (light) day else night)
 
-internal val MushafNight: Color get() = pick(0xFFFAF6EA, if (QuranStyle.black) 0xFF050505 else 0xFF04150E)
-internal val MushafPanel: Color get() = pick(0xFFFFFDF6, if (QuranStyle.black) 0xFF121212 else 0xFF082016)
+internal val MushafNight: Color get() = pick(0xFFFAF6EA, if (QuranStyle.black) 0xFF000000 else 0xFF04150E)
+internal val MushafPanel: Color get() = pick(0xFFFFFDF6, if (QuranStyle.black) 0xFF161616 else 0xFF082016)
 internal val MushafText: Color get() = pick(0xFF14261D, 0xFFF8F6EE)
 internal val MushafMuted: Color get() = pick(0xFF4F6157, 0xFFC4CBC6)
 internal val Gold: Color get() = pick(0xFF815D0E, 0xFFE3B64F)
@@ -40,11 +40,11 @@ internal val Emerald: Color get() = pick(0xFF0B7A4C, 0xFF16A66C)
 internal val OnGold: Color get() = pick(0xFFFFFFFF, 0xFF14100A)
 internal val NightBrush: Brush get() = Brush.verticalGradient(
     if (light) listOf(Color(0xFFFAF6EA), Color(0xFFF1E9D2), Color(0xFFFAF6EA))
-    else listOf(Color(0xFF020B08), Color(0xFF06261A), Color(0xFF020705)))
+    else listOf(Color.Black, Color.Black))
 internal val Orange = Color(0xFFF7901E)
-internal val HomeNight: Color get() = pick(0xFFFAF6EA, 0xFF121212)
-internal val HomeCard: Color get() = pick(0xFFFFFDF6, 0xFF161A18)
-internal val HomeLine: Color get() = pick(0xFFD8C58E, 0xFF6E5B2C)
+internal val HomeNight: Color get() = pick(0xFFFAF6EA, 0xFF000000)
+internal val HomeCard: Color get() = pick(0xFFFFFDF6, 0xFF161616)
+internal val HomeLine: Color get() = pick(0xFFD8C58E, 0xFF3D3522)
 
 /** زهرة من بتلات على شكل مروحة، مرسومة بالكامل. */
 internal fun DrawScope.flower(center: Offset, r: Float) {

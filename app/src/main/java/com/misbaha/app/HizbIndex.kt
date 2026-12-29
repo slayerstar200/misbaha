@@ -19,7 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val HizbGreen: Color get() = if (AppTheme.colors.dark) Color(0xFF0B3022) else Color(0xFFE3F0E6)
+private val HizbGreen: Color get() = if (AppTheme.colors.dark) Color(0xFF161616) else Color(0xFFE3F0E6)
 
 /**
  * فهرس واضح وقابل للمس للأجزاء والأحزاب والأرباع في مصحف ورش.

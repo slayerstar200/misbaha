@@ -53,7 +53,8 @@ internal fun MushafTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = (if (AppTheme.colors.dark) darkColorScheme() else androidx.compose.material3.lightColorScheme()).copy(
             primary = Gold, onPrimary = OnGold, surface = MushafPanel,
-            onSurface = MushafText, background = MushafNight, onBackground = MushafText),
+            onSurface = MushafText, surfaceContainer = MushafPanel, surfaceContainerHigh = MushafPanel,
+            surfaceContainerLow = MushafPanel, onSurfaceVariant = MushafMuted, background = MushafNight, onBackground = MushafText),
         typography = MaterialTheme.typography
     ) { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, content = content) }
 }

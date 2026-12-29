@@ -86,7 +86,8 @@ class MainActivity : ComponentActivity() {
         AppTheme.colors = colors
         val style = if (dark) SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
-        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        val navStyle = if (dark) SystemBarStyle.dark(AndroidColor.BLACK) else style
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = navStyle)
         window.setBackgroundDrawable(ColorDrawable(colors.background.toArgb()))
         // Android 12+: يحفظ النظام الاختيار فتظهر شاشة البدء بنفس الثيم عند الفتح القادم
         if (Build.VERSION.SDK_INT >= 31) {

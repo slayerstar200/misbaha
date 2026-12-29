@@ -50,6 +50,7 @@ private fun AppColors.scheme() =
         surfaceContainerLowest = card, surfaceContainerLow = card,
         surfaceContainer = card, surfaceContainerHigh = card,
         surfaceContainerHighest = cardAlt,
+        surfaceDim = background, surfaceBright = cardAlt,
         outline = border, outlineVariant = border, error = danger,
         errorContainer = soft, onErrorContainer = danger,
         inverseSurface = text, inverseOnSurface = background, inversePrimary = soft,
