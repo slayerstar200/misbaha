@@ -1,5 +1,6 @@
 package com.misbaha.app
 
+import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -148,17 +149,16 @@ private fun clockText(ms: Int): String {
     return if (h > 0) "$h:$rest" else rest
 }
 
-/** مشغّل مستقل أسفل الشاشة. [sura] السورة المفتوحة، و[ayah] الآية المتلوّة (من 0) أو -1. */
+/** مشغّل مدمج من سطرين (نحو 68dp). [sura] السورة المفتوحة. */
 @Composable
 internal fun QuranPlayerBar(
-    modifier: Modifier, sura: Int, names: List<String>, ayah: Int,
-    tracking: Boolean, trackingAvailable: Boolean, onTracking: (Boolean) -> Unit,
+    modifier: Modifier, sura: Int, names: List<String>,
     onPlay: () -> Unit, onSura: (Int) -> Unit
 ) {
     val ctx = LocalContext.current
     var pos by remember { mutableIntStateOf(0) }
     var drag by remember { mutableStateOf<Float?>(null) }
-    var showVolume by remember { mutableStateOf(false) }
+    var volumeMenu by remember { mutableStateOf(false) }
     var reciterMenu by remember { mutableStateOf(false) }
     var suraMenu by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { while (true) { pos = QuranPlayer.position; delay(500) } }
@@ -166,16 +166,21 @@ internal fun QuranPlayerBar(
     val total = if (mine) QuranPlayer.duration else 0
     val now = if (mine) pos else 0
     val reciter = QuranPlayer.reciter
-    val compact = LocalConfiguration.current.screenHeightDp < 500
     val key = Downloads.key(reciter, sura)
     LaunchedEffect(key) { Downloads.refresh(ctx, reciter, sura) }
     val saved = Downloads.status[key]
-    val shape = RoundedCornerShape(20.dp)
+    val failed = mine && QuranPlayer.error
+    LaunchedEffect(failed) {
+        if (failed) Toast.makeText(ctx, "تعذّر التشغيل: حمّل السورة أو تحقق من الإنترنت", Toast.LENGTH_LONG).show()
+    }
+    val shape = RoundedCornerShape(14.dp)
 
     Column(modifier.fillMaxWidth().clip(shape).background(MushafPanel).border(1.dp, Gold.copy(alpha = 0.7f), shape)
-        .padding(horizontal = 10.dp, vertical = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PlayButton(mine && (QuranPlayer.playing || QuranPlayer.loading && QuranPlayer.wantPlay), 46) { if (mine) QuranPlayer.toggle(ctx) else onPlay() }
+        .padding(horizontal = 8.dp, vertical = 2.dp)) {
+        Row(Modifier.height(32.dp), verticalAlignment = Alignment.CenterVertically) {
+            PlayButton(mine && (QuranPlayer.playing || QuranPlayer.loading && QuranPlayer.wantPlay), 30) {
+                if (mine) QuranPlayer.toggle(ctx) else onPlay()
+            }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Slider(
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp).height(32.dp),
@@ -185,63 +190,67 @@ internal fun QuranPlayerBar(
                     onValueChangeFinished = { drag?.let { QuranPlayer.seek((it * total).toInt()); pos = (it * total).toInt() }; drag = null },
                     colors = SliderDefaults.colors(thumbColor = Gold, activeTrackColor = Gold, inactiveTrackColor = Color.White.copy(alpha = 0.25f))
                 )
-                Text("${clockText(now)} / ${clockText(total)}", color = MushafText, fontSize = 11.sp)
+                Text(when {
+                    failed -> "خطأ"
+                    mine && QuranPlayer.loading -> "…"
+                    else -> "${clockText(now)} / ${clockText(total)}"
+                }, color = MushafText, fontSize = 11.sp)
             }
-            Box(Modifier.clickable { showVolume = !showVolume }.padding(start = 10.dp, top = 8.dp, bottom = 8.dp)
-                .semantics { contentDescription = "مستوى الصوت" }) { GlyphIcon(Glyph.SPEAKER, Gold, 26) }
         }
-        if (showVolume) Slider(value = QuranPlayer.volume, onValueChange = { QuranPlayer.setLevel(it) },
-            modifier = Modifier.height(32.dp),
-            colors = SliderDefaults.colors(thumbColor = Emerald, activeTrackColor = Emerald))
-        if (!compact) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.height(32.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(Modifier.weight(1f)) {
-                GoldCard(Modifier.fillMaxWidth().height(48.dp), title = "القارئ", subtitle = "${reciter.title} ▾") { reciterMenu = true }
+                PlayerChip("${reciter.title} ▾", "القارئ", Modifier.fillMaxWidth()) { reciterMenu = true }
                 DropdownMenu(reciterMenu, { reciterMenu = false }) {
                     for (r in Reciter.values()) DropdownMenuItem(
-                        text = { Text("${r.title}" + if (r.tracked) "" else " (استماع فقط)") },
+                        text = { Text(r.title + if (r.tracked) "" else " (استماع فقط)") },
                         onClick = { reciterMenu = false; QuranPlayer.select(ctx, r) })
                 }
             }
             Box(Modifier.weight(1f)) {
-                GoldCard(Modifier.fillMaxWidth().height(48.dp), glyph = Glyph.DOWN,
-                    title = "سورة ${names.getOrElse(sura - 1) { "" }}") { suraMenu = true }
+                PlayerChip("${names.getOrElse(sura - 1) { "" }} ▾", "السورة", Modifier.fillMaxWidth()) { suraMenu = true }
                 DropdownMenu(suraMenu, { suraMenu = false }, Modifier.heightIn(max = 360.dp)) {
                     names.forEachIndexed { i, n ->
                         DropdownMenuItem(text = { Text("${i + 1}. $n") }, onClick = { suraMenu = false; onSura(i + 1) })
                     }
                 }
             }
-            GoldCard(
-                Modifier.weight(1f).height(48.dp),
-                glyph = Glyph.DOWNLOAD,
-                title = when (saved?.state) {
-                    DownloadState.RUNNING -> "إيقاف ${((saved?.fraction ?: 0f) * 100).toInt()}%"
-                    DownloadState.PAUSED -> "استكمال"
-                    DownloadState.DONE -> "محمَّلة"
-                    DownloadState.FAILED -> "إعادة"
-                    else -> "تحميل السورة"
-                },
-                subtitle = if (saved?.state == DownloadState.FAILED) "فشل التنزيل" else "بدون إنترنت"
-            ) {
+            Row(Modifier.height(30.dp).widthIn(min = 36.dp).clickable {
                 if (saved?.state == DownloadState.RUNNING) Downloads.pause(key)
                 else if (saved?.state != DownloadState.DONE) Downloads.download(ctx, reciter, sura)
+            }.semantics { contentDescription = "تحميل السورة للاستماع دون إنترنت" },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                GlyphIcon(Glyph.DOWNLOAD, if (saved?.state == DownloadState.DONE) Emerald else Gold, 20)
+                val note = when (saved?.state) {
+                    DownloadState.RUNNING -> "${((saved?.fraction ?: 0f) * 100).toInt()}%"
+                    DownloadState.PAUSED -> "استكمال"
+                    DownloadState.DONE -> "✓"
+                    DownloadState.FAILED -> "إعادة"
+                    else -> ""
+                }
+                if (note.isNotEmpty()) Text(note, color = MushafText, fontSize = 10.sp)
+            }
+            Box {
+                Box(Modifier.size(36.dp, 30.dp).clickable { volumeMenu = true }
+                    .semantics { contentDescription = "مستوى الصوت" }, contentAlignment = Alignment.Center) {
+                    GlyphIcon(Glyph.SPEAKER, Gold, 20)
+                }
+                DropdownMenu(volumeMenu, { volumeMenu = false }) {
+                    Slider(value = QuranPlayer.volume, onValueChange = { QuranPlayer.setLevel(it) },
+                        modifier = Modifier.width(200.dp).padding(horizontal = 12.dp),
+                        colors = SliderDefaults.colors(thumbColor = Emerald, activeTrackColor = Emerald))
+                }
             }
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                when {
-                    mine && QuranPlayer.error -> "تعذّر التشغيل: حمّل السورة أو تحقق من الإنترنت"
-                    mine && QuranPlayer.loading -> "جارٍ التحميل…"
-                    mine && ayah >= 0 -> "تُتلى الآن: الآية ${ayah + 1}"
-                    else -> "مصحف ورش"
-                }, Modifier.weight(1f), color = if (mine && ayah >= 0) Gold else MushafMuted, fontSize = 11.sp, maxLines = 1)
-            Text(
-                when {
-                    !trackingAvailable -> "التتبّع غير متوفر"
-                    tracking -> "◉ تتبّع الآيات"
-                    else -> "○ تتبّع الآيات"
-                }, Modifier.clickable(enabled = trackingAvailable) { onTracking(!tracking) }.padding(4.dp),
-                color = if (tracking && trackingAvailable) Emerald else MushafMuted, fontSize = 11.sp)
-        }
+    }
+}
+
+@Composable
+private fun PlayerChip(text: String, label: String, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(9.dp)
+    Box(modifier.height(28.dp).clip(shape).border(1.dp, Gold.copy(alpha = 0.55f), shape)
+        .clickable(onClickLabel = label, onClick = onClick).padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center) {
+        Text(text, color = MushafText, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

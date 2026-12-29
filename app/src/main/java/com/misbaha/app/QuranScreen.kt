@@ -153,9 +153,7 @@ private fun Mushaf() {
                     player = {
                         if (active) QuranPlayerBar(
                             Modifier.padding(start = 10.dp, end = 10.dp, bottom = 6.dp),
-                            sura = QuranPlayer.sura, names = names, ayah = -1,
-                            tracking = tracking, trackingAvailable = reciter.tracked,
-                            onTracking = { tracking = it; prefs.edit().putBoolean("tracking", it).apply() },
+                            sura = QuranPlayer.sura, names = names,
                             onPlay = {}, onSura = { startAt = 0; open = it; QuranPlayer.play(ctx, it, names) })
                     })
             }
@@ -229,13 +227,32 @@ private fun Mushaf() {
                 tools = !tools; prefs.edit().putBoolean("tools", tools).apply()
             }
         }
-        // كل أدوات التحكم والمشغّل هنا تحت العنوان؛ أسفلها المصحف وحده.
-        // على الشاشات القصيرة تُمرَّر هذه المنطقة حتى يبقى للآيات مكان.
-        val controlsMax = (LocalConfiguration.current.screenHeightDp * 0.55f).dp
+        QuranPlayerBar(
+            Modifier.padding(start = 10.dp, end = 10.dp, bottom = 4.dp),
+            sura = sura.no, names = names,
+            onPlay = { play() },
+            onSura = {
+                // اختيار المستخدم وحده ينقل إلى سورة أخرى
+                val engaged = QuranPlayer.sura != 0 && QuranPlayer.wantPlay   // تشمل التحميل
+                startAt = 0; open = it
+                if (engaged) { browse = false; QuranPlayer.play(ctx, it, names) }
+                else if (QuranPlayer.sura != it) QuranPlayer.stop(ctx)
+            })
+        // الأدوات تحت المشغّل؛ تُمرَّر على الشاشات القصيرة حتى يبقى للآيات مكان.
+        val controlsMax = (LocalConfiguration.current.screenHeightDp * 0.5f).dp
         Column(Modifier.fillMaxWidth().heightIn(max = controlsMax).verticalScroll(rememberScrollState())) {
         if (tools) Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).panelFrame()
             .padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val page = sura.pages.getOrElse(current()) { 0 }
+            val canTrack = reciter.tracked && (!timingsReady || timings != null)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (active && recited >= 0) "تُتلى الآن: الآية ${recited + 1}" else "مصحف ورش",
+                    Modifier.weight(1f), color = MushafMuted, fontSize = 12.sp)
+                MushafChip(if (!canTrack) "التتبّع غير متوفر" else if (tracking) "◉ تتبّع الآيات" else "○ تتبّع الآيات",
+                    on = tracking && canTrack, enabled = canTrack) {
+                    tracking = !tracking; prefs.edit().putBoolean("tracking", tracking).apply()
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FlowerMark(26)
                 Text("سورة ${sura.name} • ${kind(sura.no)} • ${sura.ayat.size} آية" + if (page > 0) " • الصفحة $page" else "",
@@ -308,19 +325,6 @@ private fun Mushaf() {
 
         if (reciting && !single && !following) MushafChip("↩ العودة إلى الآية التي تُتلى",
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp)) { following = true; autoScroll = false }
-        QuranPlayerBar(
-            Modifier.padding(start = 10.dp, end = 10.dp, bottom = 4.dp),
-            sura = sura.no, names = names, ayah = recited,
-            tracking = tracking, trackingAvailable = reciter.tracked && (!timingsReady || timings != null),
-            onTracking = { tracking = it; prefs.edit().putBoolean("tracking", it).apply() },
-            onPlay = { play() },
-            onSura = {
-                // اختيار المستخدم وحده ينقل إلى سورة أخرى
-                val engaged = QuranPlayer.sura != 0 && QuranPlayer.wantPlay   // تشمل التحميل
-                startAt = 0; open = it
-                if (engaged) { browse = false; QuranPlayer.play(ctx, it, names) }
-                else if (QuranPlayer.sura != it) QuranPlayer.stop(ctx)
-            })
         }
 
         LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(bottom = inset + 6.dp).mushafFrame().padding(horizontal = 20.dp, vertical = 16.dp),

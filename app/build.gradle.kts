@@ -16,8 +16,8 @@ android {
         applicationId = "com.misbaha.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 38
-        versionName = "1.38.0"
+        versionCode = 37
+        versionName = "1.37.0"
     }
 
     // مفتاح النشر من أسرار GitHub فقط، ولا يُحفظ في المستودع
@@ -75,6 +75,8 @@ dependencies {
     implementation("androidx.core:core:1.13.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.2")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.2")
+
+    implementation("androidx.media3:media3-exoplayer:1.3.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 
