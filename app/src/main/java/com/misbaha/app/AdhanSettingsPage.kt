@@ -90,18 +90,6 @@ internal fun AdhanPage() {
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(510f / 274f).clip(RoundedCornerShape(18.dp))) {
-            Image(painterResource(R.drawable.adhan_header), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, AppTheme.colors.background.copy(alpha = 0.9f)))).padding(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text("الأذان", color = AppTheme.colors.accent, fontSize = 32.sp, fontFamily = ThuluthFont)
-                Text("وقت الصلاة .. حياة أجمل", color = AppTheme.colors.text, fontSize = 12.sp)
-            }
-        }
-
         Glass(glow = cfg.enabled) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -252,14 +240,7 @@ private fun Title(text: String) = Text("◆  $text  ◆", Modifier.fillMaxWidth(
     fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
 
 @Composable
-private fun GoldButton(text: String, onClick: () -> Unit) {
-    Box(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CircleShape)
-            .background(Brush.horizontalGradient(listOf(Color(0xFFB8860B), Color(0xFFF6D57A), Color(0xFFB8860B))))
-            .clickable(onClick = onClick).padding(12.dp),
-        contentAlignment = Alignment.Center
-    ) { Text(text, color = Color(0xFF14100A), fontWeight = FontWeight.Bold) }
-}
+private fun GoldButton(text: String, onClick: () -> Unit) = AppButton(text, onClick = onClick)
 
 @Composable
 private fun GoldSwitch(checked: Boolean, onChange: (Boolean) -> Unit) = Switch(

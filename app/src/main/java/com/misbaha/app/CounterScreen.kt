@@ -91,9 +91,7 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
             }
         }
     } else Column(Modifier.fillMaxSize().background(theme.panel), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().background(theme.header).padding(vertical = 14.dp), Alignment.Center) {
-            Text("المسبحة", color = AppTheme.colors.accent, fontFamily = ThuluthFont, fontWeight = FontWeight.Normal, fontSize = 30.sp)
-        }
+        PageHeader("المسبحة", Modifier.padding(horizontal = Ds.ScreenPadding))
 
         Box(
             Modifier.fillMaxWidth().height(104.dp).clickable { showPicker = true }.padding(horizontal = 16.dp),

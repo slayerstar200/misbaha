@@ -1,6 +1,10 @@
 package com.misbaha.app
 
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -141,10 +145,14 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
         // المحتوى ينتهي فوق الشريط، فلا يظهر أي نص تحته
         val below = inner.calculateBottomPadding()
                 CompositionLocalProvider(LocalBottomInset provides 0.dp) {
+        // تلاشٍ موحد عند تبديل الأقسام
+        val fade = remember(tab) { Animatable(0f) }
+        LaunchedEffect(tab) { fade.animateTo(1f, tween(Ds.MotionMs)) }
         Box(
             Modifier.fillMaxSize().blurSource(backdrop, glass).background(c.backgroundBrush)
                 .padding(top = inner.calculateTopPadding(), bottom = below)
         ) {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == AppTab.QURAN) 1f else fade.value }) {
             sections.SaveableStateProvider(tab.name) {
                 when (tab) {
                     AppTab.TIMES -> PrayerTimesScreen(hijriAdjust = state.settings.hijriAdjust)
@@ -154,6 +162,7 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
                     AppTab.QIBLA -> QiblaTabScreen()
                     AppTab.SETTINGS -> SettingsScreen(state = state, vm = vm)
                 }
+            }
             }
         }
         }

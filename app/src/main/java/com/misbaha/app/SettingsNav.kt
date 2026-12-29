@@ -85,7 +85,7 @@ fun SettingsNavHost(
         targetState = page,
         transitionSpec = {
             val dir = if (targetState != SettingsPage.HOME) SlideDirection.Start else SlideDirection.End
-            (slideIntoContainer(dir, tween(280)) + fadeIn(tween(280))) togetherWith
+            (slideIntoContainer(dir, tween(Ds.MotionMs)) + fadeIn(tween(Ds.MotionMs))) togetherWith
                 (slideOutOfContainer(dir, tween(280)) + fadeOut(tween(200)))
         },
         label = "settingsPage"
@@ -95,9 +95,9 @@ fun SettingsNavHost(
             if (p == SettingsPage.HOME) {
                 SettingsHome(state, onPage)
             } else {
-                PageHeader(pageTitle(p)) { onPage(SettingsPage.HOME) }
+                PageHeader(pageTitle(p), Modifier.padding(horizontal = Ds.ScreenPadding)) { onPage(SettingsPage.HOME) }
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBottomInset.current).padding(horizontal = 20.dp, vertical = 8.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBottomInset.current).padding(horizontal = Ds.ScreenPadding, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) { content(p) }
             }
@@ -120,10 +120,10 @@ private fun SettingsHome(state: AppState, onPage: (SettingsPage) -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBottomInset.current).padding(horizontal = 20.dp, vertical = 20.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBottomInset.current).padding(horizontal = Ds.ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("الإعدادات", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        PageHeader("الإعدادات")
         SettingsSection("الأذان") {
             NavRow(Icons.Default.Notifications, null, "الأذان",
                 if (remember { AdhanStore(ctx).load().enabled }) "مفعّل" else "معطّل", last = true) { onPage(SettingsPage.ADHAN) }

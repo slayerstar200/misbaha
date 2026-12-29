@@ -131,7 +131,6 @@ private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
     val version = remember {
         ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty()
     }
-    DataArt(R.drawable.data_header, 941f / 262f, "البيانات والتطبيق")
     DataTitle("إدارة البيانات")
     DataCard(Modifier.clickable(role = Role.Button, onClick = onWipe)) {
         Row(
@@ -168,15 +167,6 @@ private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
     }
     SourcesCard()
     UpdateSection(manual = true)
-    DataArt(R.drawable.data_footer, 941f / 260f, null)
-}
-
-@Composable
-private fun DataArt(res: Int, ratio: Float, description: String?) {
-    androidx.compose.foundation.Image(
-        androidx.compose.ui.res.painterResource(res), description,
-        modifier = Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(20.dp))
-    )
 }
 
 @Composable
@@ -186,11 +176,7 @@ private fun DataTitle(text: String) {
 
 @Composable
 private fun DataCard(modifier: Modifier, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    Box(
-        Modifier.fillMaxWidth().clip(shape).background(AppTheme.colors.card)
-            .border(1.5.dp, AppTheme.colors.accent, shape).then(modifier)
-    ) { content() }
+    Box(Modifier.fillMaxWidth().appCard().then(modifier)) { content() }
 }
 
 // ───────── صفحات الإعدادات الداخلية (واجهة فقط؛ المنطق في الـ ViewModel والتخزين الحالي) ─────────

@@ -139,10 +139,7 @@ private fun AdhkarHome(state: AppState, onOpen: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("الأذكار", color = AppTheme.colors.accent, fontFamily = ThuluthFont, fontSize = 32.sp)
-                Text("تسبيحاتك اليوم: ${num(today)}", color = AppTheme.colors.textMuted, fontSize = 12.sp)
-            }
+            PageHeader("الأذكار", subtitle = "تسبيحاتك اليوم: ${num(today)}")
         }
         item { NightRow(Icons.Default.DateRange, "دليل الصيام", "الأركان والأحكام وأدوات الصيام") { onOpen(FASTING) } }
         item {

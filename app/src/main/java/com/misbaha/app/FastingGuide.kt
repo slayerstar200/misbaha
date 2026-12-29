@@ -92,19 +92,7 @@ internal fun FastingGuide(hijriAdjust: Int, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(AppTheme.colors.backgroundBrush).verticalScroll(rememberScrollState()).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AppChip("رجوع", onClick = onBack)
-            Text("دليل الصيام", Modifier.weight(1f), color = AppTheme.colors.text, fontSize = 20.sp,
-                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        }
-        val shape = RoundedCornerShape(16.dp)
-        Column(Modifier.fillMaxWidth().clip(shape)
-            .background(Brush.linearGradient(listOf(AppTheme.colors.success.copy(alpha = 0.35f), AppTheme.colors.card, AppTheme.colors.accent.copy(alpha = 0.3f))))
-            .border(1.dp, AppTheme.colors.border, shape).padding(20.dp)) {
-            Text("دليل الصيام", color = AppTheme.colors.success, fontSize = 30.sp, fontFamily = ThuluthFont)
-            Text("الشامل", color = AppTheme.colors.accent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("من معنى الصيام ونيته إلى أحكامه ومفسداته ورخصه.", color = AppTheme.colors.text, fontSize = 13.sp)
-        }
+        PageHeader("دليل الصيام", onBack = onBack, subtitle = "من معنى الصيام ونيته إلى أحكامه ومفسداته ورخصه.")
 
         Heading("أساسيات الصيام")
         BASICS.withIndex().chunked(2).forEach { pair ->

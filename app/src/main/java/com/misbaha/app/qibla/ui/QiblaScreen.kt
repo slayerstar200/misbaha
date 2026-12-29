@@ -100,12 +100,10 @@ fun QiblaScreen() {
 
     Box(Modifier.fillMaxSize().background(com.misbaha.app.AppTheme.colors.backgroundBrush)) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = com.misbaha.app.LocalBottomInset.current).padding(horizontal = 24.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = com.misbaha.app.LocalBottomInset.current).padding(horizontal = com.misbaha.app.Ds.ScreenPadding),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("اتجاه القبلة", color = com.misbaha.app.AppTheme.colors.accent, fontSize = 32.sp,
-                fontFamily = com.misbaha.app.ThuluthFont, fontWeight = FontWeight.Normal,
-                modifier = Modifier.padding(vertical = 18.dp))
+            com.misbaha.app.PageHeader("اتجاه القبلة")
             if (available) {
                 QiblaIndicatorView(heading, qibla, uiState, frozen,
                     Modifier.padding(top = 28.dp).widthIn(max = 360.dp).alpha(if (hasReading && !tilted) 1f else 0.35f))
