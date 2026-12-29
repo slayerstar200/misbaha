@@ -198,13 +198,6 @@ internal fun AdhanPage() {
                 AppChip("أذان كامل", Modifier.weight(1f), on = cfg.mode == AdhanMode.FULL) { update(cfg.copy(mode = AdhanMode.FULL)) }
                 AppChip("تنبيه قصير", Modifier.weight(1f), on = cfg.mode == AdhanMode.SHORT) { update(cfg.copy(mode = AdhanMode.SHORT)) }
             }
-            Text("المؤذن", color = AppTheme.colors.accent, fontWeight = FontWeight.Bold)
-            AdhanVoice.values().forEach { v ->
-                AppChip(v.title, Modifier.fillMaxWidth(), on = cfg.voice == v) {
-                    update(cfg.copy(voice = v))
-                    if (playing) AdhanService.start(ctx, -1, cfg.mode)
-                }
-            }
         }
 
         Glass(glow = playing) {

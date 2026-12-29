@@ -67,7 +67,7 @@ class AdhanService : Service() {
             stopSelf()
             return
         }
-        val uri: Uri = if (mode == AdhanMode.FULL) Uri.parse("android.resource://$packageName/${AdhanStore(this).load().voice.res}")
+        val uri: Uri = if (mode == AdhanMode.FULL) Uri.parse("android.resource://$packageName/${R.raw.adhan}")
         else RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         try {
             player = MediaPlayer().apply {
