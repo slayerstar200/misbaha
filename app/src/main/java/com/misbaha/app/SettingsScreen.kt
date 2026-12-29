@@ -166,6 +166,7 @@ private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
             Text("المطور: CHRAYAT", color = AppTheme.colors.text)
         }
     }
+    SourcesCard()
     UpdateSection(manual = true)
     DataArt(R.drawable.data_footer, 941f / 260f, null)
 }
@@ -542,5 +543,20 @@ private fun StepButton(glyph: String, enabled: Boolean, onClick: () -> Unit) {
             color = if (enabled) Premium.AccentStrong else Premium.TextMuted.copy(alpha = 0.4f),
             fontSize = 24.sp
         )
+    }
+}
+
+/** نسبة المصادر شرط رخص CC: مطوية هنا بدل صفحة القرآن. */
+@Composable
+private fun SourcesCard() {
+    var open by rememberSaveable { mutableStateOf(false) }
+    DataCard(Modifier.clickable { open = !open }) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("المصادر والتراخيص", color = AppTheme.colors.text, fontWeight = FontWeight.Bold)
+            if (open) Text(
+                "توقيت الآيات: زاد المسلم (CC BY-NC 4.0)\ngithub.com/Ah-Bassiouny/zad-quran-data\n\n" +
+                    "Quran Ayah Timestamps — Quranically / Sandala Labs (CC BY 4.0)\ngithub.com/wsyedr/quran-ayah-timestamps",
+                color = AppTheme.colors.textMuted, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }

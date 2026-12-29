@@ -207,13 +207,6 @@ internal fun QuranHome(
                     }
                 }
             }
-            item {
-                // نسبة المصدر شرط رخصة CC BY-NC 4.0
-                Text("توقيت الآيات: زاد المسلم (CC BY-NC 4.0)\ngithub.com/Ah-Bassiouny/zad-quran-data\n" +
-                    "Quran Ayah Timestamps — Quranically / Sandala Labs (CC BY 4.0)\ngithub.com/wsyedr/quran-ayah-timestamps",
-                    Modifier.fillMaxWidth().padding(8.dp), color = MushafMuted.copy(alpha = 0.6f), fontSize = 10.sp,
-                    textAlign = TextAlign.Center)
-            }
         }
         val readAt = prefs.getLong("readAt", 0L)
         Column(Modifier.fillMaxWidth().padding(top = 8.dp).padding(bottom = bottom.calculateBottomPadding()),
