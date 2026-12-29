@@ -108,6 +108,23 @@ class MainActivity : ComponentActivity() {
     }
 
     // Comptage avec les boutons de volume (réglage facultatif, uniquement sur l'écran du compteur).
+    /** ضغطة خفض الصوت التي أوقفت الأذان: نستهلكها كاملة حتى رفع الإصبع. */
+    private var adhanKeyHeld = false
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                adhanKeyHeld = AdhanService.playing
+                if (adhanKeyHeld) AdhanService.stop(this)
+            }
+            if (adhanKeyHeld) {
+                if (event.action == KeyEvent.ACTION_UP) adhanKeyHeld = false
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (isCountingKey(keyCode)) {
             if (event?.repeatCount == 0) doTap()

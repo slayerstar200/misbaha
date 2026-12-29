@@ -10,6 +10,11 @@ import android.app.Service
 import android.content.pm.PackageManager
 import android.content.Context
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.media.VolumeProvider
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.media.AudioAttributes
@@ -31,6 +36,69 @@ class AdhanService : Service() {
     private var player: MediaPlayer? = null
     private var focus: AudioFocusRequest? = null
     private val handler = Handler(Looper.getMainLooper())
+    private var session: MediaSession? = null
+    private var volumeWatcher: BroadcastReceiver? = null
+    private var silenced = false
+    private val finishAfterKey = Runnable { stopSelf() }
+
+    /**
+     * زر خفض الصوت خارج التطبيق (الخلفية / الشاشة المقفلة):
+     * جلسة وسائط بصوت «بعيد» تستقبل الزر دون أن يتغيّر صوت الهاتف.
+     */
+    private fun captureVolumeKeys() {
+        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        session = MediaSession(this, "adhan").apply {
+            setCallback(object : MediaSession.Callback() {
+                override fun onPause() { silence() }
+                override fun onStop() { silence() }
+            })
+            setPlaybackState(PlaybackState.Builder()
+                .setActions(PlaybackState.ACTION_STOP or PlaybackState.ACTION_PAUSE)
+                .setState(PlaybackState.STATE_PLAYING, 0L, 1f).build())
+            setPlaybackToRemote(object : VolumeProvider(VolumeProvider.VOLUME_CONTROL_RELATIVE, 10, 5) {
+                override fun onAdjustVolume(direction: Int) {
+                    when {
+                        direction < 0 -> silence()
+                        // رفع الصوت يبقى يعمل على صوت الأذان
+                        direction > 0 && !silenced -> runCatching {
+                            am.adjustStreamVolume(AudioManager.STREAM_ALARM, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+                        }
+                        direction == 0 && silenced -> { handler.removeCallbacks(finishAfterKey); stopSelf() }
+                    }
+                }
+            })
+            isActive = true
+        }
+        // احتياط لأجهزة لا توجّه الزر إلى الجلسة: نرصد الخفض ثم نعيد المستوى كما كان
+        val watcher = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                val stream = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1)
+                val now = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", -1)
+                val before = intent.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", -1)
+                if (stream < 0 || now < 0 || now >= before) return
+                runCatching { am.setStreamVolume(stream, before, 0) }
+                silence()
+            }
+        }
+        val filter = IntentFilter("android.media.VOLUME_CHANGED_ACTION")
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(watcher, filter, Context.RECEIVER_NOT_EXPORTED)
+        else registerReceiver(watcher, filter)
+        volumeWatcher = watcher
+    }
+
+    /** يوقف الصوت ويغلق الإشعار فوراً، ويبقي الجلسة لحظة حتى لا يخفض الضغط المطوّل صوت الهاتف. */
+    private fun silence() {
+        if (!silenced) {
+            silenced = true
+            playing = false
+            handler.removeCallbacksAndMessages(null)
+            runCatching { player?.stop() }
+            player?.release(); player = null
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        }
+        handler.removeCallbacks(finishAfterKey)
+        handler.postDelayed(finishAfterKey, 1200L)
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -54,6 +122,7 @@ class AdhanService : Service() {
             return
         }
         playing = true
+        silenced = false
         val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
@@ -79,12 +148,16 @@ class AdhanService : Service() {
                 setOnErrorListener { _, _, _ -> stopSelf(); true }
                 prepareAsync()
             }
+            captureVolumeKeys()
             handler.postDelayed({ stopSelf() }, 4 * 60_000L)   // أمان: لا يتجاوز 4 دقائق
         } catch (_: Exception) { stopSelf() }
     }
 
     private fun release() {
         handler.removeCallbacksAndMessages(null)
+        volumeWatcher?.let { runCatching { unregisterReceiver(it) } }
+        volumeWatcher = null
+        session?.release(); session = null
         runCatching { player?.stop() }
         player?.release(); player = null
         focus?.let { (getSystemService(Context.AUDIO_SERVICE) as AudioManager).abandonAudioFocusRequest(it) }
@@ -207,7 +280,7 @@ class AdhanService : Service() {
             val b = Notification.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle(title)
-                .setContentText("الأذان يعمل الآن — اضغط إيقاف الأذان لإيقاف الصوت")
+                .setContentText("الأذان يعمل الآن — اضغط خفض الصوت لإيقافه")
                 .setStyle(Notification.BigTextStyle().bigText("الأذان يعمل الآن. يمكنك إيقاف الصوت مباشرة من هذا الإشعار دون فتح تطبيق الرضوان."))
                 .setContentIntent(open)
                 .addAction(stopAction)
