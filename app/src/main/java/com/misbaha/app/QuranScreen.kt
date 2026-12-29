@@ -1,5 +1,12 @@
 package com.misbaha.app
 
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -39,6 +46,9 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+
+private val Context.quranUi by preferencesDataStore("quran_ui")
+private val TOOLS_KEY = booleanPreferencesKey("tools")
 
 /** آية واحدة: الضغط المطوّل يفتح نافذة معلوماتها. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -90,7 +100,11 @@ private fun Mushaf() {
     var jump by remember { mutableIntStateOf(-1) }              // انتقال إلى علامة
     var autoScroll by remember { mutableStateOf(false) }
     val tall = LocalConfiguration.current.screenHeightDp >= 700
-    var tools by rememberSaveable { mutableStateOf(prefs.getBoolean("tools", false)) }
+    // حالة الأدوات في DataStore: مخفية ما لم يُظهرها المستخدم
+    val scope = rememberCoroutineScope()
+    val tools by remember {
+        ctx.quranUi.data.catch { emit(emptyPreferences()) }.map { it[TOOLS_KEY] ?: false }
+    }.collectAsState(false)
     val loadedTimings by produceState<Pair<Reciter, AyahTimings?>?>(null, reciter) {
         value = reciter to withContext(Dispatchers.IO) { loadAyahTimings(ctx, reciter) }
     }
@@ -224,7 +238,7 @@ private fun Mushaf() {
             Text("القرآن الكريم", Modifier.weight(1f), color = MushafText, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center, maxLines = 1)
             GoldCard(on = true, title = if (tools) "إخفاء الأدوات" else "إظهار الأدوات") {
-                tools = !tools; prefs.edit().putBoolean("tools", tools).apply()
+                scope.launch { ctx.quranUi.edit { it[TOOLS_KEY] = !(it[TOOLS_KEY] ?: false) } }
             }
         }
         QuranPlayerBar(
