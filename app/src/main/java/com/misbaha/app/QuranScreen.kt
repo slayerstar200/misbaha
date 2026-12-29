@@ -309,7 +309,7 @@ private fun Mushaf() {
                             onClick = { marksMenu = false; openAt(n, a) })
                     }
                 }
-                GoldCard(Modifier.width(38.dp), glyph = Glyph.MOON) {
+                if (AppTheme.colors.dark) GoldCard(Modifier.width(38.dp), glyph = Glyph.MOON) {
                     QuranStyle.black = !QuranStyle.black; prefs.edit().putBoolean("black", QuranStyle.black).apply()
                 }
                 Box(Modifier.weight(1f)) {

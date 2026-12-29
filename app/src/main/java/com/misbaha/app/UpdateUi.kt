@@ -45,7 +45,7 @@ internal fun UpdateSection(manual: Boolean) {
         Button(
             enabled = !busy,
             onClick = { work { update = UpdateManager.check(ctx); if (update == null) message = "لديك أحدث إصدار" } },
-            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color(0xFF14100A)),
+            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
         ) { Text(if (busy && update == null) "جارٍ التحقق…" else "التحقق من التحديثات") }
         if (update == null && message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.onSurface)
@@ -66,7 +66,7 @@ internal fun UpdateSection(manual: Boolean) {
         onDismissRequest = { if (!busy) close() },
         modifier = Modifier.border(BorderStroke(1.5.dp, Gold), RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
-        containerColor = Color(0xFF0B0B0D), titleContentColor = Gold, textContentColor = MushafText,
+        containerColor = MushafPanel, titleContentColor = Gold, textContentColor = MushafText,
         title = { Text("تحديث جديد ${u.name}") },
         text = {
             Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),

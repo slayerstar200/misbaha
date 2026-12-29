@@ -86,7 +86,7 @@ internal fun AdhanPage() {
 
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFF020B08), Color(0xFF06261A), Color(0xFF020705))))
+            .background(NightBrush)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -94,7 +94,7 @@ internal fun AdhanPage() {
             Image(painterResource(R.drawable.adhan_header), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6020B08)))).padding(8.dp),
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, MushafNight.copy(alpha = 0.9f)))).padding(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text("الأذان", color = Gold, fontSize = 34.sp, fontFamily = ThuluthFont)
@@ -118,7 +118,7 @@ internal fun AdhanPage() {
 
         if (!exactAlarmOk) Glass {
             Text("صلاحية المنبّهات الدقيقة غير مفعّلة. قد يتأخر الأذان عن وقت الصلاة؛ فعّلها ليعمل في الوقت المحدد.",
-                color = Color(0xFFFFD180), fontSize = 13.sp)
+                color = Gold, fontSize = 13.sp)
             GoldButton("السماح بالمنبّهات الدقيقة") {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     try {
@@ -150,7 +150,7 @@ internal fun AdhanPage() {
                 val on = cfg.prayers[i]
                 val arch = RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomStartPercent = 12, bottomEndPercent = 12)
                 Column(
-                    Modifier.weight(1f).clip(arch).background(if (on) Emerald.copy(alpha = 0.25f) else Color(0x14FFFFFF))
+                    Modifier.weight(1f).clip(arch).background(if (on) Emerald.copy(alpha = 0.25f) else MushafText.copy(alpha = 0.08f))
                         .border(if (on) 2.dp else 1.dp, if (on) Emerald else HomeLine, arch)
                         .toggleable(on, role = Role.Switch) { v ->
                             update(cfg.copy(prayers = cfg.prayers.toMutableList().also { it[i] = v }))
@@ -249,7 +249,7 @@ private fun Glass(glow: Boolean = false, content: @Composable ColumnScope.() -> 
     val shape = RoundedCornerShape(18.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0x26FFFFFF), Color(0x0AFFFFFF))))
+            .background(Brush.verticalGradient(listOf(MushafText.copy(alpha = 0.15f), MushafText.copy(alpha = 0.04f))))
             .border(1.5.dp, if (glow) Emerald else HomeLine, shape).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp), content = content
     )

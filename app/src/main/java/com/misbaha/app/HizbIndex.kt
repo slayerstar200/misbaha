@@ -19,7 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val HizbGreen = Color(0xFF0B3022)
+private val HizbGreen: Color get() = if (AppTheme.colors.dark) Color(0xFF0B3022) else Color(0xFFE3F0E6)
 
 /**
  * فهرس واضح وقابل للمس للأجزاء والأحزاب والأرباع في مصحف ورش.
@@ -49,7 +49,7 @@ internal fun JuzQuarters(
             .fillMaxWidth()
             .height(352.dp)
             .clip(groupShape)
-            .background(Color(0xFF071C16))
+            .background(MushafPanel)
             .border(1.dp, Gold.copy(alpha = 0.65f), groupShape)
             .padding(7.dp),
         horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -78,7 +78,7 @@ internal fun JuzQuarters(
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold
             )
-            Text("اضغط للقراءة", color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp)
+            Text("اضغط للقراءة", color = MushafMuted, fontSize = 11.sp)
         }
 
         // الحزبان في الجزء.
@@ -90,7 +90,7 @@ internal fun JuzQuarters(
                 val hizb = (juz - 1) * 2 + half + 1
                 val golden = half == 0
                 val fill = if (golden) Gold else HizbGreen
-                val ink = if (golden) Color(0xFF14100A) else Color.White
+                val ink = if (golden) OnGold else MushafText
                 Box(
                     modifier = Modifier.weight(1f).fillMaxWidth()
                         .clip(RoundedCornerShape(17.dp))
@@ -116,7 +116,7 @@ internal fun JuzQuarters(
                 val rubIndex = (juz - 1) * 8 + q
                 val golden = q < 4
                 val fill = if (golden) Gold else HizbGreen
-                val ink = if (golden) Color(0xFF14100A) else Color.White
+                val ink = if (golden) OnGold else MushafText
                 Box(
                     modifier = Modifier.weight(1f).fillMaxWidth()
                         .clip(RoundedCornerShape(50))

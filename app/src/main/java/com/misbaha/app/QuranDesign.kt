@@ -51,7 +51,8 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun MushafTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = darkColorScheme(primary = Gold, onPrimary = MushafNight, surface = MushafPanel,
+        colorScheme = (if (AppTheme.colors.dark) darkColorScheme() else androidx.compose.material3.lightColorScheme()).copy(
+            primary = Gold, onPrimary = OnGold, surface = MushafPanel,
             onSurface = MushafText, background = MushafNight, onBackground = MushafText),
         typography = MaterialTheme.typography
     ) { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, content = content) }
@@ -113,7 +114,7 @@ internal fun GoldCard(
     title: String = "", subtitle: String = "", onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(12.dp)
-    Row(modifier.heightIn(min = 40.dp).clip(shape).background(if (on) Color(0xFF0F4A30) else MushafPanel)
+    Row(modifier.heightIn(min = 40.dp).clip(shape).background(if (on) Emerald.copy(alpha = 0.3f) else MushafPanel)
         .border(1.dp, Gold.copy(alpha = if (on) 1f else 0.65f), shape).clickable(onClick = onClick)
         .semantics { if (title.isEmpty()) contentDescription = glyph?.name ?: "" }
         .padding(horizontal = 6.dp, vertical = 4.dp),
@@ -266,7 +267,7 @@ private fun ThinProgress(now: Int, total: Int, modifier: Modifier, onSeek: (Int)
         }) {
         val y = center.y
         val x = size.width * part
-        drawLine(Color.White.copy(alpha = 0.25f), Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), StrokeCap.Round)
+        drawLine(MushafText.copy(alpha = 0.25f), Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), StrokeCap.Round)
         drawLine(Gold, Offset(0f, y), Offset(x, y), 3.dp.toPx(), StrokeCap.Round)
         drawCircle(Gold, 4.dp.toPx(), Offset(x, y))
     }

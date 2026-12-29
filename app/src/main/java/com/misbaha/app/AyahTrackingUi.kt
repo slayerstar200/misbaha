@@ -86,7 +86,7 @@ internal fun Modifier.ayahHighlight(on: Boolean): Modifier {
     val fill by animateColorAsState(
         if (on) Color(0xFF18A879).copy(alpha = 0.16f) else Color.Transparent, tween(450), label = "ayahFill")
     val edge by animateColorAsState(
-        if (on) Color(0xFFE6C46A) else Color.Transparent, tween(450), label = "ayahEdge")
+        if (on) Gold else Color.Transparent, tween(450), label = "ayahEdge")
     val shape = RoundedCornerShape(16.dp)
     return fillMaxWidth().padding(vertical = 2.dp).clip(shape).background(fill).border(1.dp, edge, shape)
         .padding(horizontal = 8.dp, vertical = 4.dp).semantics { selected = on }

@@ -90,11 +90,13 @@ fun SettingsNavHost(
         },
         label = "settingsPage"
     ) { p ->
-        Column(Modifier.fillMaxSize().background(AppTheme.colors.backgroundBrush)) {
+        Column(Modifier.fillMaxSize().background(
+            if (p == SettingsPage.ADJUST || p == SettingsPage.COUNTER) AdjustBackground else AppTheme.colors.backgroundBrush)) {
             if (p == SettingsPage.HOME) {
                 SettingsHome(state, onPage)
             } else {
-                Row(
+                // صفحة تصحيح المواقيت لها رأسها الخاص
+                if (p != SettingsPage.ADJUST && p != SettingsPage.COUNTER) Row(
                     Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -147,7 +149,7 @@ private fun SettingsHome(state: AppState, onPage: (SettingsPage) -> Unit) {
                 if (adjustOn) "مفعّل" else "معطّل", last = true) { onPage(SettingsPage.ADJUST) }
         }
         SettingsSection("المظهر") {
-            NavRow(null, "◐", "الثيم والزجاج", theme, last = true) { onPage(SettingsPage.APPEARANCE) }
+            NavRow(null, "◐", "الثيم", theme, last = true) { onPage(SettingsPage.APPEARANCE) }
         }
         SettingsSection("المسبحة") {
             NavRow(Icons.Default.AddCircle, null, "العدّاد",

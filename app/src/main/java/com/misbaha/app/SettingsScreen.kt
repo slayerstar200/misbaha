@@ -76,11 +76,11 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
         when (p) {
             SettingsPage.LOCATION -> LocationPage(vm)
             SettingsPage.METHOD -> MethodPage()
-            SettingsPage.ADJUST -> PrayerAdjustSection()
+            SettingsPage.ADJUST -> PrayerAdjustSection { page = SettingsPage.HOME }
             SettingsPage.DATE -> DatePage(s, vm)
             SettingsPage.APPEARANCE -> AppearancePage(s, vm)
             SettingsPage.ADHAN -> AdhanPage()
-            SettingsPage.COUNTER -> CounterPage(s, vm)
+            SettingsPage.COUNTER -> CounterSettingsPage(s, vm) { page = SettingsPage.HOME }
             SettingsPage.DATA -> DataPage(s, vm) { confirmWipe = true }
             SettingsPage.HOME -> Unit
         }
@@ -112,15 +112,6 @@ fun SettingsScreen(state: AppState, vm: MisbahaViewModel) {
 @Composable
 private fun AppearancePage(s: Settings, vm: MisbahaViewModel) {
     DesignEditor(s.theme) { mode -> vm.updateSettings { it.copy(theme = mode) } }
-    SettingsSection("الشاشة") {
-SwitchRow(
-                icon = SettingsIcons.Phone,
-                glyph = null,
-                title = "إبقاء الشاشة مضاءة",
-                description = "أثناء استخدام التطبيق",
-                checked = s.keepScreenOn
-            ) { on -> vm.updateSettings { it.copy(keepScreenOn = on) } }
-}
 }
 
 @Composable
@@ -132,50 +123,6 @@ SettingsSection("التاريخ والوقت") {
         }
 }
 
-@Composable
-private fun CounterPage(s: Settings, vm: MisbahaViewModel) {
-        SettingsSection("العدّاد") {
-            SwitchRow(
-                icon = SettingsIcons.Vibrate,
-                glyph = null,
-                title = "اهتزاز عند كل ضغطة",
-                description = "اهتزاز خفيف مع كل عدّة",
-                checked = s.haptics
-            ) { on -> vm.updateSettings { it.copy(haptics = on) } }
-            RowDivider()
-            SwitchRow(
-                icon = Icons.Default.CheckCircle,
-                glyph = null,
-                title = "اهتزاز عند إتمام الجولة",
-                description = "اهتزاز مميّز عند بلوغ الهدف المحدّد",
-                checked = s.completionVibration
-            ) { on -> vm.updateSettings { it.copy(completionVibration = on) } }
-            RowDivider()
-            SwitchRow(
-                icon = null,
-                glyph = "♪",
-                title = "صوت النقر",
-                description = "نقرة قصيرة عند كل ضغطة",
-                checked = s.clickSound
-            ) { on -> vm.updateSettings { it.copy(clickSound = on) } }
-            RowDivider()
-            SwitchRow(
-                icon = Icons.Default.PlayArrow,
-                glyph = null,
-                title = "الانتقال التلقائي",
-                description = "الانتقال إلى الذكر التالي عند إتمام العدد",
-                checked = s.autoAdvance
-            ) { on -> vm.updateSettings { it.copy(autoAdvance = on) } }
-            RowDivider()
-            SwitchRow(
-                icon = Icons.Default.AddCircle,
-                glyph = null,
-                title = "العدّ بأزرار الصوت",
-                description = "يعمل داخل شاشة العدّاد فقط",
-                checked = s.volumeKeys
-            ) { on -> vm.updateSettings { it.copy(volumeKeys = on) } }
-        }
-}
 
 @Composable
 private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
@@ -194,10 +141,10 @@ private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
         ) {
             Icon(Icons.Default.Delete, null, tint = Gold, modifier = Modifier.size(36.dp))
             Column(Modifier.weight(1f)) {
-                Text("مسح بيانات التطبيق", color = Color.White, fontWeight = FontWeight.Bold,
+                Text("مسح بيانات التطبيق", color = MushafText, fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium)
                 Text("حذف العدادات والإحصائيات والأذكار المضافة مع الاحتفاظ بالإعدادات",
-                    color = Color(0xFFD8D8D0), style = MaterialTheme.typography.bodySmall)
+                    color = MushafMuted, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -212,11 +159,11 @@ private fun DataPage(s: Settings, vm: MisbahaViewModel, onWipe: () -> Unit) {
                 androidx.compose.ui.res.painterResource(R.drawable.data_logo), null,
                 modifier = Modifier.size(width = 84.dp, height = 102.dp)
             )
-            Text("الرضوان", color = Color.White, fontWeight = FontWeight.Bold,
+            Text("الرضوان", color = MushafText, fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.headlineSmall)
             Text("رقم الإصدار: \u2066$version\u2069", color = Gold)
-            Text("رفيقك اليومي للذكر والعبادة", color = Color(0xFFD8D8D0))
-            Text("المطور: CHRAYAT", color = Color.White)
+            Text("رفيقك اليومي للذكر والعبادة", color = MushafMuted)
+            Text("المطور: CHRAYAT", color = MushafText)
         }
     }
     UpdateSection(manual = true)
@@ -240,7 +187,7 @@ private fun DataTitle(text: String) {
 private fun DataCard(modifier: Modifier, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     Box(
-        Modifier.fillMaxWidth().clip(shape).background(Color(0xFF0C1A10))
+        Modifier.fillMaxWidth().clip(shape).background(MushafPanel)
             .border(1.5.dp, Gold, shape).then(modifier)
     ) { content() }
 }

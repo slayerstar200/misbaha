@@ -1,5 +1,6 @@
 package com.misbaha.app
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -24,17 +25,26 @@ import androidx.compose.ui.unit.sp
 /** [black] يبدّله زر الهلال: أخضر داكن أو أسود. */
 internal object QuranStyle { var black by mutableStateOf(false) }
 
-internal val MushafNight: Color get() = if (QuranStyle.black) Color(0xFF050505) else Color(0xFF04150E)
-internal val MushafPanel: Color get() = if (QuranStyle.black) Color(0xFF121212) else Color(0xFF082016)
-internal val MushafText = Color(0xFFF8F6EE)
-internal val MushafMuted = Color(0xFFC4CBC6)
-internal val Gold = Color(0xFFE3B64F)
-internal val GoldSoft = Color(0xFFF7D58B)
-internal val Emerald = Color(0xFF16A66C)
+// ألوان الأقسام تتبع ثيم التطبيق (فاتح/داكن). زر الهلال (أسود) يعمل في الداكن فقط.
+private val light: Boolean get() = !AppTheme.colors.dark
+private fun pick(day: Long, night: Long) = Color(if (light) day else night)
+
+internal val MushafNight: Color get() = pick(0xFFFAF6EA, if (QuranStyle.black) 0xFF050505 else 0xFF04150E)
+internal val MushafPanel: Color get() = pick(0xFFFFFDF6, if (QuranStyle.black) 0xFF121212 else 0xFF082016)
+internal val MushafText: Color get() = pick(0xFF14261D, 0xFFF8F6EE)
+internal val MushafMuted: Color get() = pick(0xFF4F6157, 0xFFC4CBC6)
+internal val Gold: Color get() = pick(0xFF815D0E, 0xFFE3B64F)
+internal val GoldSoft: Color get() = pick(0xFFC69A3A, 0xFFF7D58B)
+internal val Emerald: Color get() = pick(0xFF0B7A4C, 0xFF16A66C)
+/** النص فوق خلفية ذهبية. */
+internal val OnGold: Color get() = pick(0xFFFFFFFF, 0xFF14100A)
+internal val NightBrush: Brush get() = Brush.verticalGradient(
+    if (light) listOf(Color(0xFFFAF6EA), Color(0xFFF1E9D2), Color(0xFFFAF6EA))
+    else listOf(Color(0xFF020B08), Color(0xFF06261A), Color(0xFF020705)))
 internal val Orange = Color(0xFFF7901E)
-internal val HomeNight = Color(0xFF121212)
-internal val HomeCard = Color(0xFF161A18)
-internal val HomeLine = Color(0xFF6E5B2C)
+internal val HomeNight: Color get() = pick(0xFFFAF6EA, 0xFF121212)
+internal val HomeCard: Color get() = pick(0xFFFFFDF6, 0xFF161A18)
+internal val HomeLine: Color get() = pick(0xFFD8C58E, 0xFF6E5B2C)
 
 /** زهرة من بتلات على شكل مروحة، مرسومة بالكامل. */
 internal fun DrawScope.flower(center: Offset, r: Float) {
