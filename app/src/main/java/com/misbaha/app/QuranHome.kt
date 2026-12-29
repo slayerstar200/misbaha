@@ -53,7 +53,8 @@ private fun HomeBox(modifier: Modifier = Modifier, onClick: () -> Unit, content:
 @Composable
 internal fun QuranHome(
     all: List<Sura>, bottom: PaddingValues, onOpen: (Int, Int) -> Unit, onDownloads: () -> Unit,
-    onOpenDivision: (Int, Int, Int, Int, String) -> Unit
+    onOpenDivision: (Int, Int, Int, Int, String) -> Unit,
+    player: @Composable () -> Unit = {}
 ) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("quran", Context.MODE_PRIVATE) }
@@ -81,11 +82,12 @@ internal fun QuranHome(
     }.sortedWith(compareBy<Pair<Int, Int>>({ it.first }, { it.second }))
 
     Column(Modifier.fillMaxSize().background(HomeNight)) {
+        Text("القرآن الكريم", Modifier.fillMaxWidth().padding(vertical = 10.dp), color = MushafText,
+            fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        player()
         LazyColumn(Modifier.weight(1f).padding(horizontal = 14.dp), state = rememberLazyListState(),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                Text("القرآن الكريم", Modifier.fillMaxWidth().padding(vertical = 10.dp), color = MushafText,
-                    fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Box(Modifier.fillMaxWidth()) {
                     val shape = RoundedCornerShape(12.dp)
                     Column(Modifier.fillMaxWidth().padding(top = 28.dp).clip(shape).background(HomeCard)
