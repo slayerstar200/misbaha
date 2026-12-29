@@ -32,10 +32,6 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,13 +82,7 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
 
     val c = AppTheme.colors
     val glass = AppTheme.design.glass
-    val (navOn, navOff) = navTextColors(glass, c, glass.autoReduce && isWeakDevice(LocalContext.current), realBlurActive(glass))
     val backdrop = remember { Backdrop() }
-    val itemColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = c.accentStrong, selectedTextColor = navOn, indicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-        unselectedIconColor = navOff, unselectedTextColor = navOff
-    )
-
     // الرجوع من أي قسم يعيد إلى المواقيت؛ الصفحات الداخلية تعالج الرجوع قبل ذلك
     BackHandler(enabled = tab != AppTab.TIMES) { vm.setTab(AppTab.TIMES) }
     // يحفظ حالة كل قسم (الصفحة المفتوحة وموضع التمرير) عند التنقل
@@ -104,42 +94,12 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentColor = c.text,
         bottomBar = {
-            GlassSurface(glass, c, tab.ordinal, tabs.size, backdrop, Modifier.navigationBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp)) {
-            NavigationBar(
-                modifier = Modifier.height(84.dp),
-                containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                windowInsets = WindowInsets(0, 0, 0, 0)
-            ) {
-                tabs.forEach { item ->
-                    NavigationBarItem(
-                        selected = tab == item.tab,
-                        colors = itemColors,
-                        onClick = { vm.setTab(item.tab) },
-                        icon = {
-                            val on = tab == item.tab
-                            val arch = RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomStartPercent = 18, bottomEndPercent = 18)
-                            val gold = AppTheme.colors.accent
-                            Box(
-                                Modifier.size(width = 52.dp, height = 48.dp).then(
-                                    if (on) Modifier.background(Brush.verticalGradient(listOf(gold.copy(alpha = 0.05f), gold.copy(alpha = 0.35f))), arch)
-                                        .border(1.5.dp, gold, arch) else Modifier
-                                ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Image(painterResource(item.art), contentDescription = null, modifier = Modifier.size(if (on) 44.dp else 38.dp))
-                            }
-                        },
-                        label = {
-                            Text(
-                                text = item.label,
-                                fontSize = 11.sp,
-                                maxLines = 1
-                            )
-                        }
-                    )
-                }
-            }
-            }
+            RizwanNavBar(
+                items = tabs.map { NavItem(it.label, it.art) },
+                selected = tabs.indexOfFirst { it.tab == tab },
+                onSelect = { vm.setTab(tabs[it].tab) },
+                modifier = Modifier.navigationBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp)
+            )
         }
     ) { inner ->
         // المحتوى ينتهي فوق الشريط، فلا يظهر أي نص تحته
