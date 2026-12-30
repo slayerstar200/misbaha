@@ -1,0 +1,50 @@
+# تشغيل يدوي فقط. يحذف الملفات غير المستعملة، ثم يختبر ويبني التطبيق.
+# لا يُحفظ أي حذف إلا إذا نجح البناء.
+name: Cleanup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.7
+
+      - name: Remove unused files
+        run: |
+          RES=app/src/main/res
+          # نحتفظ بنسخة من صوتين لا يوجدان إلا داخل المجلد المكرر
+          for f in adhan_full.mp3 adhan_marrouch.mp3; do
+            OLD="misbaha-main/app/src/main/res/raw/$f"
+            if [ -f "$OLD" ]; then mkdir -p backup-audio && git mv "$OLD" "backup-audio/$f"; fi
+          done
+          git rm -r -q --ignore-unmatch misbaha-main misbaha-main-fixed.zip
+          for n in data_page qibla_compass adjust_header ic_launcher_art data_header adhan_header; do
+            git rm -q --ignore-unmatch "$RES/drawable-nodpi/$n.webp"
+          done
+          # أيقونة قديمة: التطبيق يستعمل ic_ridwan
+          git rm -q --ignore-unmatch "$RES/drawable/ic_launcher_foreground.xml" \
+            "$RES/mipmap-*/ic_launcher.*" "$RES/mipmap-*/ic_launcher_round.*" "$RES/mipmap-*/ic_launcher_foreground.*"
+          git status --short
+
+      - name: Test and build
+        run: gradle testDebugUnitTest assembleDebug --stacktrace
+
+      - name: Commit only if the build passed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then echo "Nothing to delete"; else git commit -m "Remove unused files" && git push; fi
