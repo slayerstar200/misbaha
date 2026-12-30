@@ -16,8 +16,8 @@ android {
         applicationId = "com.misbaha.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 61
-        versionName = "1.61.0"
+        versionCode = 62
+        versionName = "1.62.0"
     }
 
     // مفتاح النشر من أسرار GitHub فقط، ولا يُحفظ في المستودع
