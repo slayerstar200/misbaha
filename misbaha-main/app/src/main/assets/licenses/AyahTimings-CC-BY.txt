@@ -1,3 +1,0 @@
-Ayah timestamps for the Hafs reciters: Quran Ayah Timestamps (https://github.com/wsyedr/quran-ayah-timestamps)
-by Quranically (Sandala Labs), CC BY 4.0. https://creativecommons.org/licenses/by/4.0/
-Converted to the app's timing format at build time.
