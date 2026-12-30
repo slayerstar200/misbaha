@@ -36,6 +36,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
@@ -85,8 +89,11 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
     val backdrop = remember { Backdrop() }
     // الرجوع من أي قسم يعيد إلى المواقيت؛ الصفحات الداخلية تعالج الرجوع قبل ذلك
     BackHandler(enabled = tab != AppTab.TIMES) { vm.setTab(AppTab.TIMES) }
-    // يحفظ حالة كل قسم (الصفحة المفتوحة وموضع التمرير) عند التنقل
+    // حالة التنقل لكل قسم مؤقتة: عند مغادرته تُحذف فيعود إلى صفحته الرئيسية (لا يمس البيانات المحفوظة)
     val sections = rememberSaveableStateHolder()
+    LaunchedEffect(tab) { AppTab.values().filter { it != tab }.forEach { sections.removeState(it.name) } }
+    // الضغط على أيقونة القسم الحالي يعيده أيضاً إلى صفحته الرئيسية
+    var reset by rememberSaveable { mutableIntStateOf(0) }
 
     Scaffold(
         // لون الخلفية يمتد خلف شريط الحالة، والمحتوى يبقى تحته بفضل inner
@@ -97,7 +104,11 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
             RizwanNavBar(
                 items = tabs.map { NavItem(it.label, it.art) },
                 selected = tabs.indexOfFirst { it.tab == tab },
-                onSelect = { vm.setTab(tabs[it].tab) },
+                onSelect = {
+                    val next = tabs[it].tab
+                    if (next == tab) reset++
+                    vm.setTab(next)
+                },
                 modifier = Modifier.navigationBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp)
             )
         }
@@ -114,14 +125,14 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
         ) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == AppTab.QURAN) 1f else fade.value }) {
             sections.SaveableStateProvider(tab.name) {
-                when (tab) {
+                key(reset) { when (tab) {
                     AppTab.TIMES -> PrayerTimesScreen(hijriAdjust = state.settings.hijriAdjust)
                     AppTab.ADHKAR -> AdhkarScreen(state = state, vm = vm)
                     AppTab.QURAN -> QuranScreen()
                     AppTab.COUNTER -> CounterScreen(state = state, vm = vm, paceMs = pace, onTap = onTap)
                     AppTab.QIBLA -> QiblaTabScreen()
                     AppTab.SETTINGS -> SettingsScreen(state = state, vm = vm)
-                }
+                } }
             }
             }
         }
