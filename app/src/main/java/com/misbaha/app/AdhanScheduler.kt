@@ -49,6 +49,7 @@ object AdhanScheduler {
 
     fun reschedule(context: Context) {
         val ctx = context.applicationContext
+        HabousPrayerTimesService.load(ctx)
         HespressData.load(ctx)
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         pending(ctx, 0, 0, PendingIntent.FLAG_NO_CREATE)?.let { am.cancel(it); it.cancel() }

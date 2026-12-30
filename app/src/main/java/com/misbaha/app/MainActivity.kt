@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
         AdhanScheduler.reschedule(this)
     }
 
-    override fun onStart() { super.onStart(); FloatingMisbaha.hide(this); HespressData.refresh(this); syncAdhan() }
+    override fun onStart() { super.onStart(); FloatingMisbaha.hide(this); HabousPrayerTimesService.load(this); HabousPrayerTimesService.schedule(this); HabousPrayerTimesService.refresh(this); HespressData.refresh(this); syncAdhan() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

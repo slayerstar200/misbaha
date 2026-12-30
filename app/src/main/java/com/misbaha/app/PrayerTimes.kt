@@ -297,7 +297,9 @@ object PrayerCalc {
         val zone = MoroccoTime.zone(city.zoneId, date)
         val dataId = if (morocco) dataCityId(city) else null
         // الأولوية للبيانات الرسمية، والحساب الفلكي احتياط
-        val official = if (useOfficial) dataId?.let { HabousData.times(it, date) } else null
+        val official = if (useOfficial) dataId?.let {
+            HabousStore.times(it, date) ?: HabousData.times(it, date)
+        } else null
         if (official != null) {
             return PrayerDay(date, official.map { date.atTime(it).atZone(zone) }, official = true)
         }
