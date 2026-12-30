@@ -33,7 +33,6 @@ import androidx.lifecycle.LifecycleOwner
 import com.misbaha.app.qibla.domain.AngularMath
 import com.misbaha.app.qibla.domain.HysteresisStateMachine
 import com.misbaha.app.qibla.domain.QiblaBearingCalculator
-import com.misbaha.app.qibla.domain.QiblaReferenceLocation
 import com.misbaha.app.qibla.domain.QiblaState
 import com.misbaha.app.qibla.haptics.SmartVibrationController
 import com.misbaha.app.qibla.sensors.CircularLowPassFilter
@@ -49,12 +48,10 @@ fun QiblaScreen() {
     val prefs = remember { SmartVibrationPreferences(ctx) }
     var cfg by remember { mutableStateOf(prefs.load()) }
     val cfgState = rememberUpdatedState(cfg)
-    // إحداثيات الموقع المرجعي مخفية داخل الكود ولا تُعرض للمستخدم.
-    val qibla = remember {
-        QiblaBearingCalculator.bearing(
-            QiblaReferenceLocation.LATITUDE,
-            QiblaReferenceLocation.LONGITUDE
-        ).toFloat().also { prefs.qiblaBearing = it }
+    // القبلة تُحسب من المدينة المختارة في التطبيق (أو من موقع الجهاز المحفوظ)
+    val city = com.misbaha.app.rememberCurrentCity()
+    val qibla = remember(city.lat, city.lng) {
+        QiblaBearingCalculator.bearing(city.lat, city.lng).toFloat().also { prefs.qiblaBearing = it }
     }
     var heading by remember { mutableFloatStateOf(0f) }
     var uiState by remember { mutableStateOf(QiblaState.SEARCHING) }
@@ -65,10 +62,10 @@ fun QiblaScreen() {
     var disturbed by remember { mutableStateOf(false) }
     val owner = ctx as? LifecycleOwner
 
-    DisposableEffect(owner) {
+    DisposableEffect(owner, city.lat, city.lng) {
         val filter = CircularLowPassFilter(); val est = SignalConfidenceEstimator()
         val machine = HysteresisStateMachine(); val haptics = SmartVibrationController(ctx)
-        val provider = OrientationProvider(ctx, QiblaReferenceLocation.LATITUDE, QiblaReferenceLocation.LONGITUDE, { view.display?.rotation ?: 0 },
+        val provider = OrientationProvider(ctx, city.lat, city.lng, { view.display?.rotation ?: 0 },
             onHeading = onHeading@{ raw, isTilted, interference ->
                 if (!raw.isFinite()) return@onHeading
                 tilted = isTilted
@@ -112,8 +109,8 @@ fun QiblaScreen() {
                 else if (disturbed) Box(Modifier.padding(top = 12.dp)) { CalibrationBanner() }
             }
             Text(
-                "زاوية القبلة من الشمال الحقيقي: ${"%.1f".format(java.util.Locale.US, qibla)}°",
-                color = gray, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp)
+                "${com.misbaha.app.ptName(city)}\nزاوية القبلة من الشمال الحقيقي: ${"%.1f".format(java.util.Locale.US, qibla)}°",
+                color = gray, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp)
             )
             Text(
                 if (available) "ضع جهازك على أرضية مسطحة بعيداً عن أي حقول كهرومغناطيسية أو قطع معدنية\n" +
