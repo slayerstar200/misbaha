@@ -1,0 +1,33 @@
+name: Compare prayer times
+
+on:
+  workflow_dispatch:
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.7
+
+      - name: Current app calculation
+        run: |
+          gradle testDebugUnitTest --tests com.misbaha.app.CalcAccuracyTest --stacktrace
+          cat app/build/calc-accuracy.txt
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: mihrab-prayer
+        run: |
+          pip install mihrab-prayer==1.0.5
+          python tools/compare_mihrab.py
