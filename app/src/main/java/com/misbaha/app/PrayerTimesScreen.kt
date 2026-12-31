@@ -177,7 +177,6 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
     var showCities by rememberSaveable { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled = showCities) { showCities = false }
     var offset by rememberSaveable { mutableIntStateOf(0) }
-    var showInfo by rememberSaveable { mutableStateOf(false) }
     // غير محفوظ عمداً: الصفحة تبدأ من الأعلى عند كل فتح، فتظهر بطاقة العدّاد كاملة
     val scroll = remember { ScrollState(0) }
 
@@ -341,43 +340,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
 
                     if (hMonth == 9) PtRamadanCard(selectedDay, hijri.official, use24h)
 
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (selectedDay.official) "المصدر: وزارة الأوقاف" else if (selectedDay.web) "مواقيت من موقع هسبريس" else "حساب محلي وفق طريقة المغرب",
-                            fontSize = 12.sp,
-                            color = PtGray,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        TextButton(onClick = { showInfo = true }) {
-                            Text("التفاصيل", fontSize = 12.sp, color = PtPrimaryDark)
-                        }
-                    }
-                    PtHabousStatus(city, selected, selectedDay, adjust, habousVersion)
                 }
-            }
-            if (showInfo) {
-                AlertDialog(
-                    onDismissRequest = { showInfo = false },
-                    containerColor = PtCard,
-                    titleContentColor = PtText,
-                    textContentColor = PtText,
-                    title = { Text("حول المواقيت", fontSize = 18.sp) },
-                    text = {
-                        Text(
-                            "تُعرض مواقيت وزارة الأوقاف عند توفرها، وإلا تُحسب محلياً (الفجر 19° والعشاء 17°) وقد تختلف بدقائق قليلة. التاريخ الهجري حسب إعلانات الوزارة، وما بعد آخر شهر معلن تقديري ويمكن تصحيحه من الإعدادات.",
-                            fontSize = 14.sp
-                        )
-                    },
-                    confirmButton = {
-                        TextButton(onClick = { showInfo = false }) {
-                            Text("حسناً", color = PtPrimaryDark)
-                        }
-                    }
-                )
             }
         }
     }
@@ -412,46 +375,6 @@ private fun PtRamadanCard(day: PrayerDay, hijriOfficial: Boolean, use24h: Boolea
             Text("الإفطار (المغرب): " + Fmt.time(times.iftar.hour, times.iftar.minute, use24h), fontSize = 16.sp, color = PtText)
             if (!day.official) Text("أوقات غير رسمية", fontSize = 12.sp, color = PtGray)
             if (!hijriOfficial) Text("تاريخ رمضان تقديري إلى حين إعلان الوزارة", fontSize = 12.sp, color = PtGray)
-        }
-    }
-}
-
-/** مصدر البيانات وتاريخ آخر تحديث وآخر خطأ. */
-@Composable
-private fun PtHabousStatus(city: PrayerCity, date: LocalDate, day: PrayerDay, adjust: PrayerAdjust, version: Int) {
-    val context = LocalContext.current
-    var busy by remember { mutableStateOf(false) }
-    val id = PrayerCalc.dataCityId(city)
-    val month = java.time.YearMonth.from(date)
-    val downloaded = remember(id, date, version) { id != null && HabousStore.times(id, date) != null }
-    val updated = remember(month, version) { HabousStore.updatedAt(month) }
-    val error = remember(version) { HabousPrayerTimesService.lastError(context) }
-    val adjusted = remember(city, date, day, adjust, version) {
-        val plain = PrayerCalc.compute(date, city)
-        plain.official && adjust.apply(plain).times != plain.times
-    }
-    val lines = buildList {
-        if (downloaded && updated != null) {
-            add(HabousStore.url(month))
-            add("آخر تحديث: " + java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(updated)))
-        } else if (day.official) {
-            add("بيانات رسمية مدمجة في التطبيق")
-        } else if (id == null || id !in HabousStore.CITIES) {
-            add("هذه المدينة ليست في قائمة الوزارة")
-        } else {
-            add("لا توجد بيانات رسمية محفوظة لهذا اليوم")
-        }
-        if (adjusted)
-            add("تنبيه: الأوقات المعروضة تشمل تصحيحك اليدوي")
-        if (error != null) add("تعذّر التحديث — $error")
-    }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        lines.forEach { Text(it, fontSize = 11.sp, color = PtGray, textAlign = TextAlign.Center) }
-        TextButton(enabled = !busy, onClick = {
-            busy = true
-            HabousPrayerTimesService.refresh(context, force = true) { busy = false }
-        }) {
-            Text(if (busy) "جارٍ التحديث…" else "تحديث من وزارة الأوقاف", fontSize = 12.sp, color = PtPrimaryDark)
         }
     }
 }

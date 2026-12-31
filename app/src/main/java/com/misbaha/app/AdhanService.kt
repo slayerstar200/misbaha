@@ -229,9 +229,9 @@ class AdhanService : Service() {
             try {
                 context.startForegroundService(i)
             } catch (_: Exception) {
-                // احتياط: إن مُنع تشغيل الخدمة الأمامية نعرض إشعاراً عالي الأهمية على الأقل
+                // احتياط: إن مُنع تشغيل الخدمة الأمامية يصدر الصوت من قناة الإشعار نفسها
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                nm.notify(NOTIF_ID, notification(context, slot))
+                nm.notify(NOTIF_ID, fallbackNotification(context, slot, mode))
             }
         }
 
@@ -256,6 +256,29 @@ class AdhanService : Service() {
         fun stop(context: Context) {
             // stopService مسموح من الخلفية، بخلاف startService على Android 8+.
             context.stopService(Intent(context, AdhanService::class.java))
+        }
+
+        private fun fallbackNotification(context: Context, slot: Int, mode: AdhanMode): Notification {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val id = "adhan_fallback_" + mode.name.lowercase()
+            val sound = if (mode == AdhanMode.FULL) Uri.parse("android.resource://${context.packageName}/${R.raw.adhan}")
+            else RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            val channel = NotificationChannel(
+                id, if (mode == AdhanMode.FULL) "الأذان الاحتياطي" else "التنبيه الاحتياطي", NotificationManager.IMPORTANCE_HIGH
+            )
+            channel.setSound(sound, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+            channel.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            nm.createNotificationChannel(channel)
+            val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            val name = if (slot in 0..4) AdhanNames.ar[slot] else ""
+            return Notification.Builder(context, id)
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle("حان الآن موعد صلاة $name")
+                .setContentIntent(open)
+                .setCategory(Notification.CATEGORY_ALARM)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setAutoCancel(true)
+                .build()
         }
 
         private fun notification(context: Context, slot: Int): Notification {

@@ -54,7 +54,11 @@ object AdhanScheduler {
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         pending(ctx, 0, 0, PendingIntent.FLAG_NO_CREATE)?.let { am.cancel(it); it.cancel() }
         val cfg = AdhanStore(ctx).load()
-        if (!cfg.enabled || cfg.prayers.none { it }) return
+        if (!cfg.enabled || cfg.prayers.none { it }) {
+            AdhanWatchJob.cancel(ctx)
+            return
+        }
+        AdhanWatchJob.schedule(ctx)
         val (time, slot) = next(ctx, cfg) ?: return
         val at = time.toInstant().toEpochMilli()
         val open = PendingIntent.getActivity(

@@ -129,6 +129,18 @@ internal fun AdhanPage() {
             GoldButton("فتح إعدادات الإشعارات") { openNotificationSettings(ctx) }
         }
 
+        if (cfg.enabled) Glass {
+            Text("إن لم يصل الأذان، أزل تقييد البطارية عن التطبيق، وفعّل «التشغيل التلقائي» إن وُجد في هاتفك.",
+                color = AppTheme.colors.textMuted, fontSize = 12.sp)
+            GoldButton("إعدادات التطبيق") {
+                runCatching {
+                    ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                        .setData(android.net.Uri.parse("package:" + ctx.packageName))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
+        }
+
         Title("مواقيت الصلاة")
         Text("اضغط على الصلاة لتفعيل أذانها أو إيقافه", Modifier.fillMaxWidth(), color = AppTheme.colors.textMuted,
             fontSize = 11.sp, textAlign = TextAlign.Center)
