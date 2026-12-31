@@ -64,6 +64,7 @@ internal fun QuranHome(
     var query by rememberSaveable { mutableStateOf("") }
     var ask by remember { mutableStateOf("") }          // "ayah" أو "page"
     var reciterMenu by remember { mutableStateOf(false) }
+    var bukhari by rememberSaveable { mutableStateOf(false) }
     val names = remember(all) { all.map { it.name } }
     val hits by produceState<List<Hit>>(emptyList(), query, all) {
         value = emptyList()
@@ -150,6 +151,13 @@ internal fun QuranHome(
                 }
             } else {
                 item {
+                    HomeBox(Modifier.fillMaxWidth(), onClick = { bukhari = true }) {
+                        Text("صحيح البخاري", Modifier.weight(1f).padding(horizontal = 14.dp), color = MushafText,
+                            fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        GlyphIcon(Glyph.NEXT, MushafText, 16)
+                    }
+                }
+                item {
                     Row(Modifier.fillMaxWidth()) {
                         for (t in HomeTab.values()) Column(Modifier.weight(1f).clickable { tab = t },
                             horizontalAlignment = Alignment.CenterHorizontally) {
@@ -226,6 +234,7 @@ internal fun QuranHome(
         }
     }
 
+    if (bukhari) BukhariDialog { bukhari = false }
     if (ask.isNotEmpty()) GoToDialog(ask == "page", all, onDismiss = { ask = "" }) { s, a -> ask = ""; onOpen(s, a) }
 }
 

@@ -252,8 +252,121 @@ object PrayerCalc {
     /** انخفاض الأفق (درجات) الذي يطابق جداول وزارة الأوقاف للشروق والمغرب. */
     private const val MOROCCO_HORIZON = 1.7
 
-    /** مدن عُويرت على بيانات رسمية خاصة بها (وجدة: جدول رجب 1448). */
-    private val CITY_HORIZON = mapOf("oujda" to 2.0)
+    /**
+     * زاوية الأفق لكل مدينة (الشروق، المغرب)، معايرة على ملف وزارة الأوقاف لدجنبر 2026.
+     * يجب التحقق منها على أشهر أخرى من السنة.
+     */
+    private val CITY_HORIZON: Map<String, Pair<Double, Double>> = mapOf(
+        "rabat" to (1.4 to 1.6),
+        "khemisset" to (1.75 to 1.9),
+        "tiflet" to (1.75 to 1.9),
+        "rommani" to (1.85 to 1.85),
+        "bouznika" to (1.4 to 1.55),
+        "kenitra" to (1.5 to 1.7),
+        "sidi-kacem" to (1.75 to 1.9),
+        "sidi-yahya-el-gharb" to (1.5 to 1.7),
+        "sidi-slimane" to (1.35 to 1.6),
+        "souk-el-arbaa" to (1.3 to 1.95),
+        "tanger" to (1.65 to 1.75),
+        "tetouan" to (1.8 to 1.9),
+        "larache" to (1.4 to 1.55),
+        "assilah" to (1.4 to 1.6),
+        "chefchaouen" to (2.15 to 2.25),
+        "martil" to (1.35 to 1.55),
+        "m-diq" to (1.35 to 1.55),
+        "ksar-el-kebir" to (1.45 to 1.65),
+        "al-hoceima" to (1.5 to 1.65),
+        "fnideq" to (1.55 to 1.75),
+        "ouezzane" to (1.9 to 2.05),
+        "oujda" to (1.9 to 2.05),
+        "berkane" to (1.5 to 1.7),
+        "figuig" to (2.05 to 2.15),
+        "bouarfa" to (2.0 to 2.15),
+        "guercif" to (1.7 to 1.85),
+        "jerada" to (2.1 to 2.2),
+        "taourirt" to (2.1 to 2.15),
+        "nador" to (1.5 to 1.7),
+        "beni-ansar" to (1.55 to 1.7),
+        "saidia" to (1.3 to 1.55),
+        "ahfir" to (1.6 to 1.75),
+        "zaio" to (1.85 to 1.95),
+        "driouch" to (1.85 to 2.0),
+        "casablanca" to (1.45 to 1.75),
+        "mohammedia" to (1.35 to 1.6),
+        "benslimane" to (1.6 to 1.8),
+        "settat" to (1.7 to 1.9),
+        "el-gara" to (1.85 to 1.75),
+        "ben-ahmed" to (1.9 to 2.0),
+        "berrechid" to (1.6 to 1.75),
+        "el-jadida" to (1.35 to 1.55),
+        "azemmour" to (1.45 to 1.65),
+        "sidi-bennour" to (1.5 to 1.65),
+        "khenifra" to (2.05 to 2.2),
+        "beni-mellal" to (2.2 to 2.3),
+        "azilal" to (2.4 to 2.45),
+        "fquih-ben-salah" to (1.75 to 1.95),
+        "demnate" to (2.35 to 2.45),
+        "kasba-tadla" to (1.8 to 1.95),
+        "khouribga" to (1.95 to 2.1),
+        "oued-zem" to (2.0 to 2.15),
+        "fes" to (1.7 to 1.85),
+        "sefrou" to (2.05 to 2.2),
+        "moulay-yacoub" to (1.7 to 1.85),
+        "boulemane" to (2.65 to 2.65),
+        "missour" to (2.0 to 2.15),
+        "imouzzer-kandar" to (2.3 to 2.4),
+        "taza" to (2.0 to 2.15),
+        "taounate" to (1.95 to 2.1),
+        "meknes" to (1.85 to 2.0),
+        "ifrane" to (2.3 to 2.35),
+        "el-hajeb" to (2.15 to 2.25),
+        "azrou" to (2.25 to 2.35),
+        "marrakech" to (1.8 to 2.05),
+        "kelaat-sraghna" to (1.8 to 1.95),
+        "essaouira" to (1.4 to 1.65),
+        "chichaoua" to (1.8 to 1.95),
+        "ben-guerir" to (1.8 to 2.0),
+        "tamanar" to (1.7 to 2.0),
+        "safi" to (1.45 to 1.65),
+        "youssoufia" to (1.75 to 1.9),
+        "agadir" to (1.65 to 1.8),
+        "taroudant" to (1.7 to 1.75),
+        "tiznit" to (1.65 to 1.8),
+        "tafraoute" to (2.35 to 2.4),
+        "tata" to (1.9 to 2.05),
+        "akka" to (2.3 to 2.4),
+        "biougra-chtouka-ait-baha" to (1.45 to 1.65),
+        "oulad-teima" to (1.6 to 1.8),
+        "errachidia" to (2.05 to 2.2),
+        "rissani" to (2.1 to 2.2),
+        "erfoud" to (2.1 to 2.2),
+        "goulmima" to (2.1 to 2.15),
+        "tinejdad" to (2.1 to 2.2),
+        "rich" to (2.25 to 2.25),
+        "midelt" to (2.35 to 2.4),
+        "zagora" to (2.0 to 2.15),
+        "ouarzazate" to (2.15 to 2.3),
+        "tinghir" to (2.35 to 2.35),
+        "kelaat-m-gouna" to (2.3 to 2.4),
+        "agdz" to (2.3 to 2.4),
+        "boumalne-dades" to (2.35 to 2.4),
+        "sidi-ifni" to (1.65 to 1.85),
+        "guelmim" to (1.9 to 2.05),
+        "assa" to (1.65 to 1.85),
+        "zag" to (1.55 to 2.05),
+        "tan-tan" to (1.65 to 1.8),
+        "bouizakarne" to (1.85 to 2.0),
+        "laayoune" to (1.35 to 1.65),
+        "smara" to (1.6 to 1.8),
+        "boujdour" to (1.35 to 1.65),
+        "tarfaya" to (1.4 to 1.6),
+        "dakhla" to (1.45 to 1.7),
+        "lagouira" to (1.4 to 1.75),
+        "aousserd" to (1.65 to 1.8),
+        "bir-gandouz" to (1.65 to 1.8),
+        "imintanoute" to (2.05 to 2.15),
+        "ait-ourir" to (1.95 to 2.05)
+    )
 
     /** المدينة التي تُستعمل بياناتها: المختارة، أو أقرب مدينة لموقع GPS إن كان داخلها. */
     internal fun dataCityId(city: PrayerCity): String? {
@@ -313,7 +426,9 @@ object PrayerCalc {
         val jd = julian(date.year, date.monthValue, date.dayOfMonth) - city.lng / 360.0
         val method = city.method
         val byHorizon = morocco && method == PrayerMethod.MOROCCO
-        val horizon = if (byHorizon) CITY_HORIZON[dataId] ?: MOROCCO_HORIZON else 0.833
+        val fitted = if (byHorizon) CITY_HORIZON[dataId] else null
+        val riseHorizon = if (byHorizon) fitted?.first ?: MOROCCO_HORIZON else 0.833
+        val setHorizon = if (byHorizon) fitted?.second ?: MOROCCO_HORIZON else 0.833
 
         fun midDay(t: Double): Double = fix(12.0 - sunPosition(jd + t).second, 24.0)
 
@@ -337,10 +452,10 @@ object PrayerCalc {
         var r = DoubleArray(6)
         repeat(2) {
             val fajr = angleTime(method.fajrAngle, t[0], true)
-            val sunrise = angleTime(horizon, t[1], true)
+            val sunrise = angleTime(riseHorizon, t[1], true)
             val dhuhr = midDay(t[2])
             val asr = asrTime(t[3])
-            val maghrib = angleTime(horizon, t[4], false)
+            val maghrib = angleTime(setHorizon, t[4], false)
             val isha = if (method.ishaMinutes > 0) maghrib + method.ishaMinutes / 60.0
             else angleTime(method.ishaAngle, t[5], false)
             r = doubleArrayOf(fajr, sunrise, dhuhr, asr, maghrib, isha)
@@ -362,6 +477,15 @@ object PrayerCalc {
         val times = r.map { h ->
             val minutes = Math.round((h + offset) * 60.0)
             start.plusMinutes(minutes).atZone(zone)
+        }
+        // الجدول السنوي المدمج، ويُرفض السطر إن ابتعد عن الحساب بأكثر من 5 دقائق
+        val annual = if (useOfficial) dataId?.let { AnnualData.times(it, date) } else null
+        if (annual != null) {
+            val table = annual.map { date.atTime(it).atZone(zone) }
+            val sane = table.indices.all {
+                abs(java.time.Duration.between(table[it], times[it]).toMinutes()) <= 5
+            }
+            if (sane) return PrayerDay(date, table)
         }
         return PrayerDay(date, times)
     }
