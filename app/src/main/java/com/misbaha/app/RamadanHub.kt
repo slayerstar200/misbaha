@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.NightlightRound
@@ -41,20 +43,32 @@ import java.time.LocalDate
 
 private val RamadanGoals = listOf("ورد القرآن", "أذكار الصباح والمساء", "الصدقة", "قيام الليل", "الصلاة على النبي ﷺ")
 
+/** سنة رمضان المعروضة: الحالي أو القادم، ويبقى المنتهي ظاهراً طوال شوال. */
+internal fun ramadanSeason(hijriMonth: Int, hijriYear: Int): Int =
+    if (hijriMonth <= 10) hijriYear else hijriYear + 1
+
 /** مساحة رمضانية محلية: لا تحتاج إلى حساب أو اتصال بالإنترنت. */
 @Composable
 internal fun RamadanHub(onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("ramadan_hub", Context.MODE_PRIVATE) }
     val today = LocalDate.now().toString()
+    val season = remember(today) {
+        MoroccoHijri.from(LocalDate.now()).let { ramadanSeason(it.month, it.year) }
+    }
+    // البيانات القديمة (دون سنة) تبقى بمفاتيحها وتُنسب إلى أول سنة؛ ولكل سنة بعدها بادئة خاصة
+    val prefix = remember(season) {
+        if (!prefs.contains("legacy_season")) prefs.edit().putInt("legacy_season", season).apply()
+        if (prefs.getInt("legacy_season", season) == season) "" else "$season-"
+    }
     var completed by remember(today) {
         mutableStateOf(RamadanGoals.indices.filter { prefs.getBoolean("$today-goal-$it", false) }.toSet())
     }
-    var juz by remember { mutableIntStateOf(prefs.getInt("khatma_juz", 0).coerceIn(0, 30)) }
-    var fastingDays by remember {
-        mutableStateOf((1..30).filter { prefs.getBoolean("fast-$it", false) }.toSet())
+    var juz by remember(prefix) { mutableIntStateOf(prefs.getInt("${prefix}khatma_juz", 0).coerceIn(0, 30)) }
+    var fastingDays by remember(prefix) {
+        mutableStateOf((1..30).filter { prefs.getBoolean("${prefix}fast-$it", false) }.toSet())
     }
-    var charity by remember { mutableIntStateOf(prefs.getInt("charity_total", 0).coerceAtLeast(0)) }
+    var charity by remember(prefix) { mutableIntStateOf(prefs.getInt("${prefix}charity_total", 0).coerceAtLeast(0)) }
     var qiyam by remember { mutableStateOf(prefs.getBoolean("qiyam-$today", false)) }
 
     Column(
@@ -62,7 +76,7 @@ internal fun RamadanHub(onBack: () -> Unit) {
             .verticalScroll(rememberScrollState()).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        PageHeader("برنامج رمضان", onBack = onBack, subtitle = "خطّة بسيطة لمتابعة عباداتك وإنجازاتك طوال الشهر.")
+        PageHeader("برنامج رمضان $season", onBack = onBack, subtitle = "خطّة بسيطة لمتابعة عباداتك وإنجازاتك طوال الشهر.")
 
         NightCard(Modifier.fillMaxWidth()) {
             Text("رمضان شهر القرآن والإحسان", color = AppTheme.colors.accent, fontSize = 20.sp,
@@ -110,10 +124,10 @@ internal fun RamadanHub(onBack: () -> Unit) {
             GoldProgressBar(progress = juz / 30f, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), barHeight = 7.dp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 AppChip("− جزء", Modifier.weight(1f), enabled = juz > 0) {
-                    juz = (juz - 1).coerceAtLeast(0); prefs.edit().putInt("khatma_juz", juz).apply()
+                    juz = (juz - 1).coerceAtLeast(0); prefs.edit().putInt("${prefix}khatma_juz", juz).apply()
                 }
                 AppChip("+ جزء", Modifier.weight(1f), enabled = juz < 30) {
-                    juz = (juz + 1).coerceAtMost(30); prefs.edit().putInt("khatma_juz", juz).apply()
+                    juz = (juz + 1).coerceAtMost(30); prefs.edit().putInt("${prefix}khatma_juz", juz).apply()
                 }
             }
             Text("سجّل الجزء بعد إتمام قراءته. يمكنك تعديل العدد في أي وقت.", color = AppTheme.colors.textMuted, fontSize = 11.sp,
@@ -135,7 +149,7 @@ internal fun RamadanHub(onBack: () -> Unit) {
                                 .border(1.dp, AppTheme.colors.border, CircleShape)
                                 .clickable {
                                     fastingDays = if (checked) fastingDays - day else fastingDays + day
-                                    prefs.edit().putBoolean("fast-$day", day in fastingDays).apply()
+                                    prefs.edit().putBoolean("${prefix}fast-$day", day in fastingDays).apply()
                                 }.padding(vertical = 9.dp)
                         )
                     }
@@ -163,12 +177,12 @@ internal fun RamadanHub(onBack: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 listOf(5, 10, 20).forEach { amount ->
                     AppChip("+$amount دراهم", Modifier.weight(1f)) {
-                        charity += amount; prefs.edit().putInt("charity_total", charity).apply()
+                        charity += amount; prefs.edit().putInt("${prefix}charity_total", charity).apply()
                     }
                 }
             }
             AppChip("إعادة ضبط المجموع", Modifier.fillMaxWidth(), enabled = charity > 0) {
-                charity = 0; prefs.edit().putInt("charity_total", 0).apply()
+                charity = 0; prefs.edit().putInt("${prefix}charity_total", 0).apply()
             }
         }
 
