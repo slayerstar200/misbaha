@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.LaunchedEffect
@@ -203,6 +205,49 @@ internal fun AdhanPage() {
             }
         }
 
+        Title("خيارات متقدمة")
+        Glass {
+            OptionRow("اهتزاز مصاحب للأذان", "يهتز الهاتف ما دام الأذان يعمل.", cfg.vibrateWithAdhan) {
+                update(cfg.copy(vibrateWithAdhan = it))
+            }
+            OptionRow("إيقاف الأذان عند قلب الهاتف", "اقلب الهاتف على وجهه لإيقاف الصوت. قد لا يعمل في بعض الأجهزة والشاشة مطفأة.", cfg.stopOnFlip) {
+                update(cfg.copy(stopOnFlip = it))
+            }
+            OptionRow("تشغيل الشاشة أثناء الأذان", "تضيء الشاشة دون فتح القفل. قد تمنعه بعض الأجهزة.", cfg.screenOn) {
+                update(cfg.copy(screenOn = it))
+            }
+            OptionRow("الإشعار المستمر", "يعرض الصلاة القادمة والوقت المتبقي في مركز الإشعارات.", cfg.persistent) { on ->
+                update(cfg.copy(persistent = on))
+                if (on && needsNotifRequest(ctx) && Build.VERSION.SDK_INT >= 33) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            Text("التحويل إلى الصامت بعد الأذان", color = AppTheme.colors.text, fontWeight = FontWeight.Bold)
+            Text("يبدأ بعد 5 دقائق من وقت الصلاة ثم يعود الصوت تلقائياً.", color = AppTheme.colors.textMuted, fontSize = 11.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (m in listOf(0, 10, 20, 30)) AppChip(if (m == 0) "متوقف" else "$m د", Modifier.weight(1f), on = cfg.silentMinutes == m) {
+                    update(cfg.copy(silentMinutes = m))
+                }
+            }
+            val policyOk = remember(resume) {
+                (ctx.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager)
+                    .isNotificationPolicyAccessGranted
+            }
+            if (cfg.silentMinutes > 0 && !policyOk) {
+                Text("بدون إذن «عدم الإزعاج» يتحول الهاتف إلى الاهتزاز بدل الصامت.", color = AppTheme.colors.accent, fontSize = 12.sp)
+                GoldButton("السماح بالوضع الصامت") {
+                    runCatching {
+                        ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                }
+            }
+            var level by remember { mutableFloatStateOf(cfg.volume.toFloat()) }
+            Text("مستوى صوت الأذان: ${level.roundToInt()}%", color = AppTheme.colors.text, fontWeight = FontWeight.Bold)
+            Text("نسبة من صوت المنبّه في الهاتف.", color = AppTheme.colors.textMuted, fontSize = 11.sp)
+            Slider(level, { level = it }, valueRange = 10f..100f,
+                onValueChangeFinished = { update(cfg.copy(volume = level.roundToInt())) },
+                colors = SliderDefaults.colors(thumbColor = AppTheme.colors.accent, activeTrackColor = AppTheme.colors.accent))
+        }
+
         Title("إعدادات الأذان")
         Glass {
             Text("♫ نوع الأذان", color = AppTheme.colors.accent, fontWeight = FontWeight.Bold)
@@ -239,6 +284,16 @@ internal fun AdhanPage() {
 
 @Composable
 private fun Glass(glow: Boolean = false, content: @Composable ColumnScope.() -> Unit) = AdjustCard(glow, content)
+
+@Composable
+private fun OptionRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) =
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = AppTheme.colors.text, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = AppTheme.colors.textMuted, fontSize = 11.sp)
+        }
+        GoldSwitch(checked, onChange)
+    }
 
 @Composable
 private fun Title(text: String) = Text("◆  $text  ◆", Modifier.fillMaxWidth(), color = AppTheme.colors.accent,

@@ -17,6 +17,7 @@ class AdhanReceiver : BroadcastReceiver() {
             store.lastFired = at                                                  // منع التكرار
             // إشعار دخول الوقت مستقل عن طريقة التنبيه المختارة لكل صلاة.
             AdhanService.showPrayerAlert(context, slot)
+            AdhanSilencer.schedule(context, at, cfg.silentMinutes)
             when (cfg.prayerModes.getOrElse(slot) { PrayerAlertMode.SOUND }) {
                 PrayerAlertMode.SOUND -> AdhanService.start(context, slot, cfg.mode, cfg.playInSilentMode)
                 PrayerAlertMode.VIBRATE -> AdhanService.vibrate(context)

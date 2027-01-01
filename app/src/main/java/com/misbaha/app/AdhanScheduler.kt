@@ -54,8 +54,10 @@ object AdhanScheduler {
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         pending(ctx, 0, 0, PendingIntent.FLAG_NO_CREATE)?.let { am.cancel(it); it.cancel() }
         val cfg = AdhanStore(ctx).load()
+        PrayerNotification.refresh(ctx)
+        AdhanSilencer.recover(ctx)
         if (!cfg.enabled || cfg.prayers.none { it }) {
-            AdhanWatchJob.cancel(ctx)
+            if (cfg.persistent) AdhanWatchJob.schedule(ctx) else AdhanWatchJob.cancel(ctx)
             return
         }
         AdhanWatchJob.schedule(ctx)

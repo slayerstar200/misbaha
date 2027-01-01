@@ -15,6 +15,10 @@ import android.content.IntentFilter
 import android.media.VolumeProvider
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.media.AudioAttributes
@@ -39,6 +43,57 @@ class AdhanService : Service() {
     private var session: MediaSession? = null
     private var volumeWatcher: BroadcastReceiver? = null
     private var silenced = false
+    private var vibrator: android.os.Vibrator? = null
+    private var flipListener: SensorEventListener? = null
+    private var screenLock: android.os.PowerManager.WakeLock? = null
+
+    /** يضيء الشاشة دون فتح القفل. بعض الأجهزة تمنع ذلك. */
+    @Suppress("DEPRECATION")
+    private fun wakeScreen() {
+        val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        if (pm.isInteractive) return
+        screenLock = pm.newWakeLock(
+            android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK or android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP,
+            "ridwan:adhan"
+        ).apply { acquire(30_000L) }
+    }
+
+    /** اهتزاز متكرر يُلغى مع الصوت. */
+    @Suppress("DEPRECATION")
+    private fun startVibration() {
+        val v = getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
+        if (!v.hasVibrator()) return
+        val pattern = longArrayOf(0, 600, 1400)
+        val alarm = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
+        if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createWaveform(pattern, 0), alarm)
+        else v.vibrate(pattern, 0, alarm)
+        vibrator = v
+    }
+
+    /** يوقف الأذان حين يُقلب الهاتف على وجهه (لا إن كان مقلوباً من البداية). */
+    private fun watchFlip() {
+        val sm = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val sensor = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+        val listener = object : SensorEventListener {
+            private var wasUp = false
+            override fun onSensorChanged(event: SensorEvent) {
+                val z = event.values[2]
+                if (z > 0f) wasUp = true
+                else if (wasUp && z < -8.5f) silence()
+            }
+            override fun onAccuracyChanged(s: Sensor?, accuracy: Int) {}
+        }
+        sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+        flipListener = listener
+    }
+
+    private fun stopExtras() {
+        vibrator?.cancel(); vibrator = null
+        flipListener?.let { (getSystemService(Context.SENSOR_SERVICE) as SensorManager).unregisterListener(it) }
+        flipListener = null
+        screenLock?.let { if (it.isHeld) it.release() }
+        screenLock = null
+    }
     private val finishAfterKey = Runnable { stopSelf() }
 
     /**
@@ -91,6 +146,7 @@ class AdhanService : Service() {
         if (!silenced) {
             silenced = true
             playing = false
+            stopExtras()
             handler.removeCallbacksAndMessages(null)
             runCatching { player?.stop() }
             player?.release(); player = null
@@ -138,9 +194,12 @@ class AdhanService : Service() {
         }
         val uri: Uri = if (mode == AdhanMode.FULL) Uri.parse("android.resource://$packageName/${R.raw.adhan}")
         else RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        val cfg = AdhanStore(this).load()
+        val level = cfg.volume / 100f
         try {
             player = MediaPlayer().apply {
                 setAudioAttributes(attrs)
+                setVolume(level, level)
                 setWakeMode(this@AdhanService, android.os.PowerManager.PARTIAL_WAKE_LOCK)
                 setDataSource(this@AdhanService, uri)
                 setOnPreparedListener { it.start() }
@@ -149,11 +208,15 @@ class AdhanService : Service() {
                 prepareAsync()
             }
             captureVolumeKeys()
+            if (cfg.vibrateWithAdhan) startVibration()
+            if (cfg.stopOnFlip) watchFlip()
+            if (cfg.screenOn) wakeScreen()
             handler.postDelayed({ stopSelf() }, 4 * 60_000L)   // أمان: لا يتجاوز 4 دقائق
         } catch (_: Exception) { stopSelf() }
     }
 
     private fun release() {
+        stopExtras()
         handler.removeCallbacksAndMessages(null)
         volumeWatcher?.let { runCatching { unregisterReceiver(it) } }
         volumeWatcher = null

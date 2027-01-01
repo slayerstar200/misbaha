@@ -16,7 +16,19 @@ data class AdhanConfig(
     /** إعداد مستقل للفجر والظهر والعصر والمغرب والعشاء. */
     val prayerModes: List<PrayerAlertMode> = List(5) { PrayerAlertMode.SOUND },
     /** يسمح بصوت الأذان عند وضع الهاتف على الصامت (مع احترام مستوى صوت المنبه). */
-    val playInSilentMode: Boolean = false
+    val playInSilentMode: Boolean = false,
+    /** اهتزاز متكرر ما دام الأذان يعمل. */
+    val vibrateWithAdhan: Boolean = false,
+    /** إيقاف الأذان عند قلب الهاتف على وجهه. */
+    val stopOnFlip: Boolean = false,
+    /** نسبة من مستوى صوت المنبّه (10 إلى 100). */
+    val volume: Int = 100,
+    /** إشعار دائم بالصلاة القادمة. */
+    val persistent: Boolean = false,
+    /** دقائق الصمت بعد الأذان (0 = متوقف). */
+    val silentMinutes: Int = 0,
+    /** إضاءة الشاشة عند بدء الأذان. */
+    val screenOn: Boolean = false
 )
 
 /** تخزين محلي فقط (SharedPreferences)، بلا أي اتصال بالإنترنت. */
@@ -30,7 +42,13 @@ class AdhanStore(context: Context) {
         prayerModes = List(5) { i -> runCatching {
             PrayerAlertMode.valueOf(sp.getString("prayer_mode_$i", "SOUND")!!)
         }.getOrDefault(PrayerAlertMode.SOUND) },
-        playInSilentMode = sp.getBoolean("play_in_silent_mode", false)
+        playInSilentMode = sp.getBoolean("play_in_silent_mode", false),
+        vibrateWithAdhan = sp.getBoolean("vibrate_with_adhan", false),
+        stopOnFlip = sp.getBoolean("stop_on_flip", false),
+        volume = sp.getInt("volume", 100).coerceIn(10, 100),
+        persistent = sp.getBoolean("persistent", false),
+        silentMinutes = sp.getInt("silent_minutes", 0),
+        screenOn = sp.getBoolean("screen_on", false)
     )
 
     fun save(c: AdhanConfig) {
@@ -38,6 +56,12 @@ class AdhanStore(context: Context) {
         c.prayers.forEachIndexed { i, v -> e.putBoolean("p$i", v) }
         c.prayerModes.forEachIndexed { i, v -> e.putString("prayer_mode_$i", v.name) }
         e.putBoolean("play_in_silent_mode", c.playInSilentMode)
+        e.putBoolean("vibrate_with_adhan", c.vibrateWithAdhan)
+        e.putBoolean("stop_on_flip", c.stopOnFlip)
+        e.putInt("volume", c.volume)
+        e.putBoolean("persistent", c.persistent)
+        e.putInt("silent_minutes", c.silentMinutes)
+        e.putBoolean("screen_on", c.screenOn)
         e.apply()
     }
 
