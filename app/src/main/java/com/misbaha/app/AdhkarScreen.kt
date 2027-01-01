@@ -72,6 +72,7 @@ import kotlin.math.sin
 
 private const val FAV = "__favorites"
 private const val FASTING = "__fasting"
+private const val RAMADAN = "__ramadan"
 
 private data class Cat(val id: String, val title: String, val subtitle: String)
 
@@ -124,6 +125,8 @@ fun AdhkarScreen(state: AppState, vm: MisbahaViewModel) {
             AdhkarHome(state) { open = it }
         } else if (group == FASTING) {
             FastingGuide(state.settings.hijriAdjust) { open = null }
+        } else if (group == RAMADAN) {
+            RamadanHub { open = null }
         } else {
             AdhkarCategory(state, vm, group) { open = null }
         }
@@ -141,6 +144,7 @@ private fun AdhkarHome(state: AppState, onOpen: (String) -> Unit) {
         item {
             PageHeader("الأذكار", subtitle = "تسبيحاتك اليوم: ${num(today)}")
         }
+        item { NightRow(Icons.Default.DateRange, "برنامج رمضان", "ختمة القرآن، متابعة الصيام، الأهداف والصدقة") { onOpen(RAMADAN) } }
         item { NightRow(Icons.Default.DateRange, "دليل الصيام", "الأركان والأحكام وأدوات الصيام") { onOpen(FASTING) } }
         item {
             NightRow(Icons.Default.Favorite, "المفضلة",

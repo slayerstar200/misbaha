@@ -338,7 +338,7 @@ fun PrayerTimesScreen(hijriAdjust: Int) {
                         }
                     }
 
-                    if (hMonth == 9) PtRamadanCard(selectedDay, hijri.official, use24h)
+                    if (hMonth == 9) PtRamadanCard(selectedDay, hijri.official, use24h, if (isToday) now else null)
 
                 }
             }
@@ -366,13 +366,24 @@ private fun PtChip(text: String, onClick: () -> Unit, modifier: Modifier = Modif
 
 /** وضع رمضان: يظهر تلقائياً حين يكون اليوم المعروض من رمضان. */
 @Composable
-private fun PtRamadanCard(day: PrayerDay, hijriOfficial: Boolean, use24h: Boolean) {
+private fun PtRamadanCard(day: PrayerDay, hijriOfficial: Boolean, use24h: Boolean, now: ZonedDateTime?) {
     val times = RamadanTimes(day)
     PremiumCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("رمضان", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = PtPrimary)
             Text("الإمساك (الفجر): " + Fmt.time(times.imsak.hour, times.imsak.minute, use24h), fontSize = 16.sp, color = PtText)
             Text("الإفطار (المغرب): " + Fmt.time(times.iftar.hour, times.iftar.minute, use24h), fontSize = 16.sp, color = PtText)
+            if (now != null) {
+                val fajrSeconds = java.time.Duration.between(now, times.imsak).seconds
+                val iftarSeconds = java.time.Duration.between(now, times.iftar).seconds
+                val countdown = when {
+                    fajrSeconds > 0 -> "باقي على الإمساك ${PrayerClock.hms(fajrSeconds)}"
+                    iftarSeconds > 0 -> "باقي على الإفطار ${PrayerClock.hms(iftarSeconds)}"
+                    else -> "حان وقت الإفطار"
+                }
+                Text(countdown, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PtPrimary,
+                    modifier = Modifier.padding(top = 5.dp))
+            }
             if (!day.official) Text("أوقات غير رسمية", fontSize = 12.sp, color = PtGray)
             if (!hijriOfficial) Text("تاريخ رمضان تقديري إلى حين إعلان الوزارة", fontSize = 12.sp, color = PtGray)
         }
