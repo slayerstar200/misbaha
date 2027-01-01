@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -53,8 +54,9 @@ private val TOOLS_KEY = booleanPreferencesKey("tools")
 /** آية واحدة: الضغط المطوّل يفتح نافذة معلوماتها. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AyahText(text: String, on: Boolean, font: FontFamily, size: Int, align: TextAlign, onLong: () -> Unit) {
-    Text(text, Modifier.ayahHighlight(on).combinedClickable(onClick = {}, onLongClick = onLong),
+private fun AyahText(text: String, on: Boolean, font: FontFamily, size: Int, align: TextAlign,
+                     onTap: () -> Unit, onLong: () -> Unit) {
+    Text(text, Modifier.ayahHighlight(on).combinedClickable(onClick = onTap, onLongClick = onLong),
         color = MushafText, fontFamily = font, fontSize = size.sp, lineHeight = (size * 2).sp, textAlign = align)
 }
 
@@ -92,6 +94,7 @@ private fun Mushaf() {
     var browse by rememberSaveable { mutableStateOf(false) }     // تصفّح السورة كاملة أثناء التلاوة
     var heard by rememberSaveable { mutableIntStateOf(QuranPlayer.sura) }
     var downloads by rememberSaveable { mutableStateOf(false) }
+    var chrome by rememberSaveable { mutableStateOf(false) }     // الأدوات ظاهرة فوق القراءة؟
     var sheet by rememberSaveable { mutableIntStateOf(-1) }      // آية النافذة (من 0)
     var tafsir by remember { mutableStateOf(Tafsir.values().firstOrNull { it.name == prefs.getString("tafsir", "") } ?: Tafsir.KATHIR) }
     var bookmarks by remember(mushaf) { mutableStateOf(prefs.getStringSet("marks$keySuffix", emptySet())!!.toSet()) }
@@ -99,6 +102,7 @@ private fun Mushaf() {
     var juzMenu by remember { mutableStateOf(false) }
     var jump by remember { mutableIntStateOf(-1) }              // انتقال إلى علامة
     var autoScroll by remember { mutableStateOf(false) }
+    var pageMode by remember { mutableStateOf(prefs.getBoolean("page_mode", true)) }
     val tall = LocalConfiguration.current.screenHeightDp >= 700
     // حالة الأدوات في DataStore: مخفية ما لم يُظهرها المستخدم
     val scope = rememberCoroutineScope()
@@ -134,6 +138,7 @@ private fun Mushaf() {
     }
 
     fun openDivision(startSura: Int, startAyah: Int, endSura: Int, endAyah: Int, title: String) {
+        if (pageMode) { sheet = -1; openAt(startSura, startAyah); return }
         startAt = startAyah
         open = startSura
         divisionEndSura = endSura
@@ -176,6 +181,14 @@ private fun Mushaf() {
     }
 
     BackHandler { open = 0 }
+    ReaderMode.Effect(!chrome)
+    fun toggleChrome() { chrome = !chrome }
+    LaunchedEffect(Unit) {
+        if (!prefs.getBoolean("tap_hint", false)) {
+            Toast.makeText(ctx, "اضغط على الشاشة لإظهار الأدوات أو إخفائها", Toast.LENGTH_LONG).show()
+            prefs.edit().putBoolean("tap_hint", true).apply()
+        }
+    }
     // العنصر 0 هو الترويسة، ثم الآيات
     val list = remember(sura.no, mushaf) { LazyListState(if (startAt == 0) 0 else startAt + 1) }
     LaunchedEffect(list) {
@@ -189,7 +202,7 @@ private fun Mushaf() {
     // وضع الآية الواحدة يشمل الاستعاذة والبسملة أيضاً، حتى لا تظهر السورة كاملة ثم تختفي
     val reciting = tracking && active && !QuranPlayer.error && timings != null &&
         timings.matches(sura.no, sura.ayat.size, QuranPlayer.duration)
-    val single = reciting && !browse
+    val single = reciting && !browse && !pageMode
     // قائمة مستقلة لكل آية متلوّة، فيبقى موضع القراءة في السورة كما هو
     val singleList = remember(sura.no, recited) { LazyListState() }
     var lastHeard by remember(sura.no, mushaf) { mutableIntStateOf(-1) }
@@ -218,7 +231,7 @@ private fun Mushaf() {
     LaunchedEffect(jump, list) { if (jump >= 0) { list.scrollToItem(jump + 1); jump = -1 } }
 
     fun soon() = Toast.makeText(ctx, "غير متوفر بعد: لم يُضف مصدر موثوق له", Toast.LENGTH_SHORT).show()
-    fun leave() { autoScroll = false; startAt = (list.firstVisibleItemIndex - 1).coerceAtLeast(0); downloads = true }
+    fun leave() { autoScroll = false; if (!pageMode) startAt = (list.firstVisibleItemIndex - 1).coerceAtLeast(0); downloads = true }
     fun resize(d: Int) { size = (size + d).coerceIn(18, 44); prefs.edit().putInt("size", size).apply() }
     fun mark(i: Int) {
         val id = "${sura.no}:$i"
@@ -226,12 +239,14 @@ private fun Mushaf() {
         prefs.edit().putStringSet("marks$keySuffix", bookmarks).apply()
     }
     // الآية المقصودة بأزرار التفسير: المتلوّة، وإلا أول آية ظاهرة
-    fun current() = if (recited >= 0) recited else (list.firstVisibleItemIndex - 1).coerceIn(0, sura.ayat.size - 1)
+    fun current() = if (recited >= 0) recited
+        else (if (pageMode) startAt else list.firstVisibleItemIndex - 1).coerceIn(0, sura.ayat.size - 1)
     fun openTafsir(t: Tafsir, i: Int) { tafsir = t; prefs.edit().putString("tafsir", t.name).apply(); sheet = i }
     fun play() { following = true; browse = false; autoScroll = false; QuranPlayer.play(ctx, sura.no, names) }
 
     Column(Modifier.fillMaxSize()) {
         // من اليمين: رجوع، المحتوى، العنوان، إخفاء الأدوات
+        if (chrome) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.clickable { open = 0 }.padding(8.dp)) { GlyphIcon(Glyph.BACK, MushafText, 24) }
             Box(Modifier.clickable { leave() }.padding(8.dp)) { GlyphIcon(Glyph.DOWNLOAD, Gold, 24) }
@@ -273,6 +288,12 @@ private fun Mushaf() {
                     Modifier.weight(1f), color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center, maxLines = 1)
                 FlowerMark(26)
+            }
+            MushafChip(if (pageMode) "▤ عرض الصفحات (اضغط لعرض الآيات)" else "☰ عرض الآيات (اضغط لعرض الصفحات)",
+                Modifier.fillMaxWidth()) {
+                val first = current()
+                pageMode = !pageMode; prefs.edit().putBoolean("page_mode", pageMode).apply()
+                autoScroll = false; startAt = first; jump = first
             }
             Text("يمكنك الضغط مطولاً على أي آية لعرض التفسير", Modifier.fillMaxWidth(), color = MushafMuted,
                 fontSize = 11.sp, textAlign = TextAlign.Center)
@@ -334,14 +355,28 @@ private fun Mushaf() {
                 }
             }
         }
-        if (reciting) MushafChip(if (browse) "◎ عرض الآية المتلوّة فقط" else "☰ تصفّح السورة كاملة",
+        if (reciting && !pageMode) MushafChip(if (browse) "◎ عرض الآية المتلوّة فقط" else "☰ تصفّح السورة كاملة",
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)) { browse = !browse; following = true }
 
         if (reciting && !single && !following) MushafChip("↩ العودة إلى الآية التي تُتلى",
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp)) { following = true; autoScroll = false }
         }
+        }
 
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(bottom = inset + 6.dp).mushafFrame().padding(horizontal = 20.dp, vertical = 16.dp),
+        if (pageMode) MushafPages(
+            all, sura.no, startAt.coerceIn(0, sura.ayat.size - 1), font, recited, following,
+            onTap = { toggleChrome() },
+            onPage = { s, x ->
+                startAt = x; open = s; jump = -1
+                prefs.edit().putInt("sura$keySuffix", s).putInt("aya$keySuffix", x)
+                    .putLong("readAt", System.currentTimeMillis()).apply()
+            },
+            onLong = { s, x -> startAt = x; open = s; sheet = x },
+            onDrag = { following = false },
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(bottom = inset))
+        else LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(bottom = inset + 6.dp).mushafFrame()
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { toggleChrome() }
+            .padding(horizontal = 20.dp, vertical = 16.dp),
             state = if (single) singleList else list, contentPadding = PaddingValues(bottom = 8.dp)) {
             item {
                 SuraBanner(sura.name, sura.no, sura.ayat.size)
@@ -355,14 +390,14 @@ private fun Mushaf() {
                     if (recited < 0) Text("تبدأ التلاوة…", Modifier.fillMaxWidth().padding(24.dp),
                         color = MushafMuted, fontSize = 14.sp, textAlign = TextAlign.Center)
                     else {
-                        AyahText(sura.ayat[recited], true, font, size, TextAlign.Center) { sheet = recited }
+                        AyahText(sura.ayat[recited], true, font, size, TextAlign.Center, { toggleChrome() }) { sheet = recited }
                         Text("الآية ${recited + 1} من ${sura.ayat.size}", Modifier.fillMaxWidth().padding(top = 8.dp),
                             color = MushafMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
                     }
                 }
             } else {
                 items(sura.ayat.size) { i ->
-                    AyahText(sura.ayat[i], i == recited, font, size, TextAlign.Start) { sheet = i }
+                    AyahText(sura.ayat[i], i == recited, font, size, TextAlign.Start, { toggleChrome() }) { sheet = i }
                 }
             }
         }
@@ -399,8 +434,11 @@ private fun DivisionReader(
     val font = remember { FontFamily(Font("quran/warsh.ttf", ctx.assets)) }
     val prefs = remember { ctx.getSharedPreferences("quran", Context.MODE_PRIVATE) }
     val size = remember { prefs.getInt("size", 26).coerceIn(18, 44) }
+    var chrome by rememberSaveable { mutableStateOf(false) }
+    ReaderMode.Effect(!chrome)
+    BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().background(MushafNight)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        if (chrome) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text("رجوع", Modifier.clickable(onClick = onBack).padding(10.dp), color = Gold, fontSize = 15.sp)
             Text(title, Modifier.weight(1f), color = MushafText, fontSize = 19.sp,
@@ -408,6 +446,7 @@ private fun DivisionReader(
             Text("ورش", Modifier.padding(10.dp), color = Gold, fontSize = 13.sp)
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth().mushafFrame()
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { chrome = !chrome }
             .padding(horizontal = 18.dp, vertical = 18.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             for (sura in all.filter { it.no in startSura..endSura }) {
                 val from = if (sura.no == startSura) startAyah.coerceIn(0, sura.ayat.lastIndex) else 0

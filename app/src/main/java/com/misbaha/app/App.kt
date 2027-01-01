@@ -101,7 +101,7 @@ fun MisbahaApp(vm: MisbahaViewModel, onTap: () -> Unit) {
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentColor = c.text,
         bottomBar = {
-            RizwanNavBar(
+            if (!ReaderMode.fullScreen) RizwanNavBar(
                 items = tabs.map { NavItem(it.label, it.art) },
                 selected = tabs.indexOfFirst { it.tab == tab },
                 onSelect = {
