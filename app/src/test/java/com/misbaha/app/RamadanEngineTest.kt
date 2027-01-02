@@ -20,6 +20,21 @@ class RamadanEngineTest {
         assertEquals(RamadanPhase.NIGHT, phase("10T20:00", tarawih = false))
     }
 
+    @Test fun stages() {
+        assertEquals(RamadanStage.BEFORE, RamadanEngine.stage(false, 7))
+        assertEquals(RamadanStage.DURING, RamadanEngine.stage(true, 9))
+        assertEquals(RamadanStage.AFTER, RamadanEngine.stage(false, 10))
+    }
+
+    @Test fun manualOverrideExpires() {
+        fun mode(m: RamadanMode, day: String, month: String) =
+            RamadanEngine.effectiveMode(m, day, "d2", month, "1448-9")
+        assertEquals(RamadanMode.ON, mode(RamadanMode.ON, "d2", "1448-9"))
+        assertEquals(RamadanMode.AUTO, mode(RamadanMode.ON, "d1", "1448-9"))
+        assertEquals(RamadanMode.OFF, mode(RamadanMode.OFF, "d1", "1448-9"))
+        assertEquals(RamadanMode.AUTO, mode(RamadanMode.OFF, "d1", "1447-9"))
+    }
+
     @Test fun activation() {
         assertTrue(RamadanEngine.active(RamadanMode.AUTO, 8, 9, true))
         assertFalse(RamadanEngine.active(RamadanMode.AUTO, 8, 9, false))

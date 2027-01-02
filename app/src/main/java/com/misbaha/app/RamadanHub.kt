@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 
-private val RamadanGoals = listOf("ورد القرآن", "أذكار الصباح والمساء", "الصدقة", "قيام الليل", "الصلاة على النبي ﷺ")
+internal val RamadanGoals = listOf("ورد القرآن", "أذكار الصباح والمساء", "الصدقة", "قيام الليل", "الصلاة على النبي ﷺ")
 
 /** سنة رمضان المعروضة: الحالي أو القادم، ويبقى المنتهي ظاهراً طوال شوال. */
 internal fun ramadanSeason(hijriMonth: Int, hijriYear: Int): Int =
@@ -49,9 +49,11 @@ internal fun ramadanSeason(hijriMonth: Int, hijriYear: Int): Int =
 internal fun RamadanHub(onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("ramadan_hub", Context.MODE_PRIVATE) }
-    val today = LocalDate.now().toString()
+    var day by remember { mutableStateOf(LocalDate.now()) }
+    val today = day.toString()
+    val adj = remember { Storage(context).load().settings.hijriAdjust.toLong() }
     val season = remember(today) {
-        MoroccoHijri.from(LocalDate.now()).let { ramadanSeason(it.month, it.year) }
+        MoroccoHijri.from(day.plusDays(adj)).let { ramadanSeason(it.month, it.year) }
     }
     // البيانات القديمة (دون سنة) تبقى بمفاتيحها وتُنسب إلى أول سنة؛ ولكل سنة بعدها بادئة خاصة
     val prefix = remember(season) {
@@ -66,7 +68,10 @@ internal fun RamadanHub(onBack: () -> Unit) {
         mutableStateOf((1..30).filter { prefs.getBoolean("${prefix}fast-$it", false) }.toSet())
     }
     var charity by remember(prefix) { mutableIntStateOf(prefs.getInt("${prefix}charity_total", 0).coerceAtLeast(0)) }
-    var qiyam by remember { mutableStateOf(prefs.getBoolean("qiyam-$today", false)) }
+    var qiyam by remember(today) { mutableStateOf(prefs.getBoolean("qiyam-$today", false)) }
+
+    var stage by remember { mutableStateOf(RamadanStage.BEFORE) }
+    var showTools by remember { mutableStateOf(false) }
 
     Column(
         Modifier.fillMaxSize().background(AppTheme.colors.backgroundBrush)
@@ -74,7 +79,10 @@ internal fun RamadanHub(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         PageHeader("برنامج رمضان $season", onBack = onBack, subtitle = "خطّة بسيطة لمتابعة عباداتك وإنجازاتك طوال الشهر.")
-        RamadanDashboard()
+        RamadanDashboard { s, date -> stage = s; day = date }
+        if (stage == RamadanStage.AFTER) RamadanReport(day)
+        if (stage != RamadanStage.DURING) AppChip(if (showTools) "إخفاء أدوات المتابعة" else "عرض أدوات المتابعة", Modifier.fillMaxWidth()) { showTools = !showTools }
+        if (stage == RamadanStage.DURING || showTools) {
 
         NightCard(Modifier.fillMaxWidth()) {
             Text("رمضان شهر القرآن والإحسان", color = AppTheme.colors.accent, fontSize = 20.sp,
@@ -184,7 +192,8 @@ internal fun RamadanHub(onBack: () -> Unit) {
             }
         }
 
-        RamadanReport()
+        if (stage != RamadanStage.AFTER) RamadanReport(day)
+        }
 
         SectionTitleRamadan("دعاء الإفطار")
         NightCard(Modifier.fillMaxWidth()) {

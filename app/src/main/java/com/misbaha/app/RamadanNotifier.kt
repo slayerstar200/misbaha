@@ -30,17 +30,20 @@ object RamadanNotifier {
         intent(context, 0, PendingIntent.FLAG_NO_CREATE)?.let { am.cancel(it) }
         RamadanWidget.refresh(context)
         val prefs = context.getSharedPreferences("ramadan_hub", Context.MODE_PRIVATE)
-        val mode = RamadanMode.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: RamadanMode.AUTO
-        if (mode == RamadanMode.OFF || !prefs.getBoolean("notify", false)) return
+        val mode = ramadanMode(context)
+        if (!prefs.getBoolean("notify", false)) return
         val adj = Storage(context).load().settings.hijriAdjust.toLong()
         val now = ZonedDateTime.now()
         val today = LocalDate.now()
+        val current = MoroccoHijri.from(today.plusDays(adj))
         // في الوضع التلقائي نبحث سنة كاملة عن أقرب تذكير، فيبدأ رمضان دون فتح التطبيق
         for (offset in -1L..400L) {
             val date = today.plusDays(offset)
-            val month = MoroccoHijri.from(date.plusDays(adj)).month
+            val h = MoroccoHijri.from(date.plusDays(adj))
+            val month = h.month
+            if (mode == RamadanMode.OFF && month == current.month && h.year == current.year) continue
             val nextMonth = MoroccoHijri.from(date.plusDays(adj + 1)).month
-            val on = mode == RamadanMode.ON
+            val on = mode == RamadanMode.ON && date == today
             if (!on && month != 9 && nextMonth != 9) continue
             val t = day(context, date).times
             val next = listOfNotNull(
@@ -80,4 +83,12 @@ class RamadanReceiver : BroadcastReceiver() {
         RamadanNotifier.show(context, intent.getIntExtra("kind", -1))
         RamadanNotifier.schedule(context.applicationContext)
     }
+}
+
+internal fun ramadanMode(context: Context): RamadanMode {
+    val p = context.getSharedPreferences("ramadan_hub", Context.MODE_PRIVATE)
+    val h = MoroccoHijri.from(LocalDate.now().plusDays(Storage(context).load().settings.hijriAdjust.toLong()))
+    val stored = RamadanMode.entries.firstOrNull { it.name == p.getString("mode", null) } ?: RamadanMode.AUTO
+    return RamadanEngine.effectiveMode(stored, p.getString("mode_day", null), LocalDate.now().toString(),
+        p.getString("mode_month", null), "${h.year}-${h.month}")
 }

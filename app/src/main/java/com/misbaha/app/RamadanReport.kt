@@ -11,11 +11,10 @@ import java.time.LocalDate
 
 /** صلوات اليوم، ليالي العشر الأواخر، وملخص اليوم والشهر. */
 @Composable
-internal fun RamadanReport() {
+internal fun RamadanReport(date: LocalDate) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("ramadan_hub", Context.MODE_PRIVATE) }
     var version by remember { mutableIntStateOf(0) }
-    val date = LocalDate.now()
     val adj = remember { Storage(context).load().settings.hijriAdjust.toLong() }
     val hijri = MoroccoHijri.from(date.plusDays(adj))
     val season = ramadanSeason(hijri.month, hijri.year)
@@ -53,7 +52,7 @@ internal fun RamadanReport() {
     NightCard(Modifier.fillMaxWidth()) {
         Text("ملخص اليوم", color = AppTheme.colors.accent, fontWeight = FontWeight.Bold)
         Text("الصلوات: ${prayers.indices.count { done("$date-prayer-$it") }} / 5", color = AppTheme.colors.text)
-        Text("أهداف اليوم: ${(0..4).count { done("$date-goal-$it") }} / 5", color = AppTheme.colors.text)
+        Text("أهداف اليوم: ${RamadanGoals.indices.count { done("$date-goal-$it") }} / ${RamadanGoals.size}", color = AppTheme.colors.text)
         Text("تقرير رمضان", color = AppTheme.colors.accent, fontWeight = FontWeight.Bold)
         Text("أيام الصيام: ${(1..30).count { done("${prefix}fast-$it") }}", color = AppTheme.colors.text)
         Text("أجزاء الختمة: ${prefs.getInt("${prefix}khatma_juz", 0)} / 30", color = AppTheme.colors.text)

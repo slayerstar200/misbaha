@@ -21,7 +21,13 @@ class RamadanWidget : AppWidgetProvider() {
         val views = RemoteViews(context.packageName, R.layout.widget_ramadan)
         val adj = Storage(context).load().settings.hijriAdjust
         views.setTextViewText(R.id.w_date, Fmt.hijriDate(LocalDate.now(), adj))
-        views.setTextViewText(R.id.w_label, "باقي على ${next.first}")
+        val hijriDay = LocalDate.now().plusDays(adj.toLong())
+        val mode = ramadanMode(context)
+        val active = mode != RamadanMode.OFF && (mode == RamadanMode.ON || MoroccoHijri.from(hijriDay).month == 9)
+        views.setViewVisibility(R.id.w_timer, if (active) android.view.View.VISIBLE else android.view.View.GONE)
+        views.setTextViewText(R.id.w_label, if (active) "باقي على ${next.first}" else
+            (0..400).firstOrNull { MoroccoHijri.from(hijriDay.plusDays(it.toLong())).month == 9 }
+                ?.let { if (it == 0) "رمضان كريم" else "رمضان بعد $it يوماً تقريباً" } ?: "")
         views.setChronometerCountDown(R.id.w_timer, true)
         views.setChronometer(R.id.w_timer,
             SystemClock.elapsedRealtime() + Duration.between(now, next.second).toMillis(), null, true)

@@ -15,6 +15,8 @@ enum class RamadanPhase(val title: String, val hint: String) {
     NIGHT("الليل", "قيام واستغفار")
 }
 
+enum class RamadanStage { BEFORE, DURING, AFTER }
+
 data class RamadanState(val phase: RamadanPhase, val nextLabel: String, val seconds: Long)
 
 /** منطق خالص بلا Android. الإمساك عند الفجر كما في RamadanTimes. */
@@ -23,6 +25,20 @@ object RamadanEngine {
         RamadanMode.ON -> true
         RamadanMode.OFF -> false
         RamadanMode.AUTO -> today == 9 || (afterMaghrib && tomorrow == 9)
+    }
+
+    /** المعاينة اليدوية تنتهي بانتهاء يومها، والإيقاف بانتهاء شهره؛ ثم يعود الوضع تلقائياً. */
+    fun effectiveMode(stored: RamadanMode, savedDay: String?, today: String, savedMonth: String?, month: String) = when {
+        stored == RamadanMode.ON && savedDay == today -> RamadanMode.ON
+        stored == RamadanMode.OFF && savedMonth == month -> RamadanMode.OFF
+        else -> RamadanMode.AUTO
+    }
+
+    /** قبل رمضان: استعداد؛ أثناءه: البرنامج؛ شوال: الملخص. */
+    fun stage(active: Boolean, month: Int) = when {
+        active -> RamadanStage.DURING
+        month == 10 -> RamadanStage.AFTER
+        else -> RamadanStage.BEFORE
     }
 
     /** [taraweehTonight] خاطئ ليلة العيد. */
