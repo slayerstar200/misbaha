@@ -144,7 +144,7 @@ private fun AdhkarHome(state: AppState, onOpen: (String) -> Unit) {
         item {
             PageHeader("الأذكار", subtitle = "تسبيحاتك اليوم: ${num(today)}")
         }
-        item { NightRow(Icons.Default.DateRange, "برنامج رمضان", "ختمة القرآن، متابعة الصيام، الأهداف والصدقة") { onOpen(RAMADAN) } }
+        item { NightRow(Icons.Default.DateRange, "برنامج رمضان", ramadanEntrySubtitle()) { onOpen(RAMADAN) } }
         item { NightRow(Icons.Default.DateRange, "دليل الصيام", "الأركان والأحكام وأدوات الصيام") { onOpen(FASTING) } }
         item {
             NightRow(Icons.Default.Favorite, "المفضلة",

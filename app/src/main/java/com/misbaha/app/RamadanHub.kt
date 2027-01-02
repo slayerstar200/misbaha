@@ -71,130 +71,126 @@ internal fun RamadanHub(onBack: () -> Unit) {
     var qiyam by remember(today) { mutableStateOf(prefs.getBoolean("qiyam-$today", false)) }
 
     var stage by remember { mutableStateOf(RamadanStage.BEFORE) }
-    var showTools by remember { mutableStateOf(false) }
 
     Column(
         Modifier.fillMaxSize().background(AppTheme.colors.backgroundBrush)
             .verticalScroll(rememberScrollState()).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        PageHeader("برنامج رمضان $season", onBack = onBack, subtitle = "خطّة بسيطة لمتابعة عباداتك وإنجازاتك طوال الشهر.")
+        PageHeader("برنامج رمضان $season", onBack = onBack, subtitle = when (stage) {
+            RamadanStage.BEFORE -> "الاستعداد للشهر الكريم"
+            RamadanStage.DURING -> "متابعة عباداتك اليومية"
+            RamadanStage.AFTER -> "حصيلة الشهر"
+        })
         RamadanDashboard { s, date -> stage = s; day = date }
-        if (stage == RamadanStage.AFTER) RamadanReport(day)
-        if (stage != RamadanStage.DURING) AppChip(if (showTools) "إخفاء أدوات المتابعة" else "عرض أدوات المتابعة", Modifier.fillMaxWidth()) { showTools = !showTools }
-        if (stage == RamadanStage.DURING || showTools) {
 
-        NightCard(Modifier.fillMaxWidth()) {
-            Text("رمضان شهر القرآن والإحسان", color = AppTheme.colors.accent, fontSize = 20.sp,
-                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            Text("تابع تقدّمك اليومي، وسجّل ما أنجزته. كل بياناتك محفوظة على هاتفك.",
-                color = AppTheme.colors.textMuted, fontSize = 13.sp, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 5.dp))
-        }
-
-        SectionTitleRamadan("أهداف اليوم")
-        NightCard(Modifier.fillMaxWidth()) {
-            Text("${completed.size} من ${RamadanGoals.size} أهداف مكتملة", color = AppTheme.colors.text,
-                fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            RamadanGoals.forEachIndexed { index, goal ->
-                val checked = index in completed
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            val next = if (checked) completed - index else completed + index
-                            completed = next
-                            prefs.edit().putBoolean("$today-goal-$index", index in next).apply()
-                        }.padding(vertical = 9.dp, horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    androidx.compose.material3.Icon(
-                        if (checked) Icons.Default.CheckCircle else Icons.Default.Favorite,
-                        contentDescription = null,
-                        tint = if (checked) AppTheme.colors.success else AppTheme.colors.textMuted,
-                        modifier = Modifier.size(21.dp)
-                    )
-                    Text(goal, color = AppTheme.colors.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                    Text(if (checked) "مكتمل" else "تحديد", color = AppTheme.colors.textMuted, fontSize = 12.sp)
-                }
-            }
-        }
-
-        SectionTitleRamadan("ختمة القرآن")
-        NightCard(Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.Icon(Icons.Default.DateRange, null, tint = AppTheme.colors.accent)
-                Text("الأجزاء المقروءة", color = AppTheme.colors.text, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                Text("$juz / 30", color = AppTheme.colors.accent, fontWeight = FontWeight.Bold)
-            }
-            GoldProgressBar(progress = juz / 30f, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), barHeight = 7.dp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                AppChip("− جزء", Modifier.weight(1f), enabled = juz > 0) {
-                    juz = (juz - 1).coerceAtLeast(0); prefs.edit().putInt("${prefix}khatma_juz", juz).apply()
-                }
-                AppChip("+ جزء", Modifier.weight(1f), enabled = juz < 30) {
-                    juz = (juz + 1).coerceAtMost(30); prefs.edit().putInt("${prefix}khatma_juz", juz).apply()
-                }
-            }
-            Text("سجّل الجزء بعد إتمام قراءته. يمكنك تعديل العدد في أي وقت.", color = AppTheme.colors.textMuted, fontSize = 11.sp,
-                modifier = Modifier.padding(top = 7.dp))
-        }
-
-        SectionTitleRamadan("متابعة أيام الصيام")
-        NightCard(Modifier.fillMaxWidth()) {
-            Text("علّم الأيام التي صمتها بالفعل؛ لا يتم تسجيل أي يوم تلقائياً.", color = AppTheme.colors.textMuted, fontSize = 12.sp)
-            (1..30).chunked(6).forEach { days ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    days.forEach { day ->
-                        val checked = day in fastingDays
-                        Text(
-                            day.toString(), color = if (checked) AppTheme.colors.onHero else AppTheme.colors.text,
-                            fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f).clip(CircleShape)
-                                .background(if (checked) AppTheme.colors.accent else AppTheme.colors.cardAlt)
-                                .border(1.dp, AppTheme.colors.border, CircleShape)
-                                .clickable {
-                                    fastingDays = if (checked) fastingDays - day else fastingDays + day
-                                    prefs.edit().putBoolean("${prefix}fast-$day", day in fastingDays).apply()
-                                }.padding(vertical = 9.dp)
+        if (stage == RamadanStage.DURING) {
+            SectionTitleRamadan("أهداف اليوم")
+            NightCard(Modifier.fillMaxWidth()) {
+                Text("${completed.size} من ${RamadanGoals.size} أهداف مكتملة", color = AppTheme.colors.text,
+                    fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                RamadanGoals.forEachIndexed { index, goal ->
+                    val checked = index in completed
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                val next = if (checked) completed - index else completed + index
+                                completed = next
+                                prefs.edit().putBoolean("$today-goal-$index", index in next).apply()
+                            }.padding(vertical = 9.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        androidx.compose.material3.Icon(
+                            if (checked) Icons.Default.CheckCircle else Icons.Default.Favorite,
+                            contentDescription = null,
+                            tint = if (checked) AppTheme.colors.success else AppTheme.colors.textMuted,
+                            modifier = Modifier.size(21.dp)
                         )
-                    }
-                    repeat(6 - days.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-            Text("${fastingDays.size} يوماً مسجّلاً", color = AppTheme.colors.accent, fontWeight = FontWeight.Bold,
-                modifier = Modifier.fillMaxWidth().padding(top = 5.dp), textAlign = TextAlign.Center)
-        }
-
-        SectionTitleRamadan("قيام الليل والصدقة")
-        NightCard(Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().clickable {
-                qiyam = !qiyam; prefs.edit().putBoolean("qiyam-$today", qiyam).apply()
-            }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.Icon(Icons.Default.Star, null, tint = AppTheme.colors.accent)
-                Text("قمت الليل اليوم", color = AppTheme.colors.text, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
-                Text(if (qiyam) "تمّ" else "لم أسجّل", color = AppTheme.colors.textMuted, fontSize = 12.sp)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.Icon(Icons.Default.Favorite, null, tint = AppTheme.colors.accent)
-                Text("الصدقات المسجّلة", color = AppTheme.colors.text, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
-                Text("$charity درهم", color = AppTheme.colors.accent, fontWeight = FontWeight.Bold)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                listOf(5, 10, 20).forEach { amount ->
-                    AppChip("+$amount دراهم", Modifier.weight(1f)) {
-                        charity += amount; prefs.edit().putInt("${prefix}charity_total", charity).apply()
+                        Text(goal, color = AppTheme.colors.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text(if (checked) "مكتمل" else "تحديد", color = AppTheme.colors.textMuted, fontSize = 12.sp)
                     }
                 }
             }
-            AppChip("إعادة ضبط المجموع", Modifier.fillMaxWidth(), enabled = charity > 0) {
-                charity = 0; prefs.edit().putInt("${prefix}charity_total", 0).apply()
+
+            SectionTitleRamadan("ختمة القرآن")
+            NightCard(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.Icon(Icons.Default.DateRange, null, tint = AppTheme.colors.accent)
+                    Text("الأجزاء المقروءة", color = AppTheme.colors.text, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Text("$juz / 30", color = AppTheme.colors.accent, fontWeight = FontWeight.Bold)
+                }
+                GoldProgressBar(progress = juz / 30f, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), barHeight = 7.dp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    AppChip("− جزء", Modifier.weight(1f), enabled = juz > 0) {
+                        juz = (juz - 1).coerceAtLeast(0); prefs.edit().putInt("${prefix}khatma_juz", juz).apply()
+                    }
+                    AppChip("+ جزء", Modifier.weight(1f), enabled = juz < 30) {
+                        juz = (juz + 1).coerceAtMost(30); prefs.edit().putInt("${prefix}khatma_juz", juz).apply()
+                    }
+                }
+                Text("سجّل الجزء بعد إتمام قراءته. يمكنك تعديل العدد في أي وقت.", color = AppTheme.colors.textMuted, fontSize = 11.sp,
+                    modifier = Modifier.padding(top = 7.dp))
             }
+
+            SectionTitleRamadan("متابعة أيام الصيام")
+            NightCard(Modifier.fillMaxWidth()) {
+                Text("علّم الأيام التي صمتها بالفعل؛ لا يتم تسجيل أي يوم تلقائياً.", color = AppTheme.colors.textMuted, fontSize = 12.sp)
+                (1..30).chunked(6).forEach { days ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        days.forEach { day ->
+                            val checked = day in fastingDays
+                            Text(
+                                day.toString(), color = if (checked) AppTheme.colors.onHero else AppTheme.colors.text,
+                                fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                                modifier = Modifier.weight(1f).clip(CircleShape)
+                                    .background(if (checked) AppTheme.colors.accent else AppTheme.colors.cardAlt)
+                                    .border(1.dp, AppTheme.colors.border, CircleShape)
+                                    .clickable {
+                                        fastingDays = if (checked) fastingDays - day else fastingDays + day
+                                        prefs.edit().putBoolean("${prefix}fast-$day", day in fastingDays).apply()
+                                    }.padding(vertical = 9.dp)
+                            )
+                        }
+                        repeat(6 - days.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+                Text("${fastingDays.size} يوماً مسجّلاً", color = AppTheme.colors.accent, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth().padding(top = 5.dp), textAlign = TextAlign.Center)
+            }
+
+            SectionTitleRamadan("قيام الليل والصدقة")
+            NightCard(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().clickable {
+                    qiyam = !qiyam; prefs.edit().putBoolean("qiyam-$today", qiyam).apply()
+                }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Icon(Icons.Default.Star, null, tint = AppTheme.colors.accent)
+                    Text("قمت الليل اليوم", color = AppTheme.colors.text, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
+                    Text(if (qiyam) "تمّ" else "لم أسجّل", color = AppTheme.colors.textMuted, fontSize = 12.sp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Icon(Icons.Default.Favorite, null, tint = AppTheme.colors.accent)
+                    Text("الصدقات المسجّلة", color = AppTheme.colors.text, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
+                    Text("$charity درهم", color = AppTheme.colors.accent, fontWeight = FontWeight.Bold)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    listOf(5, 10, 20).forEach { amount ->
+                        AppChip("+$amount دراهم", Modifier.weight(1f)) {
+                            charity += amount; prefs.edit().putInt("${prefix}charity_total", charity).apply()
+                        }
+                    }
+                }
+                AppChip("إعادة ضبط المجموع", Modifier.fillMaxWidth(), enabled = charity > 0) {
+                    charity = 0; prefs.edit().putInt("${prefix}charity_total", 0).apply()
+                }
+            }
+
+            RamadanReport(day, during = true)
         }
 
-        if (stage != RamadanStage.AFTER) RamadanReport(day)
-        }
+        if (stage == RamadanStage.AFTER) RamadanReport(day, during = false)
 
+        if (stage == RamadanStage.DURING) {
         SectionTitleRamadan("دعاء الإفطار")
         NightCard(Modifier.fillMaxWidth()) {
             Text("ذَهَبَ الظَّمَأُ، وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الأَجْرُ إِنْ شَاءَ اللَّهُ.",
@@ -202,11 +198,14 @@ internal fun RamadanHub(onBack: () -> Unit) {
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Text("رواه أبو داود", color = AppTheme.colors.textMuted, fontSize = 11.sp,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 5.dp))
+            if (MoroccoHijri.from(day.plusDays(adj)).day >= 20) {
             Text("دعاء ليلة القدر", color = AppTheme.colors.accent, fontWeight = FontWeight.Bold,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = TextAlign.Center)
             Text("اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي.",
                 color = AppTheme.colors.text, fontSize = 18.sp, lineHeight = 32.sp,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            }
+        }
         }
     }
 }

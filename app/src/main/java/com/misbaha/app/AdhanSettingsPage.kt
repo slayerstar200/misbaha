@@ -80,7 +80,6 @@ internal fun AdhanPage() {
                 .apply(PrayerCalc.compute(LocalDate.now(), AdhanScheduler.currentCity(ctx))).times
         }.getOrNull()
     }
-    var saved by remember { mutableStateOf(false) }
     val playing = AdhanService.playing
     LaunchedEffect(resume) {
         AdhanScheduler.reschedule(ctx)
@@ -134,6 +133,11 @@ internal fun AdhanPage() {
         if (cfg.enabled) Glass {
             Text("إن لم يصل الأذان، أزل تقييد البطارية عن التطبيق، وفعّل «التشغيل التلقائي» إن وُجد في هاتفك.",
                 color = AppTheme.colors.textMuted, fontSize = 12.sp)
+            GoldButton("إعدادات تحسين البطارية") {
+                runCatching {
+                    ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
             GoldButton("إعدادات التطبيق") {
                 runCatching {
                     ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
@@ -273,12 +277,6 @@ internal fun AdhanPage() {
             }
         }
 
-        GoldButton(if (saved) "تم الحفظ ✓" else "حفظ الإعدادات") { update(cfg); saved = true }
-        Text("للتأكد من عمل الأذان والشاشة مقفلة، اسمح للتطبيق بالعمل دون قيود البطارية. رمز المنبّه الصغير في شريط الحالة طبيعي.",
-            color = AppTheme.colors.textMuted, fontSize = 12.sp)
-        GoldButton("إعدادات تحسين البطارية") {
-            ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
     }
 }
 

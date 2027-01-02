@@ -118,7 +118,7 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
                 Text(countText, color = theme.gold, fontSize = 60.sp, fontFamily = AppFont, maxLines = 1)
                 if (d.target > 0) Text("/ " + num(d.target), color = theme.gold.copy(alpha = 0.6f), fontSize = 14.sp)
             }
-            RoundButton(Icons.Default.Refresh, "تصفير", theme) { confirmReset = true }
+            RoundButton(Icons.Default.Refresh, "تصفير", theme) { if (d.count > 0 || d.rounds > 0) confirmReset = true }
             Chevron(pointRight = !rtl, color = theme.gold) { step(1) }
         }
 
@@ -201,8 +201,10 @@ fun CounterScreen(state: AppState, vm: MisbahaViewModel, paceMs: Double?, onTap:
                 SheetRow("كلمة التسبيح", onClick = { showSettings = false; showPicker = true }) {
                     Text(d.text, color = AppTheme.colors.text, maxLines = 1, modifier = Modifier.widthIn(max = 160.dp))
                 }
-                SheetRow("تراجع عن آخر تسبيحة", onClick = { vm.undo() }) {
-                    Text(countText, color = AppTheme.colors.text)
+                if (d.count > 0 || state.advancedFrom != null) {
+                    SheetRow("تراجع عن آخر تسبيحة", onClick = { vm.undo() }) {
+                        Text(countText, color = AppTheme.colors.text)
+                    }
                 }
                 Text(
                     "الجولات: " + num(d.rounds) + "  •  " +

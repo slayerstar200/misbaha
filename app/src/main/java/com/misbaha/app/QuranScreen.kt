@@ -230,7 +230,6 @@ private fun Mushaf() {
 
     LaunchedEffect(jump, list) { if (jump >= 0) { list.scrollToItem(jump + 1); jump = -1 } }
 
-    fun soon() = Toast.makeText(ctx, "غير متوفر بعد: لم يُضف مصدر موثوق له", Toast.LENGTH_SHORT).show()
     fun leave() { autoScroll = false; if (!pageMode) startAt = (list.firstVisibleItemIndex - 1).coerceAtLeast(0); downloads = true }
     fun resize(d: Int) { size = (size + d).coerceIn(18, 44); prefs.edit().putInt("size", size).apply() }
     fun mark(i: Int) {
@@ -277,9 +276,11 @@ private fun Mushaf() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (active && recited >= 0) "تُتلى الآن: الآية ${recited + 1}" else "مصحف ورش",
                     Modifier.weight(1f), color = MushafMuted, fontSize = 12.sp)
-                MushafChip(if (!canTrack) "التتبّع غير متوفر" else if (tracking) "◉ تتبّع الآيات" else "○ تتبّع الآيات",
-                    on = tracking && canTrack, enabled = canTrack) {
-                    tracking = !tracking; prefs.edit().putBoolean("tracking", tracking).apply()
+                if (canTrack) {
+                    MushafChip(if (tracking) "◉ تتبّع الآيات" else "○ تتبّع الآيات",
+                        on = tracking) {
+                        tracking = !tracking; prefs.edit().putBoolean("tracking", tracking).apply()
+                    }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -301,11 +302,9 @@ private fun Mushaf() {
                 GoldCard(Modifier.weight(1f), title = "التفسير") {
                     openTafsir(if (tafsir.science) Tafsir.KATHIR else tafsir, current())
                 }
-                GoldCard(Modifier.weight(1f), title = "الترجمة") { soon() }
                 GoldCard(Modifier.weight(1f), title = "العلوم") {
                     openTafsir(if (tafsir.science) tafsir else Tafsir.ASBAB, current())
                 }
-                GoldCard(Modifier.weight(1f), title = "التجويد") { soon() }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (t in Tafsir.values().filter { !it.science }) GoldCard(Modifier.weight(1f).height(48.dp), on = t == tafsir,
