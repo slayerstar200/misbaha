@@ -74,6 +74,7 @@ internal fun RamadanHub(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         PageHeader("برنامج رمضان $season", onBack = onBack, subtitle = "خطّة بسيطة لمتابعة عباداتك وإنجازاتك طوال الشهر.")
+        RamadanDashboard()
 
         NightCard(Modifier.fillMaxWidth()) {
             Text("رمضان شهر القرآن والإحسان", color = AppTheme.colors.accent, fontSize = 20.sp,
@@ -182,6 +183,8 @@ internal fun RamadanHub(onBack: () -> Unit) {
                 charity = 0; prefs.edit().putInt("${prefix}charity_total", 0).apply()
             }
         }
+
+        RamadanReport()
 
         SectionTitleRamadan("دعاء الإفطار")
         NightCard(Modifier.fillMaxWidth()) {

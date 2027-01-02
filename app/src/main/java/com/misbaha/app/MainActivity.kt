@@ -73,9 +73,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     // شاشة البدء ثم تعيين الموقع (أول مرة)، وبعدها التطبيق كما هو
                     IntroGate {
-                        ActivationGate {
-                            MisbahaApp(vm = vm, onTap = { doTap() })
-                        }
+                        MisbahaApp(vm = vm, onTap = { doTap() })
                         UpdateSection(manual = false)
                     }
                 }

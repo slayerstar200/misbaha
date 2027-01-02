@@ -55,6 +55,7 @@ object AdhanScheduler {
         pending(ctx, 0, 0, PendingIntent.FLAG_NO_CREATE)?.let { am.cancel(it); it.cancel() }
         val cfg = AdhanStore(ctx).load()
         PrayerNotification.refresh(ctx)
+        RamadanNotifier.schedule(ctx)
         AdhanSilencer.recover(ctx)
         if (!cfg.enabled || cfg.prayers.none { it }) {
             if (cfg.persistent) AdhanWatchJob.schedule(ctx) else AdhanWatchJob.cancel(ctx)
