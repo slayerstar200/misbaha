@@ -16,7 +16,7 @@ android {
         applicationId = "com.misbaha.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
+        versionCode = 80
         versionName = "2.00.0"
     }
 
